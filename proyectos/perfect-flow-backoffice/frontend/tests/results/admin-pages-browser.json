@@ -1,0 +1,56 @@
+{
+  "project": "perfect-flow-backoffice",
+  "results": [
+    {
+      "name": "login abre el HTML de dashboard y carga indicadores",
+      "status": "passed"
+    },
+    {
+      "name": "PLD distingue clientes verificados y no verificados desde sus botones",
+      "status": "passed"
+    },
+    {
+      "name": "dashboard → clientes carga sus contenedores sin perder la sesión",
+      "status": "passed"
+    },
+    {
+      "name": "paginación mantiene fechas y renderiza la página recibida",
+      "status": "passed"
+    },
+    {
+      "name": "Excel conserva filtros y utiliza la descarga del servidor",
+      "status": "passed"
+    },
+    {
+      "name": "clientes → dashboard vuelve a montar tarjetas sin plantillas ausentes",
+      "status": "passed"
+    },
+    {
+      "name": "retiros renderiza tabla y abre únicamente la alerta de su fila",
+      "status": "passed"
+    },
+    {
+      "name": "validaciones conserva columna y filtro de origen",
+      "status": "passed"
+    },
+    {
+      "name": "un error HTTP no conserva filas viejas ni inventa saldos cero",
+      "status": "passed"
+    },
+    {
+      "name": "un rol sin permiso no consulta ni muestra auditoría",
+      "status": "passed"
+    },
+    {
+      "name": "tabla móvil mantiene el scroll dentro de su contenedor",
+      "status": "passed"
+    },
+    {
+      "name": "sin errores JavaScript en los recorridos comprobados",
+      "status": "passed"
+    }
+  ],
+  "errors": [],
+  "requestCount": 59,
+  "note": "Chromium real; API sintética interceptada; ningún backend ni .env utilizado."
+}

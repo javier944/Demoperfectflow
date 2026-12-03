@@ -1,0 +1,180 @@
+/* Tablas y paginación */
+
+.report__table-container {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: auto;
+    max-height: 680px;
+}
+
+.report__table {
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    width: 100%;
+    min-width: 820px;
+}
+
+.headers_text {
+    position: sticky;
+    top: 0;
+    background: #f5f7fb;
+    font-size: 10.5px;
+    color: #334155;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 13px 14px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    z-index: 1;
+}
+
+.report__row td {
+    border-bottom: 1px solid #edf2f7;
+}
+
+.report__row:hover {
+    background: #fdf4f8;
+}
+
+.data__row {
+    color: var(--text-secondary);
+    font-size: 12px;
+    padding: 12px 14px;
+    max-width: 280px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+
+.data__row--success {
+    color: #087a55;
+    font-weight: 800;
+}
+
+.data__row--warning {
+    color: #b46a04;
+    font-weight: 800;
+}
+
+.data__row--error {
+    color: #be1f3c;
+    font-weight: 800;
+}
+
+.report__empty {
+    padding: 36px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.table__action {
+    border: 1px solid var(--border-strong);
+    color: var(--navy);
+    background: #ffffff;
+    border-radius: 8px;
+    margin: 4px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.table__action:hover:not(:disabled) {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border-color: var(--brand-border);
+}
+
+.report__pagination {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+}
+
+.report__count {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.withdrawals-table {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.withdrawals-table__content {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.withdrawals-table__content td,
+.withdrawals-table__heading {
+    padding: 0.7rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.withdrawals-table__empty {
+    display: block;
+}
+
+.report-layout,
+.report-layout__table,
+.report-layout__charts {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.report-layout__table {
+    overflow-x: auto;
+}
+
+/* Cada reporte tiene sus contenedores y columnas; la tabla conserva scroll en pantallas estrechas. */
+.report-page {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.filters__inputs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 14px;
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.report-page .analytics-grid:empty {
+    display: none;
+}
+
+.report-page .report__table {
+    width: 100%;
+}
+
+.customer-risk-history {
+    display: grid;
+    gap: 12px;
+}
+
+@media (max-width: 640px) {
+    .filters__inputs {
+        gap: 10px;
+    }
+    .filters__inputs .filter__field {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+    .report__pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}

@@ -1,0 +1,1702 @@
+{
+  "info": {
+    "_postman_id": "fe69725c-e2f7-44df-9d61-65217ec4f56a",
+    "name": "Perfect Flow Landing · contactos y documentación",
+    "description": "API de contactos y documentación protegida. landingUrl acepta el backend local, el gateway o el dominio público configurado. La cookie de documentación se captura del login. Las credenciales quedan vacías hasta configurar un entorno autorizado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const setValue = (name, value) => { pm.collectionVariables.set(name, value); if (pm.environment.has(name)) pm.environment.set(name, value); };",
+          "const route = pm.variables.replaceIn(pm.request.url.toString()).split(\"?\")[0];",
+          "const method = pm.request.method;",
+          "const status = pm.response.code;",
+          "const explicitStatus = String(pm.variables.get(\"expectedStatus\") || \"\").trim();",
+          "let expected = explicitStatus ? Number(explicitStatus) : null;",
+          "pm.test(\"HTTP según el contrato\", () => pm.expect(expected ? status === expected : status >= 200 && status < 400).to.be.true);",
+          "if (method !== \"HEAD\" && (pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\")) {",
+          "    const response = pm.response.json();",
+          "    pm.test(\"Contrato JSON y correlación\", () => {",
+          "        pm.expect(response.success).to.eql(status < 400);",
+          "        pm.expect(response).to.have.property(\"code\");",
+          "        pm.expect(response.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\"));",
+          "    });",
+          "    const expectedCode = pm.variables.get(\"expectedCode\");",
+          "    if (expectedCode) pm.test(\"Código de negocio\", () => pm.expect(response.code).to.eql(expectedCode));",
+          "}",
+          "if (status === 200 && method === \"POST\" && route.endsWith(\"/portal-api/login\")) {",
+          "    let session = \"\";",
+          "    try { session = pm.cookies.get(\"pf_docs_session\") || \"\"; } catch {}",
+          "    if (!session) session = (pm.response.headers.get(\"Set-Cookie\") || \"\").match(/(?:^|;\\s*)pf_docs_session=([^;]+)/)?.[1] || \"\";",
+          "    if (session) setValue(\"docsSession\", session);",
+          "}",
+          "if (status === 200 && method === \"POST\" && route.endsWith(\"/portal-api/logout\")) setValue(\"docsSession\", \"\");"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Documentos y recursos",
+      "item": [
+        {
+          "name": "GET /:file",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/{{file}}",
+            "description": "Archivo servido por Landing. El archivo de ejemplo documentation.html exige una sesión aprobada. El inicio de sesión almacena la cookie pf_docs_session."
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{landingUrl}}/{{file}}",
+                "description": "Archivo servido por Landing. El archivo de ejemplo documentation.html exige una sesión aprobada. El inicio de sesión almacena la cookie pf_docs_session."
+              },
+              "status": "Found",
+              "code": 302,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/portal.html"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "GET /",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "b47d928b-3cc5-4bd9-b475-75cc6643616e"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /index.html",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/index.html",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/index.html",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "1b844502-8518-4cd0-8777-f3092f2349aa"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /leads.html",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/leads.html",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/leads.html",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "10ac66b2-f391-463b-820a-6fbf44e41ed9"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /portal.html",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal.html",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/portal.html",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "0ec55f20-a188-4ed2-9e01-3856b4eab900"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /signup.html",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/signup.html",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/signup.html",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "e226e3db-5b7a-4ceb-bb84-d48381f6b4bd"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /withdrawal-preview.html",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/withdrawal-preview.html",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/withdrawal-preview.html",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/html; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "6133fd7e-1540-4176-8df0-1e59ea95d56b"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /documentation.html",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/documentation.html",
+            "description": "Requiere sesión aprobada del portal. Ejecuta POST /portal-api/login para obtener la cookie."
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{landingUrl}}/documentation.html",
+                "description": "Requiere sesión aprobada del portal. Ejecuta POST /portal-api/login para obtener la cookie."
+              },
+              "status": "Found",
+              "code": 302,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/portal.html"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "GET /documentation.js",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/documentation.js",
+            "description": "Requiere sesión aprobada del portal. Ejecuta POST /portal-api/login para obtener la cookie."
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{landingUrl}}/documentation.js",
+                "description": "Requiere sesión aprobada del portal. Ejecuta POST /portal-api/login para obtener la cookie."
+              },
+              "status": "Found",
+              "code": 302,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/portal.html"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "GET /documentation.css",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/documentation.css",
+            "description": "Requiere sesión aprobada del portal. Ejecuta POST /portal-api/login para obtener la cookie."
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{landingUrl}}/documentation.css",
+                "description": "Requiere sesión aprobada del portal. Ejecuta POST /portal-api/login para obtener la cookie."
+              },
+              "status": "Found",
+              "code": 302,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/portal.html"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "GET /main.js",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/main.js",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/main.js",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "f8a9643d-6b4b-43b0-823e-ca832d68f0fe"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /main.css",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/main.css",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/main.css",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/css; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "63ec3f61-f25a-45d4-83a4-8e2548a6a8a6"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /portal.js",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal.js",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/portal.js",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "c40f36ed-a0e4-42dd-b5a7-bfb688f3b4b9"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /portal.css",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal.css",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/portal.css",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/css; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "a1d53855-4832-4917-85d0-608c94d26717"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /signup.js",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/signup.js",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/signup.js",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "1024dbe2-0fc2-4839-8b64-cf0773a33bfc"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /signup.css",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/signup.css",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/signup.css",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/css; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "71a6bc67-b67b-410e-91aa-50fa70ceebb3"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /leads.js",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/leads.js",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/leads.js",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "99598041-6dff-45b6-9054-9ac500da6a4f"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /leads.css",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/leads.css",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/leads.css",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/css; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "bbe0d506-fd20-4af9-ab2a-fbe179f870f3"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /withdrawalPreview.js",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/withdrawalPreview.js",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/withdrawalPreview.js",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/javascript; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "03167217-2b6c-4a1e-b595-40bc6a27f117"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /withdrawalPreview.css",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/withdrawalPreview.css",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/withdrawalPreview.css",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/css; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "18464b05-5ba5-4852-a589-443b8549517a"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /favicon.png",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/favicon.png",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/favicon.png",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "image/png"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "5f1b7dd1-4b2f-4515-8018-26c9c3854364"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "GET /{{landingAsset}}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/{{landingAsset}}",
+            "description": "Archivo público generado por Webpack. Para un recurso con nombre generado, utiliza landingAsset."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/{{landingAsset}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "image/png"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "3750696b-1ee4-4694-b905-33d6875c0cd3"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "HEAD /{{file}}",
+          "request": {
+            "method": "HEAD",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/{{file}}",
+            "description": "Archivo publicado. GET y HEAD son aceptados por el gateway."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "HEAD",
+                "url": "{{landingUrl}}/{{file}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Found",
+              "code": 302,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain; charset=utf-8"
+                },
+                {
+                  "key": "Location",
+                  "value": "/portal.html"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "66655b17-a227-4dbc-97b4-6167f22deee0"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Disponibilidad",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/api/health",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo."
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{landingUrl}}/api/health",
+                "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "request-id-de-ejemplo"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"code\": \"LANDING_API\",\n  \"message\": \"Perfect Flow: solicitudes de contacto.\",\n  \"requestId\": \"request-id-de-ejemplo\",\n  \"source\": \"perfect-flow-landing\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "HEAD /api/health",
+          "request": {
+            "method": "HEAD",
+            "header": [
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/api/health",
+            "description": "Salud del servicio. GET y HEAD son aceptados por el gateway."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "HEAD",
+                "url": "{{landingUrl}}/api/health",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "520ac44a-cb13-4a76-930e-e1e7b3012301"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Contactos",
+      "item": [
+        {
+          "name": "GET /leads",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{leadsAdminToken}}"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/leads?limit=30&page=1",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{landingUrl}}/leads?limit=30&page=1",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "be38422b-3069-49eb-b79b-7df3792d2380"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"UNAUTHORIZED\",\n  \"message\": \"Se requiere una credencial administrativa válida.\",\n  \"requestId\": \"be38422b-3069-49eb-b79b-7df3792d2380\",\n  \"source\": \"perfect-flow-landing\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "POST /leads",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/leads",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Cliente de prueba\",\n    \"email\": \"{{email}}\",\n    \"mobile\": \"5500000000\",\n    \"message\": \"Solicito información del servicio de prueba.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · 201",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Serverless-Authorization",
+                    "value": "Bearer {{landingCloudRunToken}}",
+                    "disabled": true,
+                    "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+                  }
+                ],
+                "url": "{{landingUrl}}/leads",
+                "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"name\": \"Cliente de prueba\",\n    \"email\": \"{{email}}\",\n    \"mobile\": \"5500000000\",\n    \"message\": \"Solicito información del servicio de prueba.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "request-id-de-ejemplo"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"code\": \"LEAD_CREATED\",\n  \"message\": \"Recibimos tu solicitud. Nuestro equipo se pondrá en contacto contigo.\",\n  \"requestId\": \"request-id-de-ejemplo\",\n  \"source\": \"perfect-flow-landing\"\n}"
+            },
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{landingUrl}}/leads",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "b74e8369-2724-4996-9b86-c5072150845b"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"INVALID_LEAD_DATA\",\n  \"message\": \"name debe ser texto de 2 a 120 caracteres.\",\n  \"requestId\": \"b74e8369-2724-4996-9b86-c5072150845b\",\n  \"source\": \"perfect-flow-landing\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Portal de documentación",
+      "item": [
+        {
+          "name": "POST /portal-api/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal-api/login",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{landingUrl}}/portal-api/login",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "f60f36e5-3351-4fe7-adfe-05b1524a0e79"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"LOGIN_DATA_REQUIRED\",\n  \"message\": \"Ingresa un correo válido y tu contraseña.\",\n  \"data\": null,\n  \"upstreamRequestId\": \"50bd4a5f-2f4d-46b8-81a2-e2edd39f7ddf\",\n  \"requestId\": \"f60f36e5-3351-4fe7-adfe-05b1524a0e79\",\n  \"source\": \"perfect-flow-landing\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "POST /portal-api/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal-api/logout",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{landingUrl}}/portal-api/logout",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "e03dcb67-bb90-4bcc-a454-bd0465169b5b"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"code\": \"SIGNED_OUT\",\n  \"message\": \"Sesión cerrada.\",\n  \"requestId\": \"e03dcb67-bb90-4bcc-a454-bd0465169b5b\",\n  \"source\": \"perfect-flow-landing\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "GET /portal-api/me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal-api/me",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo."
+          },
+          "response": [
+            {
+              "name": "Ejemplo de contrato · Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{landingUrl}}/portal-api/me",
+                "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "request-id-de-ejemplo"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"code\": \"ACCESS_DENIED\",\n  \"message\": \"Inicia sesión.\",\n  \"requestId\": \"request-id-de-ejemplo\",\n  \"source\": \"perfect-flow-landing\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /portal-api/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal-api/register",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"companyName\": \"Comercio de prueba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{landingUrl}}/portal-api/register",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "dd59c0ae-35cf-4f27-8f7a-cede5670985e"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"INVALID_PORTAL_REGISTRATION\",\n  \"message\": \"Ingresa empresa, correo y contraseña de 14 a 128 caracteres.\",\n  \"data\": null,\n  \"upstreamRequestId\": \"232478e8-77d9-4ceb-b92e-7e618bd0c975\",\n  \"requestId\": \"dd59c0ae-35cf-4f27-8f7a-cede5670985e\",\n  \"source\": \"perfect-flow-landing\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "HEAD /portal-api/me",
+          "request": {
+            "method": "HEAD",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "pf_docs_session={{docsSession}}",
+                "description": "La establece el login del portal. Postman también conserva cookies en su gestor."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{landingCloudRunToken}}",
+                "disabled": true,
+                "description": "Opcional al invocar directamente el backend privado en Cloud Run."
+              }
+            ],
+            "url": "{{landingUrl}}/portal-api/me",
+            "description": "Sesión de documentación. GET y HEAD son aceptados por el gateway."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "HEAD",
+                "url": "{{landingUrl}}/portal-api/me",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "918251b0-a461-43ff-b668-ff35ca5c10bc"
+                }
+              ],
+              "body": "",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "docsSession",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "prueba@example.test",
+      "type": "string"
+    },
+    {
+      "key": "expectedCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expectedStatus",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "file",
+      "value": "documentation.html",
+      "type": "string"
+    },
+    {
+      "key": "landingAsset",
+      "value": "favicon.png",
+      "type": "string"
+    },
+    {
+      "key": "landingCloudRunToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "landingUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "leadsAdminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

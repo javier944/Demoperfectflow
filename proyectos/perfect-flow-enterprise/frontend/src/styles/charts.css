@@ -1,0 +1,327 @@
+/* Paneles analíticos y monitor del dashboard, sin librerías externas. */
+
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 16px;
+    margin: 20px 0 26px;
+}
+
+.analytics-chart {
+    min-width: 0;
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.analytics-chart__title {
+    margin: 0 0 16px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.45;
+}
+
+.analytics-chart__list {
+    display: grid;
+    gap: 12px;
+}
+
+.analytics-chart__line {
+    min-width: 0;
+}
+
+.analytics-chart__heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+}
+
+.analytics-chart__heading span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
+}
+
+.analytics-chart__heading strong {
+    white-space: nowrap;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.analytics-chart__rail {
+    height: 9px;
+    background: #eef2f7;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.analytics-chart__bar {
+    height: 100%;
+    min-width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #84164f, #b42068);
+}
+
+.analytics-chart__line:nth-child(3n + 2) .analytics-chart__bar {
+    background: linear-gradient(90deg, #141d30, #334155);
+}
+
+.analytics-chart__line:nth-child(3n) .analytics-chart__bar {
+    background: linear-gradient(90deg, #0d9468, #10b981);
+}
+
+.analytics-chart__note,
+.analytics-chart__empty {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 14px 0 0;
+    line-height: 1.6;
+}
+
+.analytics-chart__empty {
+    padding: 14px 0;
+}
+
+.report__table-container {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.report__table th {
+    white-space: normal;
+    min-width: 104px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.alert-settings {
+    display: grid;
+    gap: 12px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 20px;
+    margin: 16px 0;
+    box-shadow: var(--shadow);
+}
+
+.alert-settings__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy);
+}
+
+.alert-settings__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+}
+
+.alert-settings__form label {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 165px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.alert-settings__form input,
+.alert-settings__form select {
+    min-height: 42px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    padding: 8px 10px;
+    background-color: var(--surface-alt);
+    color: var(--navy);
+}
+
+.notice-info {
+    padding: 14px 16px;
+    margin: 12px 0;
+    border: 1px solid var(--brand-border);
+    border-left: 4px solid var(--brand-mid);
+    border-radius: 12px;
+    background: var(--brand-soft);
+    color: #4a1530;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+@media (max-width: 700px) {
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Puntos del dashboard: controles reales con foco, detalle y objetivos táctiles. */
+.live-monitor__stage {
+    position: relative;
+    padding: 20px;
+    overflow: hidden;
+}
+
+.live-monitor__plot {
+    position: relative;
+    width: min(100%, 360px);
+    aspect-ratio: 1;
+    margin: 8px auto;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, rgba(180, 32, 104, 0.14) 0 17%, transparent 17.5% 34%, rgba(148, 163, 184, 0.16) 34.5% 35%, transparent 35.5% 51%, rgba(148, 163, 184, 0.16) 51.5% 52%, transparent 52.5%),
+        linear-gradient(90deg, transparent 49.7%, rgba(148, 163, 184, 0.14) 50%, transparent 50.3%),
+        linear-gradient(transparent 49.7%, rgba(148, 163, 184, 0.14) 50%, transparent 50.3%);
+}
+
+.live-monitor__point {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.live-monitor__point::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #f38bc0;
+    box-shadow: 0 0 13px rgba(243, 139, 192, 0.72);
+}
+
+.live-monitor__point[data-kind="attention"]::after {
+    background: #fb7185;
+    box-shadow: 0 0 13px rgba(244, 63, 94, 0.76);
+}
+
+.live-monitor__point:hover,
+.live-monitor__point[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.14);
+    outline: 1px solid rgba(243, 139, 192, 0.7);
+}
+
+.live-monitor__point:focus-visible {
+    outline: 2px solid #ff9fd0;
+    outline-offset: 2px;
+}
+
+.live-monitor__detail {
+    align-self: center;
+    padding: 22px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 16px;
+    background: #1a253d;
+    min-width: 0;
+}
+
+.live-monitor__detail h3 {
+    margin: 10px 0;
+    font-size: 18px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    color: #ffffff;
+}
+
+.live-monitor__detail p {
+    color: #cbd5e7;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.live-monitor__eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    color: #f38bc0;
+    text-transform: uppercase;
+}
+
+.live-monitor__meta {
+    color: #9fb0cb;
+    font-size: 12px;
+}
+
+.live-monitor__badge {
+    display: inline-block;
+    padding: 4px 10px;
+    background: rgba(180, 32, 104, 0.26);
+    border: 1px solid rgba(243, 139, 192, 0.35);
+    color: #ffd6ea;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.live-monitor__score {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.live-monitor__empty {
+    text-align: center;
+    color: #9fb0cb;
+    font-size: 13px;
+}
+
+.live-monitor__empty[hidden] {
+    display: none;
+}
+
+.live-monitor__alerts:empty {
+    display: none;
+}
+
+.live-monitor .live-monitor__alerts {
+    max-height: none;
+    margin-top: 20px;
+}
+
+.live-monitor[data-stale="true"] {
+    border-color: #d9820b;
+}
+
+.dashboard-event-detail p {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+    .live-monitor__grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+    .live-monitor__plot {
+        max-width: 300px;
+    }
+    .live-monitor__header {
+        gap: 10px;
+    }
+    .live-monitor__header h2,
+    .live-monitor__header p {
+        width: 100%;
+        flex-basis: 100%;
+    }
+    .live-monitor__detail {
+        padding: 18px;
+    }
+    .live-monitor__point {
+        width: 32px;
+        height: 32px;
+    }
+}

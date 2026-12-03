@@ -1,0 +1,9 @@
+Comprobación del navegador: BLOQUEADA ANTES DE ABRIR LA PRIMERA PÁGINA.
+Ejecutable: /usr/bin/chromium
+Script: node tests/admin-pages.browser.mjs
+
+Extracto literal del error observado en el lanzamiento:
+chrome/browser/process_singleton_posix.cc:297 Check failed: . socket() failed: Operation not permitted (1)
+
+La restricción de sockets del entorno impidió iniciar Chromium. No se obtuvieron capturas ni resultados visuales. No se reintentó alterando las restricciones.
+Las pruebas Pages.test.mjs ejecutan módulos reales sobre HTML real con un DOM simulado; no constituyen una validación visual en Chromium.

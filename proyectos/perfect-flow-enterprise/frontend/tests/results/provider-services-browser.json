@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "sin comercio seleccionado no consulta políticas, historial, catálogo ni costos y mantiene formulario bloqueado",
+    "admin: catálogo, candidatos no activables, formulario bancario y costos",
+    "admin: cambios bancarios recargan el catálogo y tarifas se consultan por el mismo comercio",
+    "auditor: consulta en móvil sin controles de escritura ni desbordamiento exterior",
+    "sistemas: catálogo de lectura sin consulta de costos ni enlaces comerciales",
+    "fechas visuales DD/MM/AAAA, requests YYYY-MM-DD, relleno 1.5s y responsividad 320/360/768/1440"
+  ],
+  "errors": []
+}

@@ -1,0 +1,464 @@
+/* Cajero del comercio: perfil configurado, operaciones y ventanas de revisión. */
+body {
+    background: #ecf1f3;
+    color: #182a38;
+    font-family: Inter, system-ui, sans-serif;
+}
+.wallet-header {
+    background: #112332;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px max(5vw, 18px);
+    gap: 16px;
+}
+.wallet-header img {
+    width: 172px;
+    max-height: 46px;
+    object-fit: contain;
+}
+.wallet-header button,
+.wallet-dialog button,
+.cashier-review button,
+.cashier-amounts button {
+    border: 1px solid #adc4ce;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font: inherit;
+}
+.wallet-header button {
+    background: #213849;
+    color: #e9feff;
+}
+.wallet {
+    max-width: 990px;
+    margin: 42px auto;
+    display: grid;
+    grid-template-columns: minmax(220px, 0.8fr) minmax(320px, 1.35fr);
+    gap: 20px;
+    padding: 0 18px;
+    align-items: start;
+}
+.wallet-profile,
+.wallet-actions {
+    padding: clamp(20px, 3vw, 36px);
+    border-radius: 22px;
+    box-shadow: 0 8px 30px #182c3d0d;
+}
+.wallet-profile {
+    background: #dcefed;
+}
+.wallet-profile .avatar {
+    margin: 18px 0 10px;
+}
+.wallet-profile h1 {
+    font-size: clamp(21px, 3vw, 30px);
+    line-height: 1.1;
+    color: #142c34;
+}
+.wallet-kicker {
+    color: #41616b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+.wallet-profile dl {
+    margin: 22px 0;
+}
+.wallet-profile dt {
+    font-size: 13px;
+    color: #415e68;
+    margin-top: 10px;
+}
+.wallet-profile dd {
+    font-weight: 650;
+}
+.wallet-actions {
+    background: white;
+}
+.wallet-actions h2 {
+    font-size: 34px;
+    margin: 4px 0 20px;
+}
+.wallet-money {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+.wallet-money button,
+.wallet-primary {
+    background: var(--primary, #176bb5);
+    color: white;
+    border: 0;
+    padding: 14px;
+    border-radius: 12px;
+    font: 650 16px system-ui;
+}
+.wallet-money button {
+    flex: 1;
+}
+.wallet-money b {
+    margin-right: 9px;
+}
+.wallet-money button:last-child {
+    background: #164353;
+}
+.wallet-link {
+    width: 100%;
+    text-align: left;
+    padding: 16px 0;
+    background: white;
+    border: 0;
+    border-top: 1px solid #dfe6e8;
+    font: 600 16px system-ui;
+}
+.wallet-link span {
+    float: right;
+}
+.wallet-actions p:not(:empty) {
+    padding: 10px 2px;
+    font-size: 14px;
+}
+.wallet-dialog {
+    margin: auto;
+    padding: 24px;
+    background: white;
+    color: #142b3c;
+    border: 0;
+    border-radius: 18px;
+    max-width: min(90vw, 450px);
+}
+.wallet-dialog p {
+    margin: 12px 0;
+}
+.wallet-dialog::backdrop {
+    background: #11233280;
+}
+.cashier-amounts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.cashier-amounts button {
+    background: #edf5f4;
+}
+.cashier-review h3 {
+    margin: 12px 0 20px;
+}
+.cashier-review button {
+    margin: 2px 6px 2px 0;
+}
+.withdrawal-modal-form input[type="number"] {
+    font-size: 30px;
+    font-weight: 650;
+}
+.withdrawal-modal-form fieldset {
+    border: 0;
+}
+.withdrawal-modal-form fieldset label {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0;
+}
+.withdrawal-modal-form[hidden],
+fieldset[hidden],
+.cashier-review[hidden] {
+    display: none;
+}
+@media (max-width: 680px) {
+    .wallet {
+        grid-template-columns: 1fr;
+        margin-top: 14px;
+        padding-bottom: 200px;
+    }
+    .wallet-profile dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: baseline;
+    }
+    .wallet-profile dt {
+        margin: 0;
+    }
+    .wallet-profile dd {
+        margin-right: 8px;
+    }
+}
+
+/* Centro de operaciones: conservar la portada, dedicar el ancho de Operaciones al cajero. */
+.app {
+    width: min(1100px, 100%);
+    padding: 0 clamp(12px, 3vw, 32px) 150px;
+    margin: auto;
+}
+.topbar .secure-pill {
+    margin-left: 0;
+}
+.section--payments .money-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.section--payments .money-action {
+    min-height: 76px;
+}
+.profile-provider {
+    margin: 18px 0 2px;
+    padding: 10px 16px;
+    background: #eef5f7;
+    color: #184151;
+    border: 1px solid #c2d8df;
+    border-radius: 12px;
+    font-weight: 650;
+}
+.withdrawal-modal-form input[type="number"] {
+    font-size: clamp(28px, 5vw, 38px);
+    text-align: center;
+}
+.withdrawal-modal-form button[type="submit"] {
+    width: 100%;
+    color: white;
+    background: var(--primary, #176bb5);
+    border: 0;
+    border-radius: 12px;
+    padding: 14px;
+    font-weight: 700;
+}
+#operationNotice:not(:empty),
+#withdrawalStatusMessage:not(:empty),
+#paymentProfileStatus:not(:empty) {
+    padding: 12px 0;
+    color: #244452;
+}
+@media (max-width: 600px) {
+    .section--payments .money-grid {
+        grid-template-columns: 1fr;
+    }
+    .topbar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .topbar .secure-pill {
+        display: none;
+    }
+    .app {
+        padding-bottom: 210px;
+    }
+}
+
+/* Chat de lectura: cada turno muestra su origen; el detalle JSON permanece desplegable. */
+
+/* Portada del demo comercial: franja violeta y perfil sobre azul marino, como el centro original. */
+body {
+    border-top: 5px solid #704ba0;
+    background: #f1f5f9;
+}
+.hero-card {
+    background: linear-gradient(124deg, #122d43, #122a40 73%, #1b394d);
+}
+.hero-card h2 em {
+    color: #88e7d1;
+}
+.hero-card .profile-card {
+    border-color: #ffffff28;
+}
+.hero-card .avatar {
+    background: #9be6db;
+    color: #133643;
+}
+.money-action .menu-row__arrow {
+    margin-left: auto;
+}
+.cashier-method {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    border: 1px solid #d2e0e6;
+    border-radius: 12px;
+    background: #fff;
+}
+.cashier-method strong {
+    color: #172f45;
+}
+.cashier-method button {
+    color: #176aa1;
+    background: none;
+    border: none;
+    font: 650 14px system-ui;
+    padding: 5px;
+}
+.cashier-method [hidden],
+.withdrawal-modal-form select[hidden] {
+    display: none;
+}
+
+/* Un acceso al cajero y dos operaciones dentro del mismo diálogo. */
+.cashier-entry {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 18px;
+    text-align: left;
+    border: 1px solid #ccdce7;
+    background: #fff;
+    box-shadow: 0 8px 24px #13304a0c;
+}
+.cashier-entry .money-action__icon {
+    background: #e5f4fa;
+    color: #11617d;
+}
+.cashier {
+    border-radius: 24px;
+    box-shadow: 0 24px 86px #0f2a4160;
+}
+.cashier .modal__header {
+    background: #112c40;
+    color: #fff;
+    padding: 20px 24px;
+}
+.cashier .modal__title {
+    color: white;
+}
+.cashier .modal__eyebrow {
+    color: #97e7d9;
+}
+.cashier-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin: 16px 22px 0;
+    padding: 4px;
+    background: #eff4f7;
+    border-radius: 12px;
+}
+.cashier-tabs button {
+    min-height: 44px;
+    padding: 8px 4px;
+    border: 0;
+    background: transparent;
+    border-radius: 9px;
+    color: #345168;
+    font-weight: 700;
+}
+.cashier-tabs button[aria-pressed="true"] {
+    background: white;
+    color: #103347;
+    box-shadow: 0 2px 8px #112c401c;
+}
+.cashier .withdrawal-modal-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+.cashier .withdrawal-modal-form label {
+    width: 100%;
+}
+.cashier .cashier-amounts {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+}
+.cashier .cashier-amounts button {
+    min-height: 40px;
+    padding: 5px 1px;
+    font-size: 14px;
+}
+.cashier [hidden] {
+    display: none !important;
+}
+.cashier input[type="number"] {
+    background-color: #f6fafb;
+    border-color: #cfdee5;
+    border-radius: 12px;
+    min-height: 72px;
+    width: 100%;
+}
+.cashier .cashier-method {
+    width: 100%;
+}
+
+.cashier .cashier-amounts button[aria-pressed="true"] {
+    border-color: #1f7380;
+    background: #daf4f1;
+    color: #124c54;
+}
+.cashier .modal__header {
+    background: linear-gradient(120deg, #112d41, #194856);
+    border-bottom: 3px solid #74dcc8;
+}
+.cashier .modal__close {
+    --close-surface: #ffffff16;
+    --close-hover: #8ba1be3b;
+    --close-pressed: #8ba1be57;
+    color: white;
+    border: 1px solid #ffffff40;
+}
+.cashier input:focus-visible,
+.cashier button:focus-visible,
+.cashier select:focus-visible {
+    outline: 3px solid #21a39e;
+    outline-offset: 2px;
+}
+.cashier .cashier-method {
+    border-radius: 14px;
+    border-color: #bbd4dc;
+    box-shadow: 0 3px 12px #0f344208;
+}
+.cashier .modal__body {
+    padding: clamp(16px, 4vw, 28px);
+}
+.cashier-entry:hover {
+    border-color: #7abdb6;
+    box-shadow: 0 12px 32px #1b524415;
+}
+
+.cashier-notice {
+    grid-column: 1 / -1;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.profile-indicator__value[data-state="loading"],
+.profile-indicator__value[data-state="empty"] {
+    opacity: 0.8;
+}
+
+.profile-indicator__value[data-state="error"] {
+    color: #ffc8bb;
+}
+
+/* Cajero y apertura de las sesiones de cuenta. */
+.cashier {
+    width: min(100%, 540px);
+    background: #fff;
+}
+.cashier .modal__header {
+    background: linear-gradient(145deg, #222e44, #141d30);
+    border-bottom-color: #bc226b;
+}
+.cashier .modal__eyebrow { color: #ffaccd; }
+.cashier-tabs { background: #f5edf4; }
+.cashier-tabs button[aria-pressed="true"] { color: #8c1254; }
+.cashier .cashier-amounts button[aria-pressed="true"] {
+    border-color: #b72e72;
+    background: #fae6f1;
+    color: #81144f;
+}
+.cashier .cashier-method,
+.cashier input[type="number"] { border-color: #d7dce6; }
+.cashier button[type="submit"] { background: linear-gradient(110deg, #a51666, #bf1766); }
+.cashier-scenario {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f9edf4;
+    color: #67334e;
+    font-size: 13px;
+}
+@media (max-width: 420px) {
+    .cashier .cashier-amounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cashier-tabs { margin-inline: 14px; }
+}

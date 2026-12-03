@@ -1,0 +1,112 @@
+.leads {
+    width: min(1180px, calc(100% - 32px));
+    margin: 40px auto;
+    color: #f8fafc;
+}
+
+.leads__title {
+    margin: 0 0 8px;
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+}
+
+.leads__subtitle,
+.leads__status {
+    color: #b4c2d9;
+    line-height: 1.55;
+}
+
+.leads__actions,
+.leads__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0;
+}
+
+.leads__button {
+    border: 1px solid rgba(243, 139, 192, 0.35);
+    border-radius: 10px;
+    padding: 10px 18px;
+    background: linear-gradient(125deg, #84164f 0%, #a91d61 54%, #b42068 100%);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(132, 22, 79, 0.3);
+    transition: filter 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.leads__button:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.leads__button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.leads__table-container {
+    overflow-x: auto;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 16px;
+    background: #141d30;
+    box-shadow: 0 20px 56px rgba(4, 9, 20, 0.4);
+}
+
+.leads__table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+    font-variant-numeric: tabular-nums;
+}
+
+.leads__header,
+.leads__cell {
+    padding: 14px 16px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.leads__header {
+    background: #1a253d;
+    color: #f38bc0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 800;
+}
+
+.leads__cell--message {
+    min-width: 220px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.leads__status[data-state="error"] {
+    color: #fb7185;
+}
+
+.leads__empty {
+    padding: 28px 16px;
+    text-align: center;
+    color: #9fb0cb;
+}
+
+@media (max-width: 600px) {
+    .leads {
+        width: calc(100% - 24px);
+        margin: 24px auto;
+    }
+    .leads__button {
+        min-height: 44px;
+    }
+    .leads__pagination {
+        justify-content: space-between;
+    }
+}

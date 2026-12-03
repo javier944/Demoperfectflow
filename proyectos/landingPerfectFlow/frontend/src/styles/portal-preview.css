@@ -1,0 +1,456 @@
+:root {
+    color-scheme: dark;
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --portal-bg: #10182a;
+    --portal-panel: #141d30;
+    --portal-line: rgba(148, 163, 184, 0.24);
+    --portal-text: #f8fafc;
+    --portal-muted: #b4c2d9;
+    --portal-ink: #f1f5f9;
+    --portal-ink-soft: #9fb0cb;
+    --portal-surface: #1a253d;
+    --portal-surface-line: rgba(148, 163, 184, 0.24);
+    --portal-accent: #f38bc0;
+    --portal-action: #84164f;
+    --portal-cta: #b42068;
+    --portal-focus: #ff9fd0;
+    --portal-success: #4ade9f;
+    --portal-warning: #fbbf24;
+    --portal-error: #fb7185;
+    --portal-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+:root.portal-embedded {
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+:root.portal-embedded::-webkit-scrollbar {
+    display: none;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    padding: clamp(12px, 4vw, 48px);
+    background:
+        radial-gradient(ellipse 68% 48% at 82% 0%, rgba(180, 32, 104, 0.28), transparent 58%),
+        radial-gradient(ellipse 52% 48% at 14% 40%, rgba(36, 56, 94, 0.45), transparent 58%),
+        var(--portal-bg);
+    color: var(--portal-text);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+.portal {
+    min-width: 0;
+    width: min(100%, 530px);
+    padding: clamp(16px, 4.5vw, 28px);
+    border: 1px solid var(--portal-line);
+    border-radius: 26px;
+    background:
+        radial-gradient(ellipse at top right, rgba(180, 32, 104, 0.16), transparent 56%),
+        linear-gradient(180deg, #18233a 0%, var(--portal-panel) 100%);
+    box-shadow: 0 24px 64px rgba(4, 9, 20, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow-wrap: break-word;
+    animation: portal-enter 1500ms cubic-bezier(.22, .68, .28, 1) both;
+}
+
+.session-header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    border-bottom: 1px solid var(--portal-line);
+    padding: 0 0 14px;
+    margin-bottom: 16px;
+}
+
+.session-header::after {
+    position: absolute;
+    inset: auto 10% -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(243, 139, 192, 0.85), transparent);
+    content: "";
+}
+
+.session-header__logo {
+    display: block;
+    width: min(100%, 140px);
+    height: auto;
+}
+
+.portal h1 {
+    font-size: clamp(22px, 4.6vw, 30px);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    margin: 0 0 14px;
+    color: #ffffff;
+}
+
+.portal h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.32;
+    margin: 0;
+}
+
+.portal p {
+    margin: 0;
+}
+
+.portal :focus-visible {
+    outline: 2px solid var(--portal-focus);
+    outline-offset: 2px;
+}
+
+button {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    background: linear-gradient(125deg, var(--portal-action) 0%, #a91d61 52%, var(--portal-cta) 100%);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(132, 22, 79, 0.34);
+    transition:
+        transform var(--portal-transition),
+        filter var(--portal-transition),
+        box-shadow var(--portal-transition),
+        border-color var(--portal-transition),
+        background-color var(--portal-transition);
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 10px 26px rgba(180, 32, 104, 0.44);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+button:disabled {
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.secondary-button {
+    background: #22304d;
+    border: 1px solid #526589;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #2a3b5e;
+    border-color: rgba(243, 139, 192, 0.65);
+    filter: none;
+    box-shadow: 0 6px 18px rgba(4, 9, 20, 0.36);
+}
+
+.portal .card {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: clamp(14px, 3.6vw, 18px);
+    border-radius: 16px;
+    border: 1px solid var(--portal-surface-line);
+    background: linear-gradient(180deg, rgba(32, 45, 72, 0.72) 0%, var(--portal-surface) 100%);
+    color: var(--portal-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.portal .card > p:first-child,
+.portal .card h2 {
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.portal .card .help {
+    color: var(--portal-ink-soft);
+}
+
+.portal .help {
+    color: var(--portal-muted);
+    font-size: 0.86rem;
+}
+
+.portal .verified-label {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(52, 211, 153, 0.36);
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--portal-success);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.portal-brand {
+    padding-top: 12px;
+    border-top: 1px solid var(--portal-line);
+    margin-top: 16px;
+    color: var(--portal-ink-soft);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.session-progress {
+    --progress-color: var(--portal-accent);
+    --progress-surface: rgba(180, 32, 104, 0.22);
+    color: var(--portal-ink);
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(26, 37, 61, 0.96) 0%, rgba(16, 24, 42, 0.94) 100%);
+    padding: clamp(14px, 3.6vw, 18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    text-align: center;
+}
+
+.session-progress[data-state="complete"] {
+    --progress-color: var(--portal-success);
+    --progress-surface: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.36);
+}
+
+.session-progress[data-state="waiting"] {
+    --progress-color: var(--portal-warning);
+    --progress-surface: rgba(245, 158, 11, 0.14);
+}
+
+.session-progress[data-state="error"] {
+    --progress-color: var(--portal-error);
+    --progress-surface: rgba(244, 63, 94, 0.14);
+}
+
+.session-progress__status h2 {
+    color: var(--progress-color);
+    transition: color 140ms ease;
+}
+
+.session-progress__status p {
+    color: var(--portal-ink-soft);
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+
+/* Línea horizontal de 5 etapas con conectores centrados y estados nítidos. */
+.session-progress__steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0;
+    text-align: center;
+}
+
+.session-progress__steps li,
+.session-progress__steps > li:last-child {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 32px auto;
+    justify-items: center;
+    align-items: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 0 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--portal-ink-soft);
+    overflow-wrap: break-word;
+    hyphens: none;
+    transition: color 140ms ease;
+}
+
+.session-progress__steps li:not(:last-child)::after {
+    position: absolute;
+    top: 15px;
+    left: calc(50% + 18px);
+    width: calc(100% - 36px);
+    height: 2px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.3);
+    content: "";
+}
+
+.session-progress__steps li[data-state="complete"] {
+    color: var(--portal-ink);
+}
+
+.session-progress__steps li[data-state="complete"]::after {
+    background: #2bd69d;
+}
+
+.session-progress__steps li[aria-current="step"] {
+    color: var(--progress-color);
+    font-weight: 600;
+}
+
+.session-progress__step {
+    display: grid;
+    grid-template-rows: auto 1.05rem;
+    align-content: start;
+    justify-items: center;
+    gap: 3px;
+    min-height: 0;
+    line-height: 1.25;
+}
+
+.session-progress__step time {
+    color: #9fb0cb;
+    font-size: 0.68rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.session-progress__marker {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #495a7a;
+    border-radius: 50%;
+    background: #10182a;
+    color: #9fb0cb;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.session-progress__steps li[data-state="complete"] .session-progress__marker {
+    color: #07211a;
+    border-color: #2bd69d;
+    background: #2bd69d;
+    box-shadow: 0 0 0 3px rgba(43, 214, 157, 0.16);
+}
+
+.session-progress__steps li[aria-current="step"] .session-progress__marker {
+    border-color: var(--progress-color);
+    background: var(--progress-surface);
+    color: #ffd0e7;
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.22);
+}
+
+.session-progress__steps li[data-state="loading"]:last-child .session-progress__marker {
+    border-color: var(--progress-color);
+    animation: pf-session-pulse 1.25s ease-in-out infinite;
+}
+
+/* Animación única sobre el conector activo; solo un cambio de etapa real completa el paso. */
+.session-progress__steps li[data-state="loading"]:not(:last-child)::after {
+    background: linear-gradient(90deg, #495a7a 0%, #b42068 47%, #ff92c7 50%, #495a7a 75%);
+    background-size: 220% 100%;
+    animation: pf-session-line 1.25s linear infinite;
+}
+
+@keyframes portal-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@keyframes pf-session-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(180, 32, 104, 0);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(243, 139, 192, 0.34);
+    }
+}
+
+@keyframes pf-session-line {
+    from {
+        background-position: 100% center;
+    }
+    to {
+        background-position: -100% center;
+    }
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (max-width: 440px) {
+    .session-progress__steps li,
+    .session-progress__steps > li:last-child {
+        grid-template-rows: 28px auto;
+        gap: 6px;
+        padding: 0 2px;
+        font-size: 0.68rem;
+    }
+
+    .session-progress__marker {
+        width: 28px;
+        height: 28px;
+        font-size: 0.82rem;
+    }
+
+    .session-progress__steps li:not(:last-child)::after {
+        top: 13px;
+        left: calc(50% + 16px);
+        width: calc(100% - 32px);
+    }
+
+    .session-progress__step time {
+        font-size: 0.62rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal,
+    .portal *,
+    .portal *::before,
+    .portal *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    button:hover:not(:disabled) {
+        transform: none;
+    }
+}
+
+/* El portal de vista previa utiliza la misma barra tonal que los portales reales. */
+:root:has(.withdrawal-preview) { --pf-scroll-thumb: rgba(243, 139, 192, 0.62); }

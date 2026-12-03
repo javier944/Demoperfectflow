@@ -1,0 +1,33 @@
+.identity-success {
+    text-align: center;
+    padding: 32px;
+    width: min(90vw, 390px);
+    box-shadow: 0 18px 65px #12344e35;
+}
+.identity-success__check {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    margin: 0 auto 16px;
+    background: #e0f5ed;
+    color: #13664b;
+    border-radius: 50%;
+    font-size: 26px;
+}
+.identity-success h2 {
+    margin: 0;
+    color: #12354b;
+    font-size: 1.4rem;
+}
+.identity-success form {
+    display: flex;
+    justify-content: center;
+    margin-top: 22px;
+}
+.identity-success button {
+    min-width: 136px;
+    min-height: 44px;
+    background: #173f52;
+    color: #fff;
+}

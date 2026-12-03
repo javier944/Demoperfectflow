@@ -1,0 +1,14 @@
+/* El orden conserva la cascada de la portada, el cajero y las sesiones. */
+@import "./styles/base.css";
+@import "./styles/operations.css";
+@import "./styles/session-and-console.css";
+@import "./styles/cashier.css";
+@import "./styles/console-and-identity.css";
+
+/* El laboratorio usa clases aisladas para no alterar el cajero ni los portales. */
+@import "./styles/scenario-lab.css";
+@import "./styles/demo-portal.css";
+@import "./styles/interface.css";
+@import "./styles/brand.css";
+
+@import "./styles/loading.css";

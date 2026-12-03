@@ -1,0 +1,352 @@
+@import "./loading.css";
+/* Orden de la cascada original; cada archivo describe su responsabilidad. */
+@import "./base.css";
+@import "./login.css";
+@import "./layout.css";
+@import "./forms.css";
+@import "./tables.css";
+@import "./dashboard.css";
+@import "./modals.css";
+@import "./users.css";
+@import "./charts.css";
+@import "./admin-forms.css";
+@import "./billing.css";
+@import "./risk-rules.css";
+@import "./mfa.css";
+@import "./interface.css";
+
+/* Configuración y evidencia de riesgo: etiquetas visibles, contenido adaptable y tablas sin desbordes. */
+.risk-panel {
+    margin: 1.25rem 0;
+    padding: 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #ffffff;
+    color: var(--navy);
+    box-shadow: var(--shadow);
+}
+
+.risk-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: end;
+}
+
+.risk-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1 1 240px;
+    min-width: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.risk-field input:not([type="checkbox"]),
+.risk-field select,
+.risk-field textarea {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    color: var(--navy);
+    background-color: var(--surface-alt);
+    font: inherit;
+    box-sizing: border-box;
+    transition: background-size var(--control-fill-time), border-color var(--brand-ease), box-shadow var(--brand-ease), background-color var(--brand-ease);
+}
+
+.risk-field input:not([type="checkbox"]):focus,
+.risk-field select:focus,
+.risk-field textarea:focus {
+    outline: none;
+    background-color: #ffffff;
+    border-color: var(--brand-mid);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.14);
+}
+
+.risk-field input[type="checkbox"] {
+    align-self: flex-start;
+}
+
+.risk-field input:disabled,
+.risk-field select:disabled {
+    opacity: 0.72;
+    background-color: #eef2f7;
+}
+
+.risk-ranges,
+.risk-form > p {
+    flex: 1 1 100%;
+}
+
+.risk-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 12px 0;
+}
+
+.risk-alert {
+    margin: 1rem 0;
+    padding: 1rem 1.15rem;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-border);
+    border-left: 4px solid var(--brand-mid);
+    border-radius: 12px;
+    color: #4a1530;
+    overflow-wrap: anywhere;
+}
+
+.risk-alert p,
+.risk-alert li {
+    margin: 0.6rem 0;
+    line-height: 1.55;
+}
+
+.risk-totals {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+}
+
+.risk-totals dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Configuración progresiva: perfiles visibles, reglas completas dentro de ajustes avanzados. */
+.risk-policy-simple {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.risk-policy-simple > .risk-profiles,
+.risk-policy-summary,
+.risk-advanced,
+.risk-policy-simple > p,
+.risk-policy-simple > button {
+    grid-column: 1 / -1;
+}
+
+.risk-profiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.risk-profile {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #ffffff;
+    color: var(--navy);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.risk-profile:hover:not(:disabled) {
+    border-color: var(--brand-border);
+    background: var(--brand-soft);
+}
+
+.risk-profile strong,
+.risk-profile span {
+    display: block;
+}
+
+.risk-profile span {
+    margin-top: 7px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.risk-profile[aria-pressed="true"] {
+    background: linear-gradient(135deg, #162138 0%, #10182a 100%);
+    color: #ffffff;
+    border-color: var(--brand-vivid);
+    box-shadow: 0 10px 24px rgba(16, 24, 42, 0.2), inset 0 0 0 1px rgba(243, 139, 192, 0.35);
+}
+
+.risk-profile[aria-pressed="true"] span {
+    color: #cbd5e7;
+}
+
+.risk-profile:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.risk-policy-summary {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--brand-border);
+    background: var(--brand-soft);
+    color: #4a1530;
+}
+
+.risk-advanced,
+.risk-preview {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+}
+
+.risk-advanced summary,
+.risk-preview summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--navy);
+    padding: 8px 0;
+}
+
+.risk-advanced-fields,
+.risk-preview-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.risk-preview {
+    margin-top: 20px;
+}
+
+.risk-preview-form > p,
+.risk-preview-result {
+    grid-column: 1 / -1;
+}
+
+.risk-preview-result {
+    padding: 16px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--navy);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+    .risk-policy-simple,
+    .risk-profiles,
+    .risk-advanced-fields,
+    .risk-preview-form,
+    .risk-range {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .risk-totals {
+        grid-template-columns: 1fr;
+    }
+    .risk-panel {
+        padding: 0.9rem;
+    }
+}
+
+/* Relleno animado lento de izquierda a derecha (1500ms, tonal por elemento). */
+:root {
+    --control-fill-duration: 1500ms;
+    --control-fill-easing: ease-in-out;
+    --control-fill-time: var(--control-fill-duration) var(--control-fill-easing);
+    --control-fill-neutral: linear-gradient(90deg, rgba(20, 29, 48, 0.08), rgba(74, 92, 126, 0.05));
+    --control-fill-soft-pink: linear-gradient(90deg, rgba(132, 22, 79, 0.11), rgba(180, 32, 104, 0.06));
+    --control-fill-pink: linear-gradient(90deg, rgba(255, 146, 201, 0.30), rgba(255, 204, 232, 0.16));
+    --control-fill-dark: linear-gradient(90deg, rgba(139, 161, 190, 0.24), rgba(186, 206, 234, 0.14));
+    --control-fill-danger: linear-gradient(90deg, rgba(255, 174, 190, 0.28), rgba(255, 214, 222, 0.16));
+    --control-fill-field: rgba(20, 29, 48, 0.055);
+    --control-fill-field-end: rgba(180, 32, 104, 0.065);
+}
+
+:where(.menu__link, .menu__toggle, .topbar__menu, .sidebar__close, .button--dark) {
+    --control-fill-tint: var(--control-fill-dark);
+}
+
+:where(.button--secondary, .table__action, .modal__button--secondary) {
+    --control-fill-tint: var(--control-fill-soft-pink);
+}
+
+:where(.button--primary, .login__button, .mfa-submit, .tabs__button--active, .pagination__button--active, .menu__link--active) {
+    --control-fill-tint: var(--control-fill-pink);
+}
+
+:where(.button--danger) {
+    --control-fill-tint: var(--control-fill-danger);
+}
+
+:where(button, a, summary):not(.live-monitor__point, .modal__close) {
+    position: relative;
+    isolation: isolate;
+}
+
+:where(button, a, summary):not(.live-monitor__point, .modal__close)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--control-fill-inset, 0);
+    border-radius: var(--control-fill-radius, inherit);
+    background-image: var(--control-fill-tint, var(--control-fill-neutral));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    pointer-events: none;
+    transition: background-size var(--control-fill-time);
+}
+
+:where(button, a, summary):not(.live-monitor__point, .modal__close):where(:not(:disabled, [aria-disabled="true"])):where(:focus-visible, :active)::after {
+    background-size: 100% 100%;
+}
+
+@media (hover: hover) {
+    :where(button, a, summary):not(.live-monitor__point, .modal__close):where(:not(:disabled, [aria-disabled="true"])):hover::after {
+        background-size: 100% 100%;
+    }
+}
+
+:is(button, a, summary):is(:disabled, [aria-disabled="true"])::after {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    background-image: linear-gradient(90deg, var(--control-fill-field), var(--control-fill-field-end));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    transition:
+        background-size var(--control-fill-time),
+        border-color var(--brand-ease),
+        box-shadow var(--brand-ease),
+        background-color var(--brand-ease);
+}
+
+@media (hover: hover) {
+    :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):hover {
+        background-size: 100% 100%;
+    }
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):focus {
+    background-size: 100% 100%;
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):is(:disabled, [readonly]) {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(button, a, summary)::after,
+    :is(input, select, textarea) {
+        transition: none !important;
+    }
+}

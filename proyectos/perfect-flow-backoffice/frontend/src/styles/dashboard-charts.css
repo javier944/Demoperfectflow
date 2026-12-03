@@ -1,0 +1,306 @@
+/* Gráficas del resumen operativo. La cuadrícula usa el ancho disponible del panel. */
+#dashboardCharts {
+    grid-template-columns: minmax(0, 1fr);
+    --series-requested: #b42068;
+    --series-approved: #141d30;
+}
+
+#dashboardCharts[hidden] {
+    display: none;
+}
+
+.dashboard-charts__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 16px;
+}
+
+.dashboard-trend {
+    container-type: inline-size;
+}
+
+#dashboardCharts .analytics-chart__title {
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    line-height: 1.3;
+}
+
+.dashboard-trend__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 18px;
+    margin-bottom: 16px;
+}
+
+#dashboardCharts .dashboard-trend__header .analytics-chart__title {
+    margin: 0;
+}
+
+.dashboard-trend [hidden] {
+    display: none;
+}
+
+.dashboard-trend__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.dashboard-trend__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.dashboard-trend__legend li::before {
+    content: "";
+    width: 22px;
+    border-top: 3px solid var(--series-requested);
+}
+
+.dashboard-trend__legend li[data-series="approved"]::before {
+    border-top: 3px dashed var(--series-approved);
+}
+
+.dashboard-trend__axes {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    --plot-height: clamp(150px, 26vw, 215px);
+    --plot-height: clamp(150px, 26cqi, 215px);
+}
+
+.dashboard-trend__scale {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: var(--plot-height);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.dashboard-trend__scale,
+.dashboard-trend__dates {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.dashboard-trend__plot {
+    position: relative;
+    height: var(--plot-height);
+    --tooltip-width: min(83%, 216px);
+}
+
+.dashboard-trend__plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.dashboard-trend__plot path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+
+.dashboard-trend__gridlines {
+    stroke: var(--border);
+}
+
+.dashboard-trend__axis-lines {
+    stroke: var(--muted);
+    opacity: 0.7;
+}
+
+.dashboard-trend__plot path[data-series] {
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.dashboard-trend__plot path[data-series="requested"] {
+    stroke: var(--series-requested);
+}
+
+.dashboard-trend__plot path[data-series="approved"] {
+    stroke: var(--series-approved);
+    stroke-dasharray: 5 4;
+}
+
+.dashboard-trend__marker,
+.dashboard-trend__point,
+.dashboard-trend__dot {
+    position: absolute;
+    pointer-events: none;
+}
+
+.dashboard-trend__marker {
+    inset-block: 0;
+    border-left: 1px dashed var(--muted);
+}
+
+.dashboard-trend__point,
+.dashboard-trend__dot {
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    --dot-color: var(--series-requested);
+}
+
+.dashboard-trend__dot {
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--dot-color);
+    background: var(--surface);
+}
+
+.dashboard-trend__point {
+    width: 13px;
+    height: 13px;
+    border: 1px solid var(--surface);
+    background: var(--dot-color);
+}
+
+.dashboard-trend__point[data-series="approved"],
+.dashboard-trend__dot[data-series="approved"] {
+    --dot-color: var(--series-approved);
+}
+
+.dashboard-trend__dates {
+    position: relative;
+    min-height: 21px;
+    margin-top: 4px;
+}
+
+.dashboard-trend__tick {
+    position: absolute;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.dashboard-trend__tick:first-child:not(:only-child) {
+    transform: none;
+}
+
+.dashboard-trend__tick:last-child:not(:only-child) {
+    transform: translateX(-100%);
+}
+
+.dashboard-trend__readout {
+    position: absolute;
+    z-index: 1;
+    width: var(--tooltip-width);
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    font-size: 0.75rem;
+}
+
+.dashboard-trend__day select {
+    max-width: 100%;
+    padding: 2px 4px 2px 0;
+    border: 0;
+    background-color: transparent;
+    color: inherit;
+    font-weight: 800;
+    font-size: 0.8rem;
+}
+
+.dashboard-trend__values {
+    display: grid;
+    gap: 2px;
+    margin-top: 3px;
+}
+
+.dashboard-trend__value {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.dashboard-trend__value::before {
+    content: "";
+    flex: 0 0 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--series-requested);
+    align-self: center;
+}
+
+.dashboard-trend__value[data-series="approved"]::before {
+    background: var(--series-approved);
+}
+
+.dashboard-trend__value strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-charts__summary .analytics-chart__line {
+    display: grid;
+    grid-template-columns: minmax(4.6rem, 1fr) minmax(2.1rem, 2.4fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 36px;
+}
+
+.dashboard-charts__summary .analytics-chart__heading {
+    display: contents;
+}
+
+.dashboard-charts__summary .analytics-chart__heading span {
+    grid-area: 1 / 1;
+    font-size: 0.84rem;
+}
+
+.dashboard-charts__summary .analytics-chart__heading strong {
+    grid-area: 1 / 3;
+    min-width: 4ch;
+    white-space: normal;
+    text-align: right;
+    font-size: 0.95rem;
+}
+
+.dashboard-verifications .analytics-chart__rail,
+.dashboard-commercial .analytics-chart__rail {
+    grid-area: 1 / 2;
+    height: 14px;
+    background: #eef2f7;
+}
+
+.dashboard-verifications .analytics-chart__bar,
+.dashboard-commercial .analytics-chart__bar {
+    transition: width var(--brand-ease, 180ms ease);
+}
+
+.dashboard-verifications .analytics-chart__line:nth-child(1) .analytics-chart__bar { background: #0d9468; }
+.dashboard-verifications .analytics-chart__line:nth-child(2) .analytics-chart__bar { background: #d9820b; }
+.dashboard-verifications .analytics-chart__line:nth-child(3) .analytics-chart__bar { background: #d12e4b; }
+.dashboard-commercial .analytics-chart__line:nth-child(1) .analytics-chart__bar { background: var(--series-requested); }
+.dashboard-commercial .analytics-chart__line:nth-child(2) .analytics-chart__bar { background: var(--series-approved); }
+
+@container (max-width: 425px) {
+    .dashboard-trend__tick[data-compact="hidden"] {
+        display: none;
+    }
+}
+
+@container (max-width: 265px) {
+    .dashboard-trend__tick:nth-child(5):not(:last-child) {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-verifications .analytics-chart__bar,
+    .dashboard-commercial .analytics-chart__bar {
+        transition: none;
+    }
+}

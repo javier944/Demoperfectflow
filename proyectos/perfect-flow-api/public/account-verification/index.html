@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Perfect Flow | Verificación de cuenta</title>
+        <link rel="stylesheet" href="/account-verification-assets/styles.css" />
+        <link rel="stylesheet" href="/portal-assets/styles.css" />
+        <link rel="icon" type="image/png" href="/portal-assets/favicon.png" />
+    </head>
+    <body>
+        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+        <main class="portal portal-verification" data-pf-session="true">
+            <header class="session-header">
+                <img class="session-header__logo" src="/portal-assets/casino-jubilee-logo.png" alt="Jubilee Casino Online" width="5768" height="2147" />
+            </header>
+            <h1>Verificación de cuenta bancaria</h1>
+            <div id="sessionProgress"></div>
+            <p id="message" class="message message-verification"></p>
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: content. -->
+            <section class="content-verification" id="content"></section>
+            <button type="button" class="secondary-button portal-return" id="returnToCashier" hidden>Volver al cajero</button>
+            <footer class="portal-brand">POWERED BY PERFECTFLOW</footer>
+        </main>
+        <script type="module" src="/account-verification-assets/index.js"></script>
+    </body>
+</html>

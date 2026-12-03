@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="Administración privada de Perfect Flow" />
+        <title>Perfect Flow | Backoffice</title>
+        <!-- Personaliza la dirección antes del bundle si el servidor API no es local. -->
+    </head>
+    <body>
+        <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: loginView. -->
+        <section class="login hidden" id="loginView">
+            <label class="language-control language-control--login" for="loginLanguageSelect">
+                <span>Idioma</span>
+                <select id="loginLanguageSelect" aria-label="Idioma">
+                    <option value="es">ES</option>
+                    <option value="en">EN</option>
+                </select>
+            </label>
+            <div class="login__visual">
+                <div class="login__logo">P</div>
+                <p class="login__eyebrow">PERFECT FLOW · ADMINISTRACIÓN</p>
+                <h1>Control operativo, verificaciones y retiros en un mismo lugar.</h1>
+                <p>Acceso restringido para operadores autorizados.</p>
+            </div>
+
+            <!-- Formulario: conserva sus campos, identificadores y controles de envío. Identificador: loginForm. -->
+            <form class="login__form" id="loginForm">
+                <div class="login__brand"><span class="brand__mark">P</span> Perfect Flow</div>
+                <h2>Iniciar sesión</h2>
+                <p>Utiliza tu cuenta de administrador.</p>
+                <label for="username">Usuario</label>
+                <input id="username" name="username" autocomplete="username" required />
+                <label for="password">Contraseña</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                />
+                <button type="submit" class="button button--primary" id="loginButton">
+                    Ingresar
+                </button>
+                <button type="button" class="button button--secondary" id="showSignup">
+                    Solicitar acceso (Signup)
+                </button>
+                <p class="login__error" id="loginError" role="alert" aria-live="polite"></p>
+            </form>
+
+            <!-- Formulario: conserva sus campos, identificadores y controles de envío. Identificador: signupForm. -->
+            <form class="login__form hidden" id="signupForm" novalidate>
+                <div class="login__brand"><span class="brand__mark">P</span> Perfect Flow</div>
+                <h2>Solicitar una cuenta</h2>
+                <p>
+                    El registro queda pendiente hasta que un administrador lo autorice. Los roles se
+                    asignan únicamente por un administrador del Backoffice.
+                </p>
+                <label for="signupUsername">Usuario</label>
+                <input
+                    id="signupUsername"
+                    name="username"
+                    autocomplete="username"
+                    minlength="3"
+                    required
+                    disabled
+                />
+                <label for="signupPassword">Contraseña (mínimo 14 caracteres)</label>
+                <input
+                    id="signupPassword"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="14"
+                    required
+                    disabled
+                />
+                <button type="submit" id="signupSubmit" class="button button--primary" disabled>
+                    Enviar solicitud
+                </button>
+                <button type="button" id="showLogin" class="button button--secondary" disabled>
+                    Volver a iniciar sesión
+                </button>
+                <p id="signupMessage" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <div class="backoffice hidden" id="backofficeView">
+            <!-- Panel lateral y navegación complementaria de la aplicación. Identificador: sideMenu. -->
+            <aside class="menu-container" id="sideMenu">
+                <div class="menu__brand">
+                    <span class="brand__mark">P</span>
+                    <div><strong>Perfect Flow</strong><small>Backoffice</small></div>
+                </div>
+                <p class="menu__eyebrow">CENTRO DE OPERACIONES</p>
+                <div class="menu__render" id="menuContent"></div>
+                <div class="menu__footer">
+                    <span class="onlineDot"></span><span>Panel administrativo</span>
+                </div>
+            </aside>
+            <div class="main-container">
+                <!-- Encabezado y controles de navegación de esta vista. -->
+                <header class="topbar">
+                    <button
+                        class="topbar__menu"
+                        id="menuButton"
+                        type="button"
+                        aria-label="Abrir menú"
+                    >
+                        ☰
+                    </button>
+                    <div class="topbar__title">
+                        <span class="topbar__eyebrow">PERFECT FLOW / BACKOFFICE</span
+                        ><strong id="topbarTitle">Resumen general</strong>
+                    </div>
+                    <label class="language-control" for="languageSelect">
+                        <span>Idioma</span>
+                        <select id="languageSelect" aria-label="Idioma">
+                            <option value="es">ES</option>
+                            <option value="en">EN</option>
+                        </select>
+                    </label>
+                    <div class="topbar__user">
+                        <span class="avatar" id="userAvatar">A</span>
+                        <div><strong id="userName"></strong><small id="userRole"></small></div>
+                    </div>
+                </header>
+                <!-- Contenido principal que completan los módulos JavaScript de la página. Identificador: mainContent. -->
+                <!-- Pantalla manual_verifications. Su módulo pages/manual_verifications.js monta filtros, formularios y resultados aquí. -->
+                <main class="main" id="mainContent" data-page="manual_verifications">
+                    
+                    <section class="report-page" id="manualVerificationsReport">
+                        <div class="report__heading" id="manualVerificationsTitle"></div>
+                        <form class="filters" id="manualVerificationsFilters">
+                            <div class="filters__inputs" id="manualVerificationsInputs"></div>
+                            <div class="filters__actions" id="manualVerificationsActions">
+                                <button class="button button--primary" id="manualVerificationsSearch" type="submit">Buscar</button>
+                            </div>
+                        </form>
+                        <p class="infoText" id="manualVerificationsStatus" role="status">Selecciona las fechas y pulsa Buscar.</p>
+                        <div class="analytics-grid" id="manualVerificationsCharts"></div>
+                        <div class="report__table-container">
+                            <table class="report__table" aria-label="Verificaciones bancarias manuales">
+                                <thead><tr id="manualVerificationsHeaders"></tr></thead>
+                                <tbody id="manualVerificationsRows"></tbody>
+                            </table>
+                        </div>
+                        <div class="report__pagination">
+                            <button class="button button--secondary" id="manualVerificationsPrevious" type="button" disabled>Anterior</button>
+                            <span class="report__count" id="manualVerificationsPage"></span>
+                            <button class="button button--secondary" id="manualVerificationsNext" type="button" disabled>Siguiente</button>
+                        </div>
+                    </section>
+                    
+                </main>
+            </div>
+        </div>
+        <div id="modalRoot"></div>
+    </body>
+</html>

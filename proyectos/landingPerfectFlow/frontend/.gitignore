@@ -1,0 +1,4 @@
+# Builds: se generan, no se versionan
+dist/
+dev-public/
+node_modules/

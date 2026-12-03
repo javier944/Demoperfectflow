@@ -1,0 +1,284 @@
+/* Modales y comportamiento responsive */
+
+.modal,
+.changesModal {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(16, 24, 42, 0.62);
+    backdrop-filter: blur(5px);
+}
+
+.modal--active,
+.changesModal--active {
+    display: flex;
+}
+
+.modal__content,
+.changesModal__content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(490px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 26px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: var(--shadow-lg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .modal--active,
+    .changesModal--active,
+    dialog[open]::backdrop {
+        animation: popup-backdrop-enter var(--pf-page-motion);
+    }
+
+    .modal--active > .modal__content,
+    .changesModal--active > .changesModal__content,
+    dialog[open] {
+        animation: popup-panel-enter var(--pf-page-motion);
+    }
+
+    @keyframes popup-backdrop-enter {
+        from {
+            background-color: transparent;
+            backdrop-filter: blur(0);
+        }
+    }
+
+    @keyframes popup-panel-enter {
+        from {
+            opacity: 0;
+            translate: 0 8px;
+            scale: 0.985;
+        }
+    }
+}
+
+.modal__title,
+.changesModal__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--navy);
+}
+
+.report-dialog--confirmation {
+    max-width: 460px;
+}
+
+.report-dialog__confirmation {
+    display: grid;
+    gap: 20px;
+}
+
+.report-dialog__confirmation .filters__actions {
+    justify-content: flex-end;
+}
+
+.modal__text,
+.changesModal__context {
+    margin: 0;
+    line-height: 1.65;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.modal__button {
+    align-self: flex-end;
+    padding: 10px 20px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--brand-action);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 12.5px;
+    box-shadow: 0 6px 16px rgba(132, 22, 79, 0.25);
+}
+
+.modal__button:hover {
+    filter: brightness(1.08);
+}
+
+.changesModal__content .filter__field {
+    max-width: none;
+}
+
+.changesModal__reason {
+    height: 95px;
+    resize: vertical;
+}
+
+.changesModal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 1300px) {
+    .kpi__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .backoffice {
+        grid-template-columns: 224px minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 850px) {
+    .login {
+        grid-template-columns: 1fr;
+    }
+    .login__visual {
+        min-height: 220px;
+        padding: 28px;
+    }
+    .login__visual h1 {
+        font-size: 29px;
+        max-width: 570px;
+        margin: 12px 0;
+    }
+    .login__visual p:last-child,
+    .login__eyebrow {
+        display: none;
+    }
+    .login__form {
+        padding: 28px 0 44px;
+    }
+    .backoffice {
+        display: block;
+    }
+    .menu-container {
+        position: fixed;
+        width: min(275px, 85vw);
+        left: 0;
+        top: 0;
+        height: 100vh;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 12px 0 36px rgba(10, 16, 30, 0.4);
+    }
+    .menu-container--open {
+        transform: translateX(0);
+    }
+    .topbar__menu {
+        display: inline-flex;
+        margin-right: 10px;
+    }
+    .topbar {
+        min-height: 68px;
+        justify-content: flex-start;
+    }
+    .topbar__user {
+        margin-left: auto;
+    }
+    .main {
+        padding: 20px 15px 48px;
+    }
+    .filters,
+    .adminForm {
+        padding: 15px;
+        gap: 11px;
+    }
+}
+
+@media (max-width: 540px) {
+    .kpi__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .kpi {
+        padding: 14px;
+    }
+    .kpi__label {
+        font-size: 10.5px;
+    }
+    .kpi__value {
+        font-size: 22px;
+    }
+    .topbar__eyebrow {
+        font-size: 8.5px;
+    }
+    .topbar__title strong {
+        font-size: 14px;
+    }
+    .topbar__user div {
+        display: none;
+    }
+    .filter__field {
+        min-width: min(100%, 135px);
+        max-width: none;
+        flex: 1 1 130px;
+    }
+    .filters__actions {
+        width: 100%;
+        justify-content: stretch;
+    }
+    .filters__actions .button {
+        flex: 1;
+    }
+    .report__pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .report__title {
+        font-size: 23px;
+    }
+    .chartPanel {
+        padding: 16px;
+    }
+    .changesModal__actions {
+        flex-direction: column;
+    }
+}
+
+.withdrawal-alerts {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.withdrawal-alerts__card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    background: var(--surface-alt);
+    overflow-wrap: anywhere;
+}
+
+.withdrawal-alerts__title {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--navy);
+}
+
+.withdrawal-alerts__detail,
+.withdrawal-alerts__reason {
+    margin: 0.5rem 0 0;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+/* Cierre visual al retirar la clase de apertura; la acción de negocio conserva su tiempo real. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (transition-behavior: allow-discrete) {
+        .modal,
+        .changesModal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--pf-page-motion), display 1500ms allow-discrete;
+        }
+
+        .modal--active,
+        .changesModal--active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+}

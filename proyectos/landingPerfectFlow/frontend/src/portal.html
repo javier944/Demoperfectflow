@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="Accede a la documentación privada de Perfect Flow." />
+        <title>Perfect Flow | Iniciar sesión</title>
+    </head>
+    <body class="portal-page portal-login">
+        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+        <main class="portal-shell">
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="portal-intro" aria-labelledby="portalWelcome">
+                <a href="/index.html" class="portal-brand"
+                    ><span class="portal-brand__mark" aria-hidden="true"></span> Perfect Flow</a
+                >
+                <div class="portal-login__intro">
+                    <span class="portal-eyebrow">PORTAL DE INTEGRACIÓN</span>
+                    <h1 id="portalWelcome">Conecta tu negocio.<br /><em>Integra con confianza.</em></h1>
+                    <p>Consulta la documentación técnica, los contratos de API y los ejemplos de integración de Perfect Flow.</p>
+                </div>
+                <div class="portal-login__visual" aria-hidden="true">
+                    <div class="portal-login__visual-header"><span>PERFECT FLOW / API</span><span>INTEGRACIÓN</span></div>
+                    <div class="portal-login__network">
+                        <div class="portal-login__node"><span>{ }</span><small>Tu aplicación</small></div>
+                        <div class="portal-login__connector"></div>
+                        <div class="portal-login__node portal-login__node--core"><span class="portal-brand__mark"></span><small>Perfect Flow</small></div>
+                        <div class="portal-login__connector"></div>
+                        <div class="portal-login__node"><span>⇄</span><small>Operaciones</small></div>
+                    </div>
+                    <div class="portal-login__visual-footer"><span>Documentación técnica</span><span>API REST</span></div>
+                </div>
+                <div class="portal-benefits"><span>✓ Acceso autorizado por Enterprise</span><span>✓ Documentación privada</span></div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="portal-card" aria-labelledby="loginTitle">
+                <div class="portal-card__heading">
+                    <span class="portal-tag"><span aria-hidden="true"></span> ACCESO PRIVADO</span>
+                    <h2 id="loginTitle">Iniciar sesión</h2>
+                    <p>Bienvenido. Ingresa tus credenciales para continuar a la documentación.</p>
+                </div>
+
+                <!-- Formulario: conserva sus campos, identificadores y controles de envío. Identificador: portalLoginForm. -->
+                <form id="portalLoginForm" class="portal-form">
+                    <label for="loginEmail">Correo electrónico</label>
+                    <input
+                        id="loginEmail"
+                        name="email"
+                        type="email"
+                        autocomplete="email"
+                        placeholder="tu@empresa.com"
+                        required
+                    />
+
+                    <label for="loginPassword">Contraseña</label>
+                    <div class="portal-login__password">
+                        <input
+                            id="loginPassword"
+                            name="password"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                        />
+                        <button id="loginTogglePassword" type="button" aria-controls="loginPassword"
+                            aria-pressed="false">Mostrar</button>
+                    </div>
+                    <button
+                        class="portal-button portal-button--primary"
+                        type="submit"
+                        id="loginSubmit"
+                    >
+                        Ingresar <span aria-hidden="true">→</span>
+                    </button>
+                    <p
+                        class="portal-feedback"
+                        id="loginFeedback"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+                </form>
+
+                <div class="portal-card__alternate">
+                    <p>¿Tu empresa todavía no tiene una cuenta?</p>
+                    <a class="portal-button portal-button--outline" href="/signup.html"
+                        >Crear cuenta / Solicitar acceso</a
+                    >
+                </div>
+                <a class="portal-home" href="/index.html">← Volver a la página principal</a>
+                <p class="portal-login__footer">Perfect Flow · Portal de integración</p>
+            </section>
+        </main>
+    </body>
+</html>

@@ -1,0 +1,13 @@
+@import "../shared/loading.css";
+
+.content-verification .field + h2 {
+    margin-top: 8px;
+}
+
+.portal-verification #bankAttempts {
+    font-variant-numeric: tabular-nums;
+}
+
+.portal-return {
+    margin-top: 16px;
+}

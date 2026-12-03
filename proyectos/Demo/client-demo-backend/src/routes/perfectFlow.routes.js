@@ -1,0 +1,64 @@
+import { previewScenarioRisk, readScenarioRiskPolicy } from "../controllers/scenarioLab.controller.js";
+import { resetDemoCustomer } from "../controllers/demoReset.controller.js";
+import { readDemoLabReset, resetAllDemoTests } from "../controllers/demoLabReset.controller.js";
+import { confirmSimulatedIdentity, getPaymentProfile, registerDemoProfile } from "../controllers/demoIdentity.controller.js";
+import { getProcessEvents, getCapabilities } from "../controllers/monitor.controller.js";
+/**
+ * Rutas perfectFlow.routes.js.
+ * Conserva métodos, direcciones y orden de autenticación y autorización.
+ */
+import { Router } from "express";
+import { closeWithdrawalSession, closeVerificationSession, createWithdrawalSession, getWithdrawalSession, createAccountVerificationSession, manualVerificationAccountButton, getAccountValidation, sharedDepositClabes } from "../controllers/demoSession.controller.js";
+import { calculateRfc, getSandboxKycStatus } from "../controllers/demoFiscal.controller.js";
+import { getDemoProcessorConfig, saveDemoScenario } from "../controllers/demoConfig.controller.js";
+import { createDeposit, registerVerifiedDepositAccount, validateUnconfirmedDepositAccount, simulateNormalizedDeposit, registerUnconfirmedDeposit } from "../controllers/demoDeposit.controller.js";
+import { captureDemoTrace } from "../traceability/demoTrace.js";
+import { getDemoTraceability, getManualSessionTrace } from "../traceability/traceability.controller.js";
+import { requireCurrentDemoContext } from "../middlewares/demoContext.middleware.js";
+import { getDemoPortalSession, handlePublicDemoReset, requireDemoPortalRequest, requireDemoPortalSession, requireDirectDemoReset, signInDemoPortal, signOutDemoPortal } from "../controllers/publicDemoReset.controller.js";
+const router = Router();
+router.use("/demo-lab/public", requireDemoPortalRequest);
+router.post("/demo-lab/public/login", signInDemoPortal);
+router.get("/demo-lab/public/me", getDemoPortalSession);
+router.post("/demo-lab/public/logout", signOutDemoPortal);
+const resetPublicCustomer = handlePublicDemoReset(true);
+const resetPublicLab = handlePublicDemoReset(false);
+router.get("/demo-lab/public/customer/reset", requireCurrentDemoContext, resetPublicCustomer);
+router.post("/demo-lab/public/customer/reset", requireCurrentDemoContext, resetPublicCustomer);
+router.get("/demo-lab/public/reset", requireCurrentDemoContext, resetPublicLab);
+router.post("/demo-lab/public/reset", requireCurrentDemoContext, resetPublicLab);
+router.use(requireDemoPortalRequest, requireDemoPortalSession);
+router.use(requireCurrentDemoContext);
+router.post("/demo-lab/customer/reset", requireDirectDemoReset, resetDemoCustomer);
+router.get("/demo-lab/reset", requireDirectDemoReset, readDemoLabReset);
+router.post("/demo-lab/reset", requireDirectDemoReset, resetAllDemoTests);
+router.use(captureDemoTrace);
+router.get("/traceability", getDemoTraceability);
+router.get("/accounts/verification-session/:sessionId", getManualSessionTrace);
+router.post("/rfc/calculate", calculateRfc);
+router.post("/deposits", createDeposit);
+router.post("/deposits/simulate", simulateNormalizedDeposit);
+router.post("/deposits/unconfirmed", registerUnconfirmedDeposit);
+router.get("/monitor/events", getProcessEvents);
+router.get("/capabilities", getCapabilities);
+// Solo pruebas de riesgo: consulta la configuración vigente de Backoffice.
+router.get("/demo-lab/risk/policy", readScenarioRiskPolicy);
+router.post("/demo-lab/risk/preview", previewScenarioRisk);
+router.get("/demo/config", getDemoProcessorConfig);
+router.post("/demo/config", saveDemoScenario);
+router.post("/accounts/verified", registerVerifiedDepositAccount);
+router.post("/accounts/validation", validateUnconfirmedDepositAccount);
+router.post("/profile/register", registerDemoProfile);
+router.get("/kyc/status", getSandboxKycStatus);
+router.post("/kyc/simulation/complete", confirmSimulatedIdentity);
+router.post("/kyc/sandbox/approve", confirmSimulatedIdentity);
+router.post("/profiles/mercado-pago", getPaymentProfile);
+router.get("/accounts/shared-deposit-clabes", sharedDepositClabes);
+router.post("/withdrawals/session/:sessionId/close", closeWithdrawalSession);
+router.post("/accounts/verification-session/:sessionId/close", closeVerificationSession);
+router.post("/withdrawals/session", createWithdrawalSession);
+router.get("/withdrawals/session/:sessionId", getWithdrawalSession);
+router.post("/accounts/manual-verification", manualVerificationAccountButton);
+router.get("/accounts/validation/:trackingCode", getAccountValidation);
+router.post("/accounts/verification-session", createAccountVerificationSession);
+export default router;

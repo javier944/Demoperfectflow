@@ -1,0 +1,823 @@
+@import "./loading.css";
+/* Orden de la cascada original; cada archivo describe su responsabilidad. */
+@import "./base.css";
+@import "./login.css";
+@import "./layout.css";
+@import "./forms.css";
+@import "./tables.css";
+@import "./dashboard.css";
+@import "./modals.css";
+@import "./users.css";
+@import "./charts.css";
+@import "./admin-forms.css";
+@import "./billing.css";
+@import "./risk-rules.css";
+@import "./risk-notifications.css";
+@import "./interface.css";
+
+/* Configuración y evidencia de riesgo: etiquetas visibles, contenido adaptable y tablas sin desbordes. */
+.risk-panel {
+    margin: 1.25rem 0;
+    padding: 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #ffffff;
+    color: var(--navy);
+    box-shadow: var(--shadow);
+}
+
+.risk-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: end;
+}
+
+.risk-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1 1 240px;
+    min-width: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.risk-field input:not([type="checkbox"]),
+.risk-field select,
+.risk-field textarea {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    color: var(--navy);
+    background-color: var(--surface-alt);
+    font: inherit;
+    box-sizing: border-box;
+    transition: background-size var(--control-fill-time), border-color var(--brand-ease), box-shadow var(--brand-ease), background-color var(--brand-ease);
+}
+
+.risk-field input:not([type="checkbox"]):focus,
+.risk-field select:focus,
+.risk-field textarea:focus {
+    outline: none;
+    background-color: #ffffff;
+    border-color: var(--brand-mid);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.14);
+}
+
+.risk-field input[type="checkbox"] {
+    align-self: flex-start;
+}
+
+.risk-field input:disabled,
+.risk-field select:disabled {
+    opacity: 0.72;
+    background-color: #eef2f7;
+}
+
+.risk-ranges,
+.risk-form > p {
+    flex: 1 1 100%;
+}
+
+.risk-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 12px 0;
+}
+
+.risk-alert {
+    margin: 1rem 0;
+    padding: 1rem 1.15rem;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-border);
+    border-left: 4px solid var(--brand-mid);
+    border-radius: 12px;
+    color: #4a1530;
+    overflow-wrap: anywhere;
+}
+
+.risk-alert p,
+.risk-alert li {
+    margin: 0.6rem 0;
+    line-height: 1.55;
+}
+
+.risk-totals {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+}
+
+.risk-totals dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Configuración progresiva: perfiles visibles, reglas completas dentro de ajustes avanzados. */
+.risk-policy-simple {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.risk-policy-simple > .risk-profiles,
+.risk-policy-summary,
+.risk-advanced,
+.risk-policy-simple > p,
+.risk-policy-simple > button {
+    grid-column: 1 / -1;
+}
+
+.risk-profiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.risk-profile {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #ffffff;
+    color: var(--navy);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.risk-profile:hover:not(:disabled) {
+    border-color: var(--brand-border);
+    background: var(--brand-soft);
+}
+
+.risk-profile strong,
+.risk-profile span {
+    display: block;
+}
+
+.risk-profile span {
+    margin-top: 7px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.risk-profile[aria-pressed="true"] {
+    background: linear-gradient(135deg, #162138 0%, #10182a 100%);
+    color: #ffffff;
+    border-color: var(--brand-vivid);
+    box-shadow: 0 10px 24px rgba(16, 24, 42, 0.2), inset 0 0 0 1px rgba(243, 139, 192, 0.35);
+}
+
+.risk-profile[aria-pressed="true"] span {
+    color: #cbd5e7;
+}
+
+.risk-profile:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.risk-policy-summary {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--brand-border);
+    background: var(--brand-soft);
+    color: #4a1530;
+}
+
+.risk-advanced,
+.risk-preview {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+}
+
+.risk-advanced summary,
+.risk-preview summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--navy);
+    padding: 8px 0;
+}
+
+.risk-advanced-fields,
+.risk-preview-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.risk-preview {
+    margin-top: 20px;
+}
+
+.risk-preview-form > p,
+.risk-preview-result {
+    grid-column: 1 / -1;
+}
+
+.risk-preview-result {
+    padding: 16px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--navy);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* Evidencias PLD protegidas y por intento. */
+.pld-evidence {
+    display: grid;
+    gap: 0.85rem;
+    margin-top: 1.25rem;
+}
+
+.pld-evidence__attempt {
+    display: grid;
+    gap: 0.55rem;
+    padding: 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-alt);
+    overflow-wrap: anywhere;
+}
+
+.pld-evidence__attempt--selected {
+    border-color: var(--brand-mid);
+    box-shadow: 0 0 0 1px var(--brand-mid);
+}
+
+.pld-evidence__archive-state {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--brand);
+}
+
+.pld-evidence__meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.pld-evidence__file {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.pld-evidence__file .button {
+    min-height: 40px;
+}
+
+.pld-evidence__review {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(125px, 1fr) minmax(160px, 2fr) auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.pld-evidence__review input {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Datos del expediente: campos adaptables y confirmaciones explícitas del titular. */
+.pld-management__form,
+.pld-management__address,
+.pld-report-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+    align-items: end;
+}
+
+.pld-management__form {
+    margin-top: 1rem;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.pld-management__form > p,
+.pld-management__address,
+.pld-form-actions {
+    grid-column: 1 / -1;
+}
+
+.pld-declarations-details {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 12px;
+}
+
+.pld-declarations-details[hidden],
+.pld-management__address[hidden] {
+    display: none;
+}
+
+.pld-management__feedback {
+    margin: 0;
+}
+
+.pld-management__source {
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--brand-border);
+    background: var(--brand-soft);
+    color: #5b183b;
+    overflow-wrap: anywhere;
+}
+
+.pld-management__form .pld-field:has(input[type="checkbox"]) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-border);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.pld-management__form .pld-field input[type="checkbox"] {
+    order: -1;
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--brand-mid);
+    cursor: pointer;
+    align-self: center;
+}
+
+.pld-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.pld-control:not([type="checkbox"]),
+.pld-field .pld-control:not([type="checkbox"]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background-color: var(--surface-alt);
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    outline: none;
+    box-sizing: border-box;
+    transition: background-size var(--control-fill-time), border-color var(--brand-ease), box-shadow var(--brand-ease), background-color var(--brand-ease);
+}
+
+.pld-control:not([type="checkbox"]):hover {
+    border-color: #94a3b8;
+}
+
+.pld-control:not([type="checkbox"]):focus {
+    border-color: var(--brand-mid);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.14);
+    background-color: #ffffff;
+}
+
+.pld-control[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--brand-mid);
+    outline-offset: 3px;
+}
+
+.pld-control:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    background-color: #edf1f6;
+}
+
+.pld-control::placeholder {
+    color: #8493a7;
+}
+
+select.pld-control {
+    cursor: pointer;
+}
+
+.pld-control[type="file"] {
+    padding: 5px 8px;
+}
+
+.pld-control::file-selector-button {
+    min-height: 34px;
+    padding: 6px 12px;
+    margin-right: 10px;
+    color: var(--brand);
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-border);
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pld-form-actions,
+.pld-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+}
+
+.pld-search-form .pld-field {
+    flex: 1 1 260px;
+    max-width: 440px;
+}
+
+.pld-report-form {
+    margin: 16px 0;
+}
+
+.pld-evidence__review .button,
+.pld-management__form .button,
+.pld-search-form .button,
+.pld-report-form .button {
+    min-height: 44px;
+}
+
+/* Expediente corporativo: lectura clara, sin JSON crudo. */
+.pld-dossier {
+    display: grid;
+    gap: 16px;
+    margin: 16px 0;
+}
+
+.pld-dossier__hero {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 26px;
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse 68% 60% at 92% 0%, rgba(180, 32, 104, 0.3), transparent 60%),
+        linear-gradient(135deg, #162138 0%, #10182a 100%);
+    color: #ffffff;
+    box-shadow: 0 14px 36px rgba(16, 24, 42, 0.22);
+    flex-wrap: wrap;
+}
+
+.pld-dossier__hero h3 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 5px 0;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+.pld-dossier__hero p {
+    color: #cbd5e7;
+    margin: 4px 0;
+}
+
+.pld-dossier__eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    font-weight: 800;
+    color: #f38bc0 !important;
+    text-transform: uppercase;
+}
+
+.pld-dossier__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pld-dossier__actions .button {
+    min-height: 44px;
+    min-width: 136px;
+}
+
+.pld-dossier__indicators {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+.pld-dossier__indicator {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #ffffff;
+    padding: 16px;
+    color: var(--text-secondary);
+    box-shadow: var(--shadow);
+}
+
+.pld-dossier__indicator strong {
+    font-size: 1rem;
+}
+
+.pld-dossier__ok {
+    color: #087a55;
+}
+
+.pld-dossier__pending {
+    color: #b46a04;
+}
+
+.pld-dossier__notice {
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: #fffbeb;
+    border: 1px solid #f5d79b;
+    color: #78480c;
+}
+
+.pld-dossier__notice p {
+    margin: 7px 0 0;
+    line-height: 1.55;
+}
+
+.pld-dossier__section {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #ffffff;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+}
+
+.pld-dossier__section h4 {
+    color: var(--brand);
+    margin: 0 0 15px;
+    font-size: 1.04rem;
+    font-weight: 800;
+}
+
+.pld-dossier__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.pld-dossier__grid div {
+    border-bottom: 1px solid #edf2f7;
+    padding-bottom: 10px;
+    min-width: 0;
+}
+
+.pld-dossier__grid dt {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.pld-dossier__grid dd {
+    margin: 0;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pld-dossier > p:empty {
+    display: none;
+}
+
+.pld-customer-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.pld-customer-filters .button {
+    min-height: 44px;
+}
+
+.pld-customer-filters .button[aria-pressed="true"] {
+    background: var(--brand-action);
+    color: #ffffff;
+    border-color: var(--brand-vivid);
+    box-shadow: 0 6px 16px rgba(132, 22, 79, 0.24);
+}
+
+.pld-customer-list {
+    display: grid;
+    gap: 10px;
+}
+
+.pld-customer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.pld-customer-badge {
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.pld-customer-badge--verified {
+    color: #065f46;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+}
+
+.pld-customer-badge--pending {
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+}
+
+/* Clientes dentro de la tarjeta de identificación PLD. */
+.pld-policy__customers {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.pld-policy__customers h4 {
+    margin: 0 0 10px;
+    color: var(--navy);
+}
+
+@media (max-width: 700px) {
+    .risk-policy-simple,
+    .risk-profiles,
+    .risk-advanced-fields,
+    .risk-preview-form,
+    .risk-range {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .pld-management__form {
+        padding: 14px;
+    }
+    .pld-evidence__review {
+        grid-template-columns: 1fr;
+    }
+    .pld-form-actions .button,
+    .pld-search-form .button {
+        width: 100%;
+    }
+    .pld-customer-filters .button {
+        flex: 1 1 100%;
+    }
+    .pld-customer-row {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .risk-totals {
+        grid-template-columns: 1fr;
+    }
+    .risk-panel {
+        padding: 0.9rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .pld-evidence__file {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Relleno animado lento de izquierda a derecha (1500ms, tonal por elemento). */
+:root {
+    --control-fill-duration: 1500ms;
+    --control-fill-easing: ease-in-out;
+    --control-fill-time: var(--control-fill-duration) var(--control-fill-easing);
+    --control-fill-neutral: linear-gradient(90deg, rgba(20, 29, 48, 0.08), rgba(74, 92, 126, 0.05));
+    --control-fill-soft-pink: linear-gradient(90deg, rgba(132, 22, 79, 0.11), rgba(180, 32, 104, 0.06));
+    --control-fill-pink: linear-gradient(90deg, rgba(255, 146, 201, 0.30), rgba(255, 204, 232, 0.16));
+    --control-fill-dark: linear-gradient(90deg, rgba(139, 161, 190, 0.24), rgba(186, 206, 234, 0.14));
+    --control-fill-danger: linear-gradient(90deg, rgba(255, 174, 190, 0.28), rgba(255, 214, 222, 0.16));
+    --control-fill-field: rgba(20, 29, 48, 0.055);
+    --control-fill-field-end: rgba(180, 32, 104, 0.065);
+}
+
+:where(.menu__link, .menu__toggle, .topbar__menu, .sidebar__close, .button--dark) {
+    --control-fill-tint: var(--control-fill-dark);
+}
+
+:where(.button--secondary, .table__action, .modal__button--secondary) {
+    --control-fill-tint: var(--control-fill-soft-pink);
+}
+
+:where(.button--primary, .login__button, .mfa-submit, .tabs__button--active, .pagination__button--active, .menu__link--active) {
+    --control-fill-tint: var(--control-fill-pink);
+}
+
+:where(.button--danger) {
+    --control-fill-tint: var(--control-fill-danger);
+}
+
+:where(button, a, summary):not(.live-monitor__point, .modal__close) {
+    position: relative;
+    isolation: isolate;
+}
+
+:where(button, a, summary):not(.live-monitor__point, .modal__close)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--control-fill-inset, 0);
+    border-radius: var(--control-fill-radius, inherit);
+    background-image: var(--control-fill-tint, var(--control-fill-neutral));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    pointer-events: none;
+    transition: background-size var(--control-fill-time);
+}
+
+:where(button, a, summary):not(.live-monitor__point, .modal__close):where(:not(:disabled, [aria-disabled="true"])):where(:focus-visible, :active)::after {
+    background-size: 100% 100%;
+}
+
+@media (hover: hover) {
+    :where(button, a, summary):not(.live-monitor__point, .modal__close):where(:not(:disabled, [aria-disabled="true"])):hover::after {
+        background-size: 100% 100%;
+    }
+}
+
+:is(button, a, summary):is(:disabled, [aria-disabled="true"])::after {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    background-image: linear-gradient(90deg, var(--control-fill-field), var(--control-fill-field-end));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    transition:
+        background-size var(--control-fill-time),
+        border-color var(--brand-ease),
+        box-shadow var(--brand-ease),
+        background-color var(--brand-ease);
+}
+
+@media (hover: hover) {
+    :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):hover {
+        background-size: 100% 100%;
+    }
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):focus {
+    background-size: 100% 100%;
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):is(:disabled, [readonly]) {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(button, a, summary)::after,
+    :is(input, select, textarea) {
+        transition: none !important;
+    }
+}

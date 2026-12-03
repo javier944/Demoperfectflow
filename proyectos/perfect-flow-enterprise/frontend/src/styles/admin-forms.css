@@ -1,0 +1,37 @@
+/* Formularios administrativos: campos claros y alineados */
+
+.commercial-settings,
+.alert-settings {
+    margin-top: 18px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.commercial-settings form,
+.alert-settings form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    margin: 12px 0;
+}
+
+.commercial-settings form label,
+.alert-settings form label {
+    min-width: 160px;
+    max-width: 300px;
+    flex: 1 1 160px;
+}
+
+.commercial-settings h4,
+.commercial-settings h5 {
+    color: var(--navy, #141d30);
+    margin: 16px 0 8px;
+}
+
+.report__table-container {
+    scrollbar-width: thin;
+}

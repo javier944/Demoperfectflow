@@ -1,0 +1,106 @@
+/* Formularios administrativos: campos claros y alineados */
+
+.commercial-settings,
+.alert-settings {
+    margin-top: 18px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.commercial-settings form,
+.alert-settings form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    margin: 12px 0;
+}
+
+.commercial-settings form label,
+.alert-settings form label {
+    min-width: 160px;
+    max-width: 300px;
+    flex: 1 1 160px;
+}
+
+.commercial-settings h4,
+.commercial-settings h5 {
+    color: var(--navy, #141d30);
+    margin: 16px 0 8px;
+}
+
+.report__table-container {
+    scrollbar-width: thin;
+}
+
+/* Language preference: no change to navigation, responsive content or auth. */
+
+.language-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted, #5a6880);
+    white-space: nowrap;
+}
+
+.language-control select {
+    color: var(--navy, #141d30);
+    background-color: #ffffff;
+    border: 1px solid var(--border-strong, #cbd5e1);
+    border-radius: 10px;
+    padding: 7px 10px;
+    min-height: 38px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.language-control select:hover {
+    border-color: var(--brand-mid, #a91d61);
+}
+
+.language-control select:focus-visible {
+    outline: 2px solid var(--brand-mid, #a91d61);
+    outline-offset: 2px;
+}
+
+.language-control--login {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    z-index: 2;
+    border-radius: 12px;
+    padding: 5px 8px;
+    background: #ffffff;
+}
+
+@media (max-width: 600px) {
+    .language-control {
+        gap: 4px;
+        font-size: 11px;
+    }
+    .language-control select {
+        min-height: 34px;
+        padding: 5px 6px;
+    }
+    .language-control--login {
+        right: 12px;
+        top: 10px;
+    }
+    .topbar .language-control span {
+        display: none;
+    }
+}
+
+.withdrawal-alert__list {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+    overflow-wrap: anywhere;
+}

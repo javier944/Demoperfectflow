@@ -1,0 +1,167 @@
+/* Relleno animado lento de izquierda a derecha (1500ms, tonal por elemento). */
+:root {
+    --control-fill-duration: 1500ms;
+    --control-fill-easing: ease-in-out;
+    --control-fill-time: var(--control-fill-duration) var(--control-fill-easing);
+    --control-ease: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    --control-fill-neutral: linear-gradient(90deg, rgba(20, 29, 48, 0.08), rgba(74, 92, 126, 0.05));
+    --control-fill-dark: linear-gradient(90deg, rgba(139, 161, 190, 0.24), rgba(186, 206, 234, 0.14));
+    --control-fill-pink: linear-gradient(90deg, rgba(255, 146, 201, 0.30), rgba(255, 204, 232, 0.16));
+    --control-fill-soft-pink: linear-gradient(90deg, rgba(180, 32, 104, 0.12), rgba(214, 140, 179, 0.08));
+    --control-fill-field: rgba(20, 29, 48, 0.055);
+    --control-fill-field-end: rgba(180, 32, 104, 0.065);
+}
+
+:where(.button.primary, .headerCta, .portal-button--primary, .contactForm button, .alertPopup__button, .accessPopup__submit, .leads__button) {
+    --control-fill-tint: var(--control-fill-pink);
+}
+
+:where(.portal-button--outline, .accessPopup__secondary, .portal-login__password button, .docsSidebar button.active) {
+    --control-fill-tint: var(--control-fill-soft-pink);
+}
+
+:where(.menuButton, .button.ghost, .btn-outline-white, .guide-logout, .homeLogout, .withdrawal-preview__control,
+       :is(.nav, .mobileNav, .guide-header-nav, .guide-footer, footer nav) a) {
+    --control-fill-tint: var(--control-fill-dark);
+}
+
+:where(.nav, .guide-header-nav, .guide-footer, footer nav) a {
+    --control-fill-inset: -4px -7px;
+    --control-fill-radius: 7px;
+}
+
+:where(button, summary, a:is(.button, .btn, .headerCta, .portal-button, .menu__link, .productDocumentation, .accessPopup__page-link),
+       :is(.nav, .mobileNav, .guide-header-nav, .guide-footer, footer nav, .productCopy) a) {
+    position: relative;
+    isolation: isolate;
+    transition:
+        background-color var(--control-ease),
+        border-color var(--control-ease),
+        color var(--control-ease),
+        box-shadow var(--control-ease),
+        filter var(--control-ease),
+        transform var(--control-ease);
+}
+
+:where(button, summary, a:is(.button, .btn, .headerCta, .portal-button, .menu__link, .productDocumentation, .accessPopup__page-link),
+       :is(.nav, .mobileNav, .guide-header-nav, .guide-footer, footer nav, .productCopy) a)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--control-fill-inset, 0);
+    border-radius: var(--control-fill-radius, inherit);
+    background-image: var(--control-fill-tint, var(--control-fill-neutral));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    pointer-events: none;
+    transition: background-size var(--control-fill-time);
+}
+
+:where(button, summary, a:is(.button, .btn, .headerCta, .portal-button, .menu__link, .productDocumentation, .accessPopup__page-link),
+       :is(.nav, .mobileNav, .guide-header-nav, .guide-footer, footer nav, .productCopy) a):where(:not(:disabled, [aria-disabled="true"])):where(:focus-visible, :active)::after {
+    background-size: 100% 100%;
+}
+
+@media (hover: hover) {
+    :where(button, summary, a:is(.button, .btn, .headerCta, .portal-button, .menu__link, .productDocumentation, .accessPopup__page-link),
+           :is(.nav, .mobileNav, .guide-header-nav, .guide-footer, footer nav, .productCopy) a):where(:not(:disabled, [aria-disabled="true"])):hover::after {
+        background-size: 100% 100%;
+    }
+}
+
+:is(button, a, summary):is(:disabled, [aria-disabled="true"])::after {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    background-image: linear-gradient(90deg, var(--control-fill-field), var(--control-fill-field-end));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    transition:
+        background-size var(--control-fill-time),
+        border-color var(--control-ease),
+        box-shadow var(--control-ease),
+        background-color var(--control-ease);
+}
+
+@media (hover: hover) {
+    :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):hover {
+        background-size: 100% 100%;
+    }
+}
+
+:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):focus {
+    outline: none;
+    border-color: #a91d61;
+    background-size: 100% 100%;
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.18);
+}
+
+:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):disabled {
+    background-color: #e9eef5;
+    border-color: #cfd8e5;
+    color: #6b7a90;
+    background-size: 0% 100%;
+    transition: none;
+    cursor: not-allowed;
+    opacity: 0.88;
+}
+
+:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"])[readonly] {
+    background-color: #eef2f8;
+    border-color: #c4cfdf;
+    color: #334155;
+    background-size: 0% 100%;
+    transition: none;
+}
+
+:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):user-invalid {
+    border-color: #d12e4b;
+    background-color: #fff5f6;
+    box-shadow: 0 0 0 3px rgba(209, 46, 75, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(button, summary, a),
+    :where(button, summary, a)::after,
+    :is(input, textarea, select) {
+        transition: none !important;
+    }
+}
+
+/* Barras de desplazamiento Perfect Flow: finas, visibles únicamente si hay desbordamiento. */
+:root {
+    --pf-scroll-thumb: rgba(180, 32, 104, 0.54);
+    --pf-scroll-thumb-light: rgba(180, 32, 104, 0.54);
+    --pf-scroll-thumb-dark: rgba(243, 139, 192, 0.62);
+    --pf-scroll-track: transparent;
+    --pf-page-motion: 1500ms cubic-bezier(.22, .68, .28, 1);
+}
+
+:where(.header, .guide-sidebar, .mobileNav, .portal:not(.portal-shell), .json-card pre, .docsSidebar, .productSection, .code-card) { --pf-scroll-thumb: var(--pf-scroll-thumb-dark); }
+
+:where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pf-scroll-thumb) var(--pf-scroll-track);
+}
+
+@supports not (scrollbar-color: auto) {
+    :where(*)::-webkit-scrollbar { width: 9px; height: 9px; }
+    :where(*)::-webkit-scrollbar-track { background: var(--pf-scroll-track); }
+    :where(*)::-webkit-scrollbar-thumb { background: var(--pf-scroll-thumb); border-radius: 12px; }
+}
+
+/* Entrada suave de navegación sin bloquear red, enlaces ni redirecciones. */
+@media (prefers-reduced-motion: no-preference) {
+    body > main:not(.withdrawal-preview) {
+        animation: pf-page-enter var(--pf-page-motion) both;
+    }
+
+    @keyframes pf-page-enter {
+        from { opacity: 0.22; }
+        to { opacity: 1; }
+    }
+}

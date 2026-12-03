@@ -1,0 +1,159 @@
+/* Estado de cuenta mensual: identidad corporativa Perfect Flow. */
+
+.billingAccount,
+.billingAccount * {
+    box-sizing: border-box;
+}
+
+.billingAccount {
+    margin-top: 20px;
+    min-width: 0;
+}
+
+.billingAccount__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 16px 0;
+}
+
+.billingAccount__summary-item {
+    display: flex;
+    flex: 1 1 170px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.billingAccount__label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted, #5a6880);
+}
+
+.billingAccount__amount {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--navy, #141d30);
+    font-variant-numeric: tabular-nums;
+}
+
+.billingAccount__closing {
+    margin: 14px 0;
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.billingAccount__closing-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.billingAccount__month {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--navy, #141d30);
+    margin: 0;
+}
+
+.billingAccount__status {
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--brand-soft, #fdf2f7);
+    color: var(--brand, #84164f);
+    border: 1px solid var(--brand-border, #efc6db);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.billingAccount__status--paid {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+}
+
+.billingAccount__details {
+    margin-top: 12px;
+    overflow-x: auto;
+}
+
+.billingAccount__details-title {
+    cursor: pointer;
+    padding: 8px 0;
+    font-weight: 700;
+    color: var(--navy, #141d30);
+}
+
+.billingAccount__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.billingAccount__table th,
+.billingAccount__table td {
+    padding: 11px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.billingAccount__table th {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-secondary, #334155);
+    background: #f5f7fb;
+}
+
+.billingAccount__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+.billingAccount__reference {
+    flex: 1 1 200px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.billingAccount__actions button {
+    max-width: 100%;
+}
+
+.billingAccount__notice {
+    padding: 13px 16px;
+    border-left: 4px solid var(--brand-mid, #a91d61);
+    border-radius: 0 10px 10px 0;
+    background: var(--brand-soft, #fdf2f7);
+    color: #4f1433;
+    font-size: 13px;
+}
+
+.billingAccount__payment {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .billingAccount__actions {
+        flex-direction: column;
+    }
+
+    .billingAccount__reference {
+        flex-basis: auto;
+        width: 100%;
+    }
+
+    .billingAccount__table {
+        min-width: 440px;
+    }
+}

@@ -1,0 +1,113 @@
+/* Formas y filtros corporativos Perfect Flow */
+
+.filters,
+.adminForm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+}
+
+.filter__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 130px;
+    flex: 1 1 160px;
+    max-width: 300px;
+}
+
+.filter__label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.filter__input,
+.changesModal__reason {
+    width: 100%;
+    height: 42px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background-color: var(--surface-alt);
+    padding: 8px 12px;
+    color: var(--navy);
+    outline: none;
+    font-size: 13px;
+}
+
+.filter__input:hover,
+.changesModal__reason:hover {
+    border-color: #94a3b8;
+}
+
+.filter__input:focus,
+.changesModal__reason:focus {
+    background-color: #ffffff;
+    border-color: var(--brand-mid);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.14);
+}
+
+.filters__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 2px;
+}
+
+.button {
+    min-height: 42px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 9px 17px;
+    border: 1px solid transparent;
+    transition:
+        background-color var(--brand-ease),
+        border-color var(--brand-ease),
+        color var(--brand-ease),
+        box-shadow var(--brand-ease),
+        transform var(--brand-ease),
+        filter var(--brand-ease);
+}
+
+.button--primary {
+    color: #ffffff;
+    background: var(--brand-action);
+    box-shadow: 0 6px 18px rgba(132, 22, 79, 0.24);
+}
+
+.button--primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.button--secondary {
+    background: #ffffff;
+    color: var(--navy);
+    border-color: var(--border-strong);
+}
+
+.button--secondary:hover:not(:disabled) {
+    background: var(--brand-soft);
+    color: var(--brand);
+    border-color: var(--brand-border);
+}
+
+.infoText {
+    margin: 15px 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.loading {
+    color: var(--brand-mid);
+    font-size: 12.5px;
+    font-weight: 600;
+}

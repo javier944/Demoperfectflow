@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Perfect Flow | Verificación de retiro</title>
+        <link rel="stylesheet" href="/withdrawal-assets/styles.css" />
+        <link rel="stylesheet" href="/portal-assets/styles.css" />
+        <link rel="icon" type="image/png" href="/portal-assets/favicon.png" />
+    </head>
+    <body>
+        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+        <main class="portal" data-pf-session="true">
+            <header class="session-header">
+                <img class="session-header__logo" src="/portal-assets/perfect-flow-wordmark.png" alt="Perfect Flow" width="720" height="192" />
+            </header>
+            <h1>Verificación de retiro</h1>
+            <div id="sessionProgress"></div>
+            <p id="message" class="message"></p>
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: content. -->
+            <section id="content"></section>
+            <section id="pendingWithdrawalReview" hidden>
+                <button id="checkWithdrawalReview" type="button">Consultar estado de mi solicitud</button>
+                <div class="withdrawal-review" role="status" aria-atomic="true">
+                    <span class="withdrawal-review__icon" aria-hidden="true">◷</span>
+                    <div class="withdrawal-review__copy">
+                        <h2>Tu retiro está en revisión</h2>
+                        <p>El comercio está revisando tu solicitud. Consulta aquí cuando quieras conocer el resultado.</p>
+                        <p><strong>Tu seguridad es lo más importante.</strong></p>
+                        <p class="withdrawal-review__guidance">Por favor, espera la aprobación antes de volver a solicitar un retiro.</p>
+                    </div>
+                </div>
+            </section>
+            <footer class="portal-brand">POWERED BY PERFECTFLOW</footer>
+        </main>
+        <script type="module" src="/withdrawal-assets/index.js"></script>
+    </body>
+</html>

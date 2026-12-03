@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="description"
+            content="Solicita una cuenta para consultar la documentación de Perfect Flow."
+        />
+        <title>Perfect Flow | Crear cuenta</title>
+    </head>
+    <body class="portal-page">
+        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+        <main class="portal-shell">
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="portal-intro" aria-labelledby="signupWelcome">
+                <a href="/index.html" class="portal-brand"
+                    ><span class="portal-brand__mark" aria-hidden="true"></span> Perfect Flow</a
+                >
+                <span class="portal-eyebrow">ACCESO PARA EMPRESAS</span>
+                <h1 id="signupWelcome">Comienza con una cuenta para tu empresa.</h1>
+                <p>
+                    Solicita el acceso desde aquí. Un administrador de Enterprise debe aprobar tu
+                    cuenta antes de entrar a la documentación.
+                </p>
+                <div class="portal-benefits">
+                    <span>✓ Registro independiente del login</span>
+                    <span>✓ Aprobación administrativa</span>
+                    <span>✓ Acceso privado a las herramientas</span>
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="portal-card" aria-labelledby="signupTitle">
+                <div class="portal-card__heading">
+                    <span class="portal-tag">NUEVA CUENTA</span>
+                    <h2 id="signupTitle">Crear cuenta</h2>
+                    <p>Completa tus datos para enviar la solicitud.</p>
+                </div>
+
+                <!-- Formulario: conserva sus campos, identificadores y controles de envío. Identificador: portalSignupForm. -->
+                <form id="portalSignupForm" class="portal-form">
+                    <label for="signupCompanyName">Nombre de la empresa</label>
+                    <input
+                        id="signupCompanyName"
+                        name="companyName"
+                        type="text"
+                        autocomplete="organization"
+                        minlength="3"
+                        maxlength="160"
+                        required
+                    />
+
+                    <label for="signupEmail">Correo electrónico</label>
+                    <input
+                        id="signupEmail"
+                        name="email"
+                        type="email"
+                        autocomplete="email"
+                        required
+                    />
+
+                    <label for="signupPassword"
+                        >Contraseña
+                        <span class="portal-form__hint">Mínimo 14 caracteres</span></label
+                    >
+                    <input
+                        id="signupPassword"
+                        name="password"
+                        type="password"
+                        autocomplete="new-password"
+                        minlength="14"
+                        required
+                    />
+
+                    <label for="signupConfirmPassword">Confirmar contraseña</label>
+                    <input
+                        id="signupConfirmPassword"
+                        name="confirmPassword"
+                        type="password"
+                        autocomplete="new-password"
+                        minlength="14"
+                        required
+                    />
+
+                    <button
+                        class="portal-button portal-button--primary"
+                        type="submit"
+                        id="signupSubmit"
+                    >
+                        Enviar solicitud de acceso
+                    </button>
+                    <p
+                        class="portal-feedback"
+                        id="signupFeedback"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+                </form>
+
+                <div class="portal-card__alternate">
+                    <p>¿Ya tienes una cuenta aprobada?</p>
+                    <a class="portal-button portal-button--outline" href="/portal.html"
+                        >Iniciar sesión</a
+                    >
+                </div>
+                <a class="portal-home" href="/index.html">← Volver a la página principal</a>
+            </section>
+        </main>
+    </body>
+</html>

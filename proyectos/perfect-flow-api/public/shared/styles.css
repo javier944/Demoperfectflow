@@ -1,0 +1,775 @@
+:root {
+    color-scheme: dark;
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --portal-bg: #0c1322;
+    --portal-navy: #10182a;
+    --portal-panel: #141d30;
+    --portal-surface: #1a253d;
+    --portal-surface-elevated: #202d48;
+    --portal-line: rgba(148, 163, 184, 0.22);
+    --portal-surface-line: rgba(148, 163, 184, 0.24);
+    --portal-text: #f8fafc;
+    --portal-muted: #b4c2d9;
+    --portal-ink: #f1f5f9;
+    --portal-ink-soft: #9fb0cb;
+    --portal-accent: #f38bc0;
+    --portal-action: #84164f;
+    --portal-cta: #b42068;
+    --portal-cta-deep: #a91d61;
+    --portal-focus: #ff9fd0;
+    --portal-success: #4ade9f;
+    --portal-success-bg: rgba(16, 185, 129, 0.14);
+    --portal-success-line: rgba(52, 211, 153, 0.36);
+    --portal-warning: #fbbf24;
+    --portal-warning-bg: rgba(245, 158, 11, 0.13);
+    --portal-warning-line: rgba(251, 191, 36, 0.36);
+    --portal-error: #fb7185;
+    --portal-error-bg: rgba(244, 63, 94, 0.14);
+    --portal-error-line: rgba(251, 113, 133, 0.38);
+    --portal-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    --control-fill-duration: 1500ms;
+    --control-fill-easing: ease-in-out;
+    --control-fill-time: var(--control-fill-duration) var(--control-fill-easing);
+    --control-fill-pink: linear-gradient(90deg, rgba(255, 146, 201, 0.30), rgba(255, 204, 232, 0.16));
+    --control-fill-dark: linear-gradient(90deg, rgba(139, 161, 190, 0.24), rgba(186, 206, 234, 0.14));
+    --control-fill-field: rgba(116, 145, 179, 0.22);
+    --control-fill-field-end: rgba(180, 32, 104, 0.16);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+:root.portal-embedded {
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+:root.portal-embedded::-webkit-scrollbar {
+    display: none;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    padding: clamp(14px, 4vw, 48px);
+    background:
+        radial-gradient(ellipse 68% 48% at 82% -4%, rgba(180, 32, 104, 0.28) 0%, transparent 62%),
+        radial-gradient(ellipse 56% 52% at 10% 34%, rgba(30, 52, 92, 0.52) 0%, transparent 64%),
+        linear-gradient(180deg, #10182a 0%, #0b1120 100%);
+    color: var(--portal-text);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+.portal {
+    position: relative;
+    min-width: 0;
+    width: min(100%, 544px);
+    padding: clamp(18px, 4.8vw, 34px);
+    border: 1px solid var(--portal-line);
+    border-radius: 26px;
+    background:
+        radial-gradient(ellipse at 92% 0%, rgba(180, 32, 104, 0.14), transparent 56%),
+        linear-gradient(180deg, #172238 0%, var(--portal-panel) 100%);
+    box-shadow:
+        0 28px 72px rgba(4, 9, 20, 0.64),
+        0 2px 10px rgba(4, 9, 20, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow-wrap: anywhere;
+    animation: portal-enter 1500ms cubic-bezier(.22, .68, .28, 1) both;
+}
+
+.session-header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    border-bottom: 1px solid var(--portal-line);
+    padding: 2px 0 18px;
+    margin-bottom: 20px;
+}
+
+.session-header::after {
+    position: absolute;
+    inset: auto 12% -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(243, 139, 192, 0.85), transparent);
+    content: "";
+}
+
+.session-header__logo {
+    display: block;
+    width: min(100%, 144px);
+    height: auto;
+}
+
+.portal h1 {
+    font-size: clamp(23px, 4.8vw, 31px);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    margin: 0 0 16px;
+    color: #ffffff;
+}
+
+.portal h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    margin: 0;
+}
+
+.portal p {
+    margin: 0;
+}
+
+.portal #message:not(:empty),
+.portal #bankAttempts {
+    margin: 14px 0 0;
+    color: var(--portal-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.portal #bankAttempts {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--portal-line);
+    font-variant-numeric: tabular-nums;
+}
+
+.portal #content:not(:empty) {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.field,
+.identity-form {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.identity-form {
+    border: 1px solid var(--portal-surface-line);
+    background: var(--portal-surface);
+    color: var(--portal-ink);
+    border-radius: 18px;
+    padding: clamp(16px, 4vw, 22px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+label {
+    display: grid;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--portal-ink);
+}
+
+input,
+select,
+button {
+    min-width: 0;
+    width: 100%;
+    border-radius: 12px;
+    font: inherit;
+    transition:
+        border-color var(--portal-transition),
+        background-color var(--portal-transition),
+        box-shadow var(--portal-transition),
+        transform var(--portal-transition),
+        color var(--portal-transition),
+        filter var(--portal-transition);
+}
+
+input:not([type="checkbox"]),
+select,
+textarea {
+    min-height: 46px;
+    padding: 10px 14px;
+    color-scheme: dark;
+    color: #ffffff;
+    border: 1px solid #4d6082;
+    background-color: #0d1526;
+    font-variant-numeric: tabular-nums;
+}
+
+input:not([type="checkbox"])::placeholder,
+textarea::placeholder {
+    color: #93a6c4;
+}
+
+input:not([type="checkbox"]):hover:not(:disabled):not([readonly]),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled):not([readonly]) {
+    border-color: rgba(243, 139, 192, 0.65);
+    background-color: #111c33;
+}
+
+input:not([type="checkbox"]):focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--portal-cta);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.32);
+}
+
+input:not([type="checkbox"]):disabled,
+select:disabled,
+textarea:disabled {
+    background-color: #172033;
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #8898b4;
+    cursor: not-allowed;
+    opacity: 0.78;
+}
+
+input:not([type="checkbox"])[readonly],
+textarea[readonly] {
+    background-color: #162034;
+    border-color: rgba(148, 163, 184, 0.34);
+    color: #d6e0f0;
+}
+
+input:not([type="checkbox"]):user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+    border-color: var(--portal-error);
+    background-color: #241524;
+    box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.24);
+}
+
+.portal :focus-visible {
+    outline: 2px solid var(--portal-focus);
+    outline-offset: 2px;
+}
+
+.portal :is(input, textarea, select):focus-visible {
+    outline: 2px solid var(--portal-focus);
+    outline-offset: 1px;
+}
+
+button {
+    min-height: 48px;
+    padding: 11px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(125deg, var(--portal-action) 0%, var(--portal-cta-deep) 52%, var(--portal-cta) 100%);
+    color: #ffffff;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow:
+        0 10px 24px rgba(132, 22, 79, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.07);
+    box-shadow:
+        0 14px 30px rgba(180, 32, 104, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(0);
+    filter: brightness(0.96);
+}
+
+button:disabled {
+    background: #253048;
+    border-color: rgba(148, 163, 184, 0.24);
+    color: #93a4c0;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.72;
+}
+
+.secondary-button {
+    background: #22304d;
+    border: 1px solid #526589;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #2a3b5e;
+    border-color: rgba(243, 139, 192, 0.65);
+    filter: none;
+    box-shadow: 0 8px 20px rgba(4, 9, 20, 0.36);
+}
+
+.secondary-button:active:not(:disabled) {
+    background: #1d2a44;
+    transform: translateY(0);
+}
+
+.portal .card,
+.portal .pending {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: clamp(16px, 4vw, 22px);
+    border-radius: 18px;
+    border: 1px solid var(--portal-surface-line);
+    background: linear-gradient(180deg, rgba(32, 45, 72, 0.72) 0%, var(--portal-surface) 100%);
+    color: var(--portal-ink);
+    font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.portal .card > p:first-child {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.portal .card .help,
+.portal .pending .help,
+.portal .identity-form .help {
+    color: var(--portal-ink-soft);
+}
+
+.portal .help {
+    color: var(--portal-muted);
+    font-size: 0.86rem;
+}
+
+.portal .verified-label {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--portal-success-line);
+    background: var(--portal-success-bg);
+    color: var(--portal-success);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.portal .pending {
+    padding: 13px 16px;
+    border-color: var(--portal-warning-line);
+    background: var(--portal-warning-bg);
+    color: var(--portal-warning);
+}
+
+.portal-brand {
+    padding-top: 16px;
+    border-top: 1px solid var(--portal-line);
+    margin-top: 24px;
+    color: var(--portal-ink-soft);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.14em;
+}
+
+.session-progress {
+    --progress-color: var(--portal-accent);
+    --progress-surface: rgba(180, 32, 104, 0.2);
+    color: var(--portal-ink);
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(26, 37, 61, 0.95) 0%, rgba(16, 24, 42, 0.92) 100%);
+    padding: clamp(16px, 4vw, 22px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    text-align: center;
+}
+
+.session-progress[data-state="complete"] {
+    --progress-color: var(--portal-success);
+    --progress-surface: var(--portal-success-bg);
+    border-color: var(--portal-success-line);
+}
+
+.session-progress[data-state="waiting"] {
+    --progress-color: var(--portal-warning);
+    --progress-surface: var(--portal-warning-bg);
+    border-color: var(--portal-warning-line);
+}
+
+.session-progress[data-state="error"] {
+    --progress-color: var(--portal-error);
+    --progress-surface: var(--portal-error-bg);
+    border-color: var(--portal-error-line);
+}
+
+.session-progress__status h2 {
+    color: var(--progress-color);
+    transition: color var(--portal-transition);
+}
+
+.session-progress__status p {
+    color: var(--portal-ink-soft);
+    font-size: 0.875rem;
+    margin-top: 5px;
+}
+
+.session-progress__steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    list-style: none;
+    padding: 0;
+    margin: 18px 0 0;
+    text-align: center;
+}
+
+.session-progress__steps li,
+.session-progress__steps > li:last-child {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 34px auto;
+    justify-items: center;
+    align-items: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 0 4px;
+    font-size: 0.84rem;
+    color: var(--portal-ink-soft);
+    overflow-wrap: break-word;
+    hyphens: none;
+    transition: color 140ms ease;
+}
+
+.session-progress__steps li:not(:last-child)::after {
+    position: absolute;
+    inset: 16px auto auto calc(50% + 22px);
+    width: calc(100% - 44px);
+    height: 2px;
+    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.28);
+    content: "";
+    transition: background-color 140ms ease;
+}
+
+.session-progress__steps li[data-state="complete"] {
+    color: var(--portal-ink);
+}
+
+.session-progress__steps li[data-state="complete"]::after {
+    background: #2bd69d;
+}
+
+.session-progress__steps li[aria-current="step"] {
+    color: var(--progress-color);
+    font-weight: 700;
+}
+
+.session-progress__step {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 3px;
+    min-height: 0;
+    line-height: 1.28;
+}
+
+.session-progress__step time {
+    color: var(--portal-ink-soft);
+    font-size: 0.72rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.session-progress__marker {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 2px solid #495a7a;
+    border-radius: 50%;
+    background: var(--portal-navy);
+    color: #9fb0cb;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.session-progress__steps li[data-state="complete"] .session-progress__marker {
+    color: #07211a;
+    border-color: #2bd69d;
+    background: #2bd69d;
+    box-shadow: 0 0 0 3px rgba(43, 214, 157, 0.16);
+}
+
+.session-progress__steps li[aria-current="step"] .session-progress__marker {
+    border-color: var(--progress-color);
+    background: var(--progress-surface);
+    color: inherit;
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.2);
+}
+
+.session-progress__steps li[data-state="loading"] .session-progress__marker {
+    color: inherit;
+    border-color: var(--progress-color);
+}
+
+.session-progress__steps li[data-state="loading"]:last-child .session-progress__marker {
+    animation: pf-session-pulse 1.25s ease-in-out infinite;
+}
+
+/* Animation on the active connector is indeterminate; only true state changes complete a step. */
+.session-progress__steps li[data-state="loading"]:not(:last-child)::after {
+    background: linear-gradient(90deg, #495a7a 0%, #b42068 47%, #ff92c7 50%, #495a7a 75%);
+    background-size: 220% 100%;
+    animation: pf-session-line 1.25s linear infinite;
+}
+
+@media (max-width: 440px) {
+    .session-progress__steps li,
+    .session-progress__steps > li:last-child {
+        grid-template-rows: 30px auto;
+        gap: 6px;
+        padding: 0 2px;
+        font-size: 0.72rem;
+    }
+    .session-progress__marker {
+        width: 30px;
+        height: 30px;
+        font-size: 0.85rem;
+    }
+    .session-progress__steps li:not(:last-child)::after {
+        inset: 14px auto auto calc(50% + 18px);
+        width: calc(100% - 36px);
+    }
+    .session-progress__step time {
+        font-size: 0.66rem;
+    }
+}
+
+/* Relleno animado lento de izquierda a derecha (1500ms, tonal por control). */
+button,
+.portal a {
+    position: relative;
+    isolation: isolate;
+}
+
+button::after,
+.portal a::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--control-fill-inset, 0);
+    border-radius: var(--control-fill-radius, inherit);
+    background-image: var(--control-fill-tint, var(--control-fill-pink));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    pointer-events: none;
+    transition: background-size var(--control-fill-time);
+}
+
+.secondary-button,
+.portal a {
+    --control-fill-tint: var(--control-fill-dark);
+}
+
+.portal a {
+    --control-fill-inset: -2px -5px;
+    --control-fill-radius: 6px;
+}
+
+button:not(:disabled):where(:focus-visible, :active)::after,
+.portal a:not([aria-disabled="true"]):where(:focus-visible, :active)::after {
+    background-size: 100% 100%;
+}
+
+@media (hover: hover) {
+    button:not(:disabled):hover::after,
+    .portal a:not([aria-disabled="true"]):hover::after {
+        background-size: 100% 100%;
+    }
+}
+
+button:disabled::after,
+.portal a[aria-disabled="true"]::after {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]),
+select,
+textarea {
+    background-image: linear-gradient(90deg, var(--control-fill-field), var(--control-fill-field-end));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    transition:
+        background-size var(--control-fill-time),
+        border-color var(--portal-transition),
+        background-color var(--portal-transition),
+        box-shadow var(--portal-transition);
+}
+
+@media (hover: hover) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):hover,
+    select:not(:disabled):hover,
+    textarea:not(:disabled, [readonly]):hover {
+        background-size: 100% 100%;
+    }
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):focus,
+select:not(:disabled):focus,
+textarea:not(:disabled, [readonly]):focus {
+    background-size: 100% 100%;
+}
+
+input:not([type="checkbox"]):disabled,
+select:disabled,
+textarea:disabled,
+input:not([type="checkbox"])[readonly],
+textarea[readonly] {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+@keyframes portal-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@keyframes pf-session-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(180, 32, 104, 0);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(243, 139, 192, 0.32);
+    }
+}
+
+@keyframes pf-session-line {
+    from {
+        background-position: 100% center;
+    }
+    to {
+        background-position: -100% center;
+    }
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal,
+    .portal *,
+    .portal *::before,
+    .portal *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    button:hover:not(:disabled) {
+        transform: none;
+    }
+
+    .session-progress__steps li[data-state="loading"]:last-child .session-progress__marker {
+        animation: none;
+    }
+
+    .session-progress__steps li[data-state="loading"]:not(:last-child)::after {
+        animation: none;
+    }
+}
+
+/* Barras de desplazamiento Perfect Flow: finas, visibles únicamente si hay desbordamiento. */
+:root {
+    --pf-scroll-thumb: rgba(243, 139, 192, 0.62);
+    --pf-scroll-thumb-light: rgba(180, 32, 104, 0.54);
+    --pf-scroll-thumb-dark: rgba(243, 139, 192, 0.62);
+    --pf-scroll-track: transparent;
+    --pf-page-motion: 1500ms cubic-bezier(.22, .68, .28, 1);
+}
+
+
+:where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pf-scroll-thumb) var(--pf-scroll-track);
+}
+
+@supports not (scrollbar-color: auto) {
+    :where(*)::-webkit-scrollbar { width: 9px; height: 9px; }
+    :where(*)::-webkit-scrollbar-track { background: var(--pf-scroll-track); }
+    :where(*)::-webkit-scrollbar-thumb { background: var(--pf-scroll-thumb); border-radius: 12px; }
+}
+ 
+@media (prefers-reduced-motion: no-preference) {
+    .portal-content-enter,
+    .session-complete {
+        animation: portal-enter var(--pf-page-motion) both;
+    }
+
+    .portal.is-closing {
+        pointer-events: none;
+        animation: pf-portal-exit var(--pf-page-motion) both;
+    }
+
+    @keyframes pf-portal-exit {
+        to { opacity: 0; transform: translateY(6px); }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-content-enter, .session-complete, .portal.is-closing { animation: none !important; }
+}
+
+/* El resultado confirmado se muestra antes del cierre y sin ocultar estados pendientes. */
+.session-complete {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    align-content: center;
+    gap: 12px;
+    padding: clamp(20px, 4vw, 32px);
+    border: 1px solid rgba(74, 222, 159, 0.28);
+    border-radius: 16px;
+    color: #f8fafc;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.10), rgba(20, 29, 48, 0.78)), #141d30;
+}
+
+.session-complete__mark {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border: 1px solid rgba(74, 222, 159, 0.38);
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.15);
+    color: #4ade9f;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.session-complete__title { margin: 0; color: #f8fafc; font-size: 20px; font-weight: 800; }
+.session-complete__message { margin: 0; color: #b4c2d9; line-height: 1.55; overflow-wrap: anywhere; }

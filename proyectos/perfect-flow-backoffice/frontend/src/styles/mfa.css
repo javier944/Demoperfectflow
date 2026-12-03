@@ -1,0 +1,126 @@
+/* Estilos limitados al diálogo MFA: coherentes con la identidad Perfect Flow. */
+.pf-mfa {
+    box-sizing: border-box;
+    width: min(448px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 18px;
+    padding: 26px;
+    background: #ffffff;
+    color: var(--navy, #141d30);
+    box-shadow: 0 24px 64px rgba(16, 24, 42, 0.24);
+    font: 15px/1.55 "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.pf-mfa::backdrop {
+    background: rgba(16, 24, 42, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+.pf-mfa h2 {
+    margin: 0 0 14px;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--navy, #141d30);
+}
+
+.pf-mfa img {
+    display: block;
+    width: min(260px, 100%);
+    height: auto;
+    margin: 14px auto;
+    padding: 10px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.pf-mfa__form {
+    display: grid;
+    gap: 15px;
+}
+
+.pf-mfa label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy, #141d30);
+}
+
+.pf-mfa input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--border-strong, #cbd5e1);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background-color: var(--surface-alt, #f8fafd);
+    color: var(--navy, #141d30);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.pf-mfa input:focus {
+    outline: none;
+    background-color: #ffffff;
+    border-color: var(--brand-mid, #a91d61);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.14);
+}
+
+.pf-mfa button {
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 16px;
+    background: linear-gradient(125deg, #84164f 0%, #a91d61 54%, #b42068 100%);
+    color: #ffffff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(132, 22, 79, 0.24);
+    transition: filter 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.pf-mfa button:hover:not(:disabled) {
+    filter: brightness(1.07);
+}
+
+.pf-mfa button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.pf-mfa .pf-mfa__secondary {
+    background-color: #f2edf5;
+    color: var(--navy, #141d30);
+    border-color: #cfc4d8;
+    box-shadow: none;
+}
+
+.pf-mfa .pf-mfa__secondary:hover:not(:disabled) {
+    background-color: #fae8f2;
+    color: var(--brand, #84164f);
+    border-color: #d68cb3;
+    filter: none;
+}
+
+.pf-mfa :focus-visible {
+    outline: 2px solid var(--brand-mid, #a91d61);
+    outline-offset: 2px;
+}
+
+.pf-mfa__message {
+    min-height: 22px;
+    font-size: 13px;
+    color: var(--text-secondary, #334155);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .pf-mfa {
+        padding: 18px;
+    }
+}

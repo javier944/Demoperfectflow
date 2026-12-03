@@ -1,0 +1,99 @@
+/* Alertas técnicas del comercio, independientes de las alertas de riesgo. */
+.bank-incidents {
+    margin: 20px 0;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 16px;
+    padding: 20px;
+    background: #ffffff;
+    box-shadow: var(--shadow);
+}
+
+.bank-incidents__header h2 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--navy, #141d30);
+    margin: 0 0 5px;
+}
+
+.bank-incidents__header p {
+    font-size: 0.85rem;
+    color: var(--muted, #5a6880);
+    margin: 0 0 14px;
+}
+
+.bank-incidents__controls,
+.bank-incidents__actions,
+.bank-incidents__paging {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.bank-incidents__controls select {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong, #cbd5e1);
+    border-radius: 9px;
+    background-color: var(--surface-alt, #f8fafd);
+    color: var(--navy, #141d30);
+    font-weight: 600;
+}
+
+.bank-incidents__notice {
+    color: var(--muted, #5a6880);
+    font-size: 0.85rem;
+    margin: 12px 0;
+}
+
+.bank-incidents__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+}
+
+.bank-incidents__item {
+    border: 1px solid var(--border, #e2e8f0);
+    border-left: 3px solid var(--red, #d12e4b);
+    border-radius: 12px;
+    padding: 14px;
+    background: var(--surface-alt, #f8fafd);
+    min-width: 0;
+}
+
+.bank-incidents__item strong {
+    color: #9f1239;
+    overflow-wrap: anywhere;
+}
+
+.bank-incidents__item p {
+    margin: 8px 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary, #334155);
+    overflow-wrap: anywhere;
+}
+
+.bank-incidents__paging {
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+
+.bank-incidents__json {
+    max-height: 55vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 650px) {
+    .bank-incidents {
+        padding: 14px;
+    }
+    .bank-incidents__list {
+        grid-template-columns: 1fr;
+    }
+    .bank-incidents__actions .button {
+        flex: 1 1 130px;
+    }
+}

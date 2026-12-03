@@ -1,0 +1,19 @@
+﻿# Configuration and private data: never commit real credentials or evidence.
+**/.env
+**/.env.*
+!**/.env.example
+**/.demo-connection.json
+**/.perfectflow-installation/
+**/.test-mongo/
+**/node_modules/
+**/build/
+**/dist/
+**/dev-public/
+**/public-build/
+**/test-reports/
+**/*.log
+**/*.zip
+/proyectos/respaldo-perfectflow/
+/proyectos/capturas-acceso/
+/proyectos/capturas-demo/
+**/*.bson

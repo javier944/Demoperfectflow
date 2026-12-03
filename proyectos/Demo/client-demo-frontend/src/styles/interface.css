@@ -1,0 +1,340 @@
+/* Centro de pruebas: identidad visual Perfect Flow, recorrido legible y controles accesibles. */
+:root {
+    --page: #10182a;
+    --text: #141d30;
+    --muted: #5a6880;
+    --line: #e2e8f0;
+    --primary: #a91d61;
+    --primary-hover: #84164f;
+    --primary-soft: #fdf2f7;
+}
+
+body {
+    background: var(--page);
+    -webkit-font-smoothing: antialiased;
+}
+
+button, a, input, select, summary {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid #f38bc0;
+    outline-offset: 2px;
+}
+
+input, select, textarea {
+    font: inherit;
+    min-width: 0;
+}
+
+img {
+    max-width: 100%;
+}
+
+.app {
+    width: min(100% - 48px, 1160px);
+    padding: 0 0 48px;
+}
+
+.topbar {
+    min-height: 104px;
+    gap: 18px;
+    padding: 20px 0;
+}
+
+.topbar .perfectflow-wordmark {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.topbar__copy {
+    flex: 1 1 190px;
+    min-width: 0;
+}
+
+.topbar__title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.topbar .eyebrow {
+    font-size: 9.5px;
+    letter-spacing: 0.15em;
+    color: #b4c2d9;
+}
+
+.topbar .secure-pill {
+    font-size: 11px;
+    padding: 9px 14px;
+}
+
+.scenario-lab__launch {
+    min-height: 42px;
+    border-radius: 11px;
+    font-weight: 700;
+}
+
+.demo-journey {
+    margin: 4px 0 26px;
+}
+
+.demo-journey ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    list-style: none;
+    gap: 12px;
+}
+
+.demo-journey li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 17px;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    background: #ffffff;
+    font-size: 12px;
+    color: #475569;
+    box-shadow: 0 8px 24px rgba(4, 9, 20, 0.16);
+}
+
+.demo-journey b {
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid #efc6db;
+    font-size: 11.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.demo-journey strong {
+    display: block;
+    color: #141d30;
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.demo-journey small {
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #5a6880;
+}
+
+.hero-card {
+    padding: 0;
+    border-radius: 26px;
+    box-shadow: 0 24px 64px rgba(4, 9, 20, 0.42);
+}
+
+.hero-card__heading {
+    padding: 36px 38px 24px;
+}
+
+.hero-card__heading h2 {
+    font-size: clamp(28px, 4vw, 44px);
+    letter-spacing: -0.04em;
+    line-height: 1.12;
+}
+
+.hero-card__heading p {
+    max-width: 54ch;
+    font-size: 14.5px;
+    line-height: 1.7;
+}
+
+.hero-card .profile-card {
+    margin-inline: 38px;
+    border-color: rgba(255, 255, 255, 0.16);
+    padding: 18px 20px;
+}
+
+.hero-card__footer {
+    background: #10182a;
+}
+
+.hero-card__footer strong {
+    font-size: 14px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-card__name {
+    overflow-wrap: anywhere;
+}
+
+.section {
+    margin-top: 28px;
+}
+
+.section__heading h2 {
+    letter-spacing: -0.03em;
+}
+
+.money-action {
+    min-height: 96px;
+    border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(4, 9, 20, 0.18);
+    transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.money-action:hover {
+    transform: translateY(-1px);
+    border-color: #efc6db;
+    box-shadow: 0 16px 36px rgba(4, 9, 20, 0.24);
+}
+
+.money-action__copy {
+    min-width: 0;
+    text-align: left;
+}
+
+.money-action__copy strong,
+.money-action__copy small {
+    display: block;
+}
+
+.money-action__copy strong {
+    color: #141d30;
+}
+
+.money-action__copy small {
+    color: #5a6880;
+    font-weight: 400;
+}
+
+.verification-panel {
+    border-color: #e2e8f0;
+    border-radius: 20px;
+    padding: 26px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgba(4, 9, 20, 0.2);
+}
+
+.verification-panel h3 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #141d30;
+}
+
+.verification-panel > p {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+.verification-panel > p[role="status"]:empty {
+    display: none;
+}
+
+.bank-verification-card__button {
+    min-height: 46px;
+    border-radius: 11px;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.wallet-header img {
+    height: auto;
+    padding: 5px 9px;
+    max-height: 58px;
+    width: 205px;
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.wallet-profile,
+.wallet-actions {
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 9px 28px rgba(16, 24, 42, 0.08);
+}
+
+.wallet-dialog,
+.cashier-review {
+    border-radius: 20px;
+    max-width: min(680px, calc(100vw - 24px));
+}
+
+.field__input {
+    min-height: 48px;
+    border-color: #cbd5e1;
+    border-radius: 10px;
+}
+
+.field__help,
+.cashier-notice {
+    font-size: 12.5px;
+    line-height: 1.65;
+}
+
+.modal__body {
+    overflow-wrap: anywhere;
+}
+
+.scenario-lab__body {
+    scrollbar-width: thin;
+}
+
+.scenario-lab__field input,
+.scenario-lab__field select {
+    min-height: 42px;
+}
+
+.site-footer {
+    display: flex;
+    justify-content: center;
+    padding: 28px 8px 8px;
+    font-size: 11.5px;
+    color: #9fb0cb;
+}
+
+@media (max-width: 760px) {
+    .app { width: calc(100% - 28px); }
+    .topbar { gap: 12px; padding-block: 18px; }
+    .topbar .perfectflow-wordmark { width: 49px; height: 49px; }
+    .topbar__copy { flex-basis: calc(100% - 195px); }
+    .topbar .secure-pill { margin-left: auto; }
+    .demo-journey li { padding: 12px; gap: 8px; }
+    .demo-journey small { display: none; }
+    .hero-card__heading { padding: 28px 24px 22px; }
+    .hero-card .profile-card { margin-inline: 24px; }
+    .hero-card__footer > div { padding: 16px 20px; }
+}
+
+@media (max-width: 480px) {
+    .topbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .topbar .perfectflow-wordmark { grid-column: 1 / -1; width: 49px; }
+    .topbar__copy { display: block; grid-column: 1 / -1; }
+    .topbar__title { font-size: 19px; }
+    .topbar .scenario-lab__launch { width: 100%; margin: 0; font-size: 12px; }
+    .demo-journey ol { gap: 7px; }
+    .demo-journey li { display: grid; justify-items: center; text-align: center; padding: 10px 5px; }
+    .demo-journey strong { font-size: 10.5px; }
+    .hero-ornament { display: none; }
+    .hero-card { padding: 0; border-radius: 20px; }
+    .hero-card__heading { padding: 26px 20px 20px; }
+    .hero-card .profile-card { margin: 0 20px 22px; padding: 14px; flex-wrap: wrap; }
+    .profile-status { font-size: 10px; }
+    .hero-card__footer { grid-template-columns: minmax(0, 1fr); }
+    .hero-card__footer > div + div { border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .hero-card__footer > div { padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .hero-card__footer strong { margin: 0; font-size: 12px; text-align: right; }
+    .verification-panel { padding: 20px; }
+    .wallet { margin-block: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .money-action { transition: none; }
+    .money-action:hover { transform: none; }
+}

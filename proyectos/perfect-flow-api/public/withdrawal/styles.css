@@ -1,0 +1,201 @@
+@import "../shared/loading.css";
+
+.withdrawal-review {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    margin-top: 14px;
+    padding: clamp(14px, 4vw, 18px);
+    border-radius: 16px;
+    border: 1px solid var(--portal-warning-line);
+    background: var(--portal-warning-bg);
+    color: var(--portal-warning);
+}
+
+.withdrawal-review__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.22);
+    font-size: 17px;
+}
+
+.withdrawal-review__copy p {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: #fde68a;
+}
+
+#pendingWithdrawalReview {
+    margin-top: 16px;
+}
+
+.rfc-confirmation {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    margin: 6px 0 8px;
+}
+
+.rfc-confirmation input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--portal-cta);
+}
+
+/* Identidad, expediente y captura dentro de la misma sesión de retiro. */
+.pld-flow {
+    display: grid;
+    gap: 14px;
+}
+
+.pld-flow__panel,
+.identity-device-choice {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    padding: clamp(14px, 3.5vw, 20px);
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(32, 45, 72, 0.65) 0%, var(--portal-surface) 100%);
+    color: var(--portal-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.pld-flow__panel--warning {
+    border-color: var(--portal-warning-line);
+    background: var(--portal-warning-bg);
+}
+
+.pld-flow__eyebrow,
+.pld-flow__player span {
+    color: var(--portal-accent);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.pld-flow__player {
+    display: grid;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 14px;
+    background: var(--portal-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.pld-flow__actions,
+.identity-device-choice__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.identity-device-choice {
+    background: linear-gradient(180deg, rgba(26, 37, 61, 0.96) 0%, var(--portal-panel) 100%);
+}
+
+.identity-device-choice__desktop,
+.identity-device-choice__mobile {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.identity-device-choice__mobile {
+    justify-items: center;
+    text-align: center;
+}
+
+.identity-device-choice__qr {
+    display: block;
+    width: min(100%, 300px);
+    height: auto;
+    aspect-ratio: 1;
+    padding: 10px;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 12px 28px rgba(4, 9, 20, 0.45);
+}
+
+.identity-device-choice__capture {
+    min-width: 0;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #ffffff;
+}
+
+.identity-device-choice__capture iframe {
+    display: block;
+    width: 100%;
+    height: clamp(540px, 85svh, 800px);
+    border: 0;
+}
+
+.pld-flow__panel > a {
+    color: var(--portal-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.pld-domicile-field {
+    display: grid;
+    gap: 7px;
+    color: var(--portal-ink);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.pld-domicile-field input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 10px 13px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 10px;
+    color: var(--portal-ink);
+    background-color: var(--portal-navy);
+    font: inherit;
+}
+
+.pld-domicile-field input:focus {
+    outline: none;
+    border-color: var(--portal-cta);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.28);
+}
+
+.pld-domicile-field input[type="file"] {
+    padding: 6px;
+}
+
+.pld-domicile-field input::file-selector-button {
+    border: 1px solid rgba(243, 139, 192, 0.35);
+    border-radius: 8px;
+    background: linear-gradient(120deg, var(--portal-action), var(--portal-cta));
+    color: #ffffff;
+    padding: 7px 12px;
+    margin-right: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 420px) {
+    .pld-flow__actions,
+    .identity-device-choice__options {
+        grid-template-columns: 1fr;
+    }
+
+    .identity-device-choice__capture iframe {
+        height: clamp(480px, 85svh, 720px);
+    }
+}

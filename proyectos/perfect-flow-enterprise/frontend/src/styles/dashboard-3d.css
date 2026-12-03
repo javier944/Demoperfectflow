@@ -1,0 +1,85 @@
+/* Solo el dashboard de Enterprise: paleta institucional azul marino y magenta Perfect Flow. */
+#dashboardAlerts .live-monitor__stage {
+    background:
+        radial-gradient(ellipse at 50% 42%, rgba(180, 32, 104, 0.22), rgba(20, 29, 48, 0.92) 64%, #10182a 100%);
+}
+
+#dashboardAlerts .live-monitor__plot {
+    isolation: isolate;
+    perspective: 800px;
+    border: 0;
+    background: radial-gradient(circle at 35% 28%, rgba(243, 139, 192, 0.2), rgba(30, 44, 74, 0.24) 48%, rgba(8, 12, 24, 0.65) 74%);
+    box-shadow:
+        inset -16px -20px 35px rgba(6, 10, 20, 0.72),
+        inset 9px 8px 25px rgba(243, 139, 192, 0.14),
+        0 24px 36px -20px rgba(4, 9, 20, 0.82);
+}
+
+#dashboardAlerts .live-monitor__plot::before {
+    content: "";
+    position: absolute;
+    inset: 3%;
+    border: 1px solid rgba(243, 139, 192, 0.36);
+    border-radius: 50%;
+    box-shadow: 0 0 24px rgba(180, 32, 104, 0.22);
+    pointer-events: none;
+}
+
+.live-monitor__sphere {
+    position: absolute;
+    inset: 5%;
+    transform-style: preserve-3d;
+    transform: rotateX(-16deg) rotateY(0deg);
+    animation: dashboard-sphere-turn 48s linear infinite;
+    pointer-events: none;
+}
+
+.live-monitor__orbit {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(186, 202, 228, 0.28);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(180, 32, 104, 0.08);
+    backface-visibility: visible;
+}
+
+.live-monitor__orbit:nth-child(1) { transform: rotateY(0deg); }
+.live-monitor__orbit:nth-child(2) { transform: rotateY(60deg); }
+.live-monitor__orbit:nth-child(3) { transform: rotateY(120deg); }
+.live-monitor__orbit:nth-child(4) { transform: rotateX(90deg); border-color: rgba(243, 139, 192, 0.45); }
+
+#dashboardAlerts .live-monitor__point {
+    transform: translate(-50%, -50%) scale(var(--point-scale, 1));
+    transition: opacity 150ms linear;
+}
+
+#dashboardAlerts .live-monitor__point::after {
+    width: 12px;
+    height: 12px;
+    background: radial-gradient(circle at 30% 25%, #ffffff, #f8b7d9 28%, #b42068 68%, #6d103e);
+    box-shadow: 0 0 14px rgba(243, 139, 192, 0.72), 2px 3px 5px rgba(0, 0, 0, 0.55);
+}
+
+#dashboardAlerts .live-monitor__point[data-kind="attention"]::after {
+    background: radial-gradient(circle at 30% 25%, #fff5f5, #fca5a5 26%, #e11d48 68%, #881337);
+    box-shadow: 0 0 14px rgba(244, 63, 94, 0.78), 2px 3px 5px rgba(0, 0, 0, 0.55);
+}
+
+#dashboardAlerts .live-monitor__point:focus-visible {
+    opacity: 1 !important;
+    z-index: 300 !important;
+}
+
+#dashboardAlerts [data-motion-paused="true"] .live-monitor__sphere {
+    animation-play-state: paused;
+}
+
+@keyframes dashboard-sphere-turn {
+    from { transform: rotateX(-16deg) rotateY(0deg); }
+    to { transform: rotateX(-16deg) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-monitor__sphere { animation: none; }
+    #dashboardAlerts .live-monitor__point { transition: none; }
+}

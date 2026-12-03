@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#141d30" />
+        <meta
+            name="description"
+            content="Demostración del flujo de depósitos, verificación de cuenta y retiros con Perfect Flow."
+        />
+        <title>Perfect Flow | Centro de operaciones</title>
+    </head>
+    <body>
+        <div class="ambient ambient--one" aria-hidden="true"></div>
+        <div class="ambient ambient--two" aria-hidden="true"></div>
+        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+        <main id="demoAccess" class="demo-access" aria-labelledby="demoAccessTitle">
+            <section class="demo-access__story" aria-labelledby="demoAccessIntro">
+                <div class="demo-access__brand">
+                    <img id="demoAccessBrand" alt="" width="40" height="40" />
+                    <span>Perfect Flow</span>
+                </div>
+                <div class="demo-access__intro">
+                    <p class="demo-access__label">CENTRO DE OPERACIONES · DEMO</p>
+                    <h1 id="demoAccessIntro">Descubre cómo<br /><em>fluye tu operación.</em></h1>
+                    <p>Explora los depósitos, las verificaciones de cuenta y los retiros en una sola experiencia de demostración.</p>
+                </div>
+                <div class="demo-access__visual" aria-hidden="true">
+                    <div class="demo-access__visual-header"><span>PERFECT FLOW / DEMO</span><span>OPERACIONES</span></div>
+                    <div class="demo-access__network">
+                        <div class="demo-access__node"><span>↓</span><small>Depósitos</small></div>
+                        <div class="demo-access__connector"></div>
+                        <div class="demo-access__node demo-access__node--core"><span>✓</span><small>Verificación</small></div>
+                        <div class="demo-access__connector"></div>
+                        <div class="demo-access__node"><span>↗</span><small>Retiros</small></div>
+                    </div>
+                    <div class="demo-access__visual-footer"><span>Flujo de operaciones</span><span>DEMO</span></div>
+                </div>
+                <div class="demo-access__routes"><span>✓ Acceso con cuenta aprobada</span><span>✓ Exploración de operaciones</span></div>
+            </section>
+            <section class="demo-access__card" aria-labelledby="demoAccessTitle">
+                <p class="demo-access__label"><span aria-hidden="true"></span> ACCESO PRIVADO</p>
+                <h2 id="demoAccessTitle">Iniciar sesión</h2>
+                <p class="demo-access__hint">Bienvenido. Usa la cuenta aprobada de tu portal de documentación para continuar.</p>
+                <form id="demoAccessForm" class="demo-access__form" method="post">
+                    <label for="demoAccessEmail">Correo electrónico</label>
+                    <input id="demoAccessEmail" name="email" type="email" autocomplete="username"
+                        placeholder="tu@empresa.com" maxlength="254" required />
+                    <label for="demoAccessPassword">Contraseña</label>
+                    <div class="demo-access__password">
+                        <input id="demoAccessPassword" name="password" type="password"
+                            autocomplete="current-password" maxlength="128" required />
+                        <button id="demoAccessTogglePassword" type="button" aria-controls="demoAccessPassword"
+                            aria-pressed="false">Mostrar</button>
+                    </div>
+                    <button class="wallet-primary demo-access__submit" type="submit" disabled>Entrar al Demo <span aria-hidden="true">↗</span></button>
+                </form>
+                <p id="demoAccessStatus" class="demo-access__status" role="status" aria-live="polite">Comprobando sesión…</p>
+                <p class="demo-access__footer">Perfect Flow · Centro de operaciones</p>
+            </section>
+        </main>
+        <main id="demoWorkspace" class="app" hidden>
+            <!-- Encabezado y controles de navegación de esta vista. -->
+            <header class="topbar">
+                <img id="demoBrand" class="perfectflow-wordmark" alt="PerfectFlow" width="1920" height="1920" />
+                <div class="topbar__copy">
+                    <p class="eyebrow">PERFECT FLOW · DEMOSTRACIÓN</p>
+                    <h1 class="topbar__title">Centro de operaciones</h1>
+                </div>
+                <!-- Laboratorio dentro del Demo. No cambia configuración de Backoffice. -->
+                <button type="button" id="openScenarioLab" class="scenario-lab__launch">
+                    Laboratorio
+                </button>
+                <span class="secure-pill"
+                    ><span class="status-dot"></span> Ambiente de pruebas</span
+                >
+                <button type="button" id="demoSignOut" class="scenario-lab__secondary demo-sign-out" hidden>Cerrar sesión</button>
+            </header>
+
+            <nav class="demo-journey" aria-label="Recorrido de las operaciones">
+                <ol>
+                    <li><b>01</b><span><strong>Tu identidad</strong><small>Confirma tus datos</small></span></li>
+                    <li><b>02</b><span><strong>Tu cuenta bancaria</strong><small>Verifica su titularidad</small></span></li>
+                    <li><b>03</b><span><strong>Tus movimientos</strong><small>Consulta cada resultado</small></span></li>
+                </ol>
+            </nav>
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="hero-card" aria-label="Perfil de demostración">
+                <div class="hero-card__heading">
+                    <div>
+                        <span class="hero-label">CUENTA DE PRUEBAS</span>
+                        <h2>Gestiona tus movimientos<br /><em>con claridad.</em></h2>
+                        <p>Prueba depósitos y retiros con información clara y seguimiento en cada paso.</p>
+                    </div>
+                    <div class="hero-ornament" aria-hidden="true"><span>↗</span><i></i></div>
+                </div>
+                <div class="profile-card">
+                    <div class="avatar" aria-hidden="true">PF</div>
+                    <div class="profile-card__copy">
+                        <p class="profile-card__user">PERFIL DE DEMOSTRACIÓN</p>
+                        <p class="profile-card__name" role="status" aria-live="polite">Consultando perfil…</p>
+                        <p class="muted">Consultando usuario…</p>
+                    </div>
+                    <span class="profile-status" data-profile-state="loading">Pendiente</span>
+                </div>
+                <div class="hero-card__footer">
+                    <div>
+                        <span>Identidad KYC</span
+                        ><strong id="kycStatusSummary">Consultando...</strong>
+                    </div>
+                    <div>
+                        <span>Procesador simulado</span
+                        ><strong class="profile-indicator__value" id="processorSummary">Consultando...</strong>
+                    </div>
+                    <div>
+                        <span>Cuenta de prueba</span
+                        ><strong class="profile-indicator__value" id="bankClabeSummary">Configuración pendiente</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section section--payments" aria-labelledby="paymentsTitle">
+                <div class="section__heading">
+                    <p class="section__label" id="paymentsTitle">OPERACIONES</p>
+                </div>
+                <button id="cashierButton" class="money-action cashier-entry" type="button">
+                    <span class="money-action__icon" aria-hidden="true">⇄</span
+                    ><span class="money-action__copy"><strong>Cajero</strong><small>Deposita, solicita un retiro o verifica tu cuenta</small></span
+                    ><span class="menu-row__arrow" aria-hidden="true">›</span>
+                </button>
+                <p class="cashier-notice" id="withdrawalStatusMessage" role="status"></p>
+                <p class="cashier-notice" id="operationNotice" role="status" aria-live="polite"></p>
+            </section>
+            <section class="section" aria-labelledby="verificationTitle">
+                <div class="section__heading">
+                    <div>
+                        <p class="section__label">IDENTIDAD Y SEGURIDAD</p>
+                        <h2 id="verificationTitle">Verificaciones</h2>
+                    </div>
+                </div>
+                <div class="verification-grid">
+                    <div class="verification-panel">
+                        <span class="verification-panel__eyebrow">BANCA</span>
+                        <h3>Cuenta bancaria</h3>
+                        <p>Abre la sesión de PerfectFlow para verificar o consultar tu cuenta bancaria.</p>
+                        <button
+                            id="manualVerificationAccountButton"
+                            class="bank-verification-card__button"
+                        >
+                            Verificar cuenta
+                        </button>
+                        <p id="manualVerificationStatus" role="status"></p>
+                    </div>
+                    <div class="verification-panel">
+                        <span class="verification-panel__eyebrow">IDENTIDAD</span>
+                        <h3>Verificación KYC</h3>
+                        <p>Simula la revisión de tu INE con los datos de prueba del laboratorio.</p>
+                        <button id="startKycSimulation" class="bank-verification-card__button">
+                            Verificar identidad
+                        </button>
+                        <p id="kycSimulationNotice" role="status"></p>
+                        <p>La identificación real se solicita desde el cajero cuando la política del comercio lo requiere.</p>
+                    </div>
+                </div>
+            </section>
+            <footer class="site-footer"><span>PerfectFlow · Entorno de demostración</span></footer>
+        </main>
+        <template id="cashierDepositForm">
+            <form class="withdrawal-modal-form" data-action="Depositar">
+                <label
+                    >Monto
+                    <input
+                        name="amount"
+                        placeholder="Otro monto"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        required
+                    />
+                </label>
+                <button class="wallet-primary" type="submit">Depositar</button>
+            </form>
+        </template>
+        <div id="modalRoot"></div>
+        <dialog
+            id="kycSuccess"
+            class="wallet-dialog identity-success"
+            aria-labelledby="kycSuccessTitle"
+        >
+            <span id="kycSimulationCheck" class="identity-success__check" aria-hidden="true" hidden>✓</span>
+            <h2 id="kycSuccessTitle">Verificación de identidad simulada</h2>
+            <div id="kycSimulationProgress"></div>
+            <form method="dialog"><button id="kycSimulationClose" class="wallet-primary" autofocus>Cerrar</button></form>
+        </dialog>
+    </body>
+</html>

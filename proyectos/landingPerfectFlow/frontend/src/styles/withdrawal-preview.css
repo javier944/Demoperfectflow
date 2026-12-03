@@ -1,0 +1,152 @@
+body {
+    display: block;
+    overflow-x: hidden;
+    padding: 0;
+    min-height: 0;
+    background: var(--portal-panel);
+}
+
+.portal.withdrawal-preview {
+    width: 100%;
+    padding: clamp(14px, 3.6vw, 22px);
+    box-shadow: none;
+    animation: none;
+}
+
+.portal-embedded .portal.withdrawal-preview {
+    border: 0;
+    border-radius: 0;
+}
+
+.withdrawal-preview__header {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+}
+
+.withdrawal-preview__header .session-header__logo {
+    width: 48px;
+    height: 42px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.withdrawal-preview .withdrawal-preview__control {
+    width: auto;
+    min-height: 36px;
+    padding: 5px 14px;
+    font-size: 12px;
+}
+
+.withdrawal-preview h1 {
+    margin-bottom: 12px;
+}
+
+.withdrawal-preview .session-progress {
+    padding: clamp(12px, 3vw, 16px);
+}
+
+.withdrawal-preview .session-progress__status {
+    display: grid;
+    align-content: center;
+    min-height: 1.5rem;
+}
+
+.withdrawal-preview .session-progress__steps {
+    margin-top: 14px;
+}
+
+.withdrawal-preview .session-progress__step {
+    min-height: 3.15rem;
+}
+
+.withdrawal-preview[data-preview-paused="true"] .session-progress__marker,
+.withdrawal-preview[data-preview-paused="true"] .session-progress__steps li::after {
+    animation-play-state: paused;
+}
+
+.withdrawal-preview .withdrawal-preview__account {
+    margin-top: 12px;
+    padding: 13px 15px;
+}
+
+.withdrawal-preview [data-preview-account-status] {
+    min-inline-size: 9.5rem;
+    text-align: center;
+    border-color: rgba(243, 139, 192, 0.36);
+    background: rgba(180, 32, 104, 0.22);
+    color: var(--portal-accent);
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.withdrawal-preview[data-preview-state="complete"] [data-preview-account-status] {
+    border-color: rgba(52, 211, 153, 0.36);
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--portal-success);
+}
+
+.withdrawal-preview .portal-brand {
+    margin-top: 14px;
+    padding-top: 10px;
+}
+
+@media (max-width: 440px) {
+    .withdrawal-preview .session-progress__step {
+        min-height: 3.6rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .portal.withdrawal-preview {
+        border-radius: 22px;
+        padding: 12px;
+    }
+
+    .withdrawal-preview .session-progress {
+        padding: 12px 8px;
+    }
+
+    .withdrawal-preview .session-progress__status {
+        min-height: 2.75rem;
+    }
+
+    .withdrawal-preview .session-progress__step {
+        min-height: 4.35rem;
+    }
+}
+
+@media (max-width: 300px) {
+    .withdrawal-preview .session-progress__status {
+        min-height: 2.9rem;
+    }
+
+    .withdrawal-preview .session-progress__steps li,
+    .withdrawal-preview .session-progress__steps > li:last-child {
+        grid-template-rows: 26px auto;
+        gap: 5px;
+        padding: 0 1px;
+        font-size: 0.62rem;
+    }
+
+    .withdrawal-preview .session-progress__marker {
+        width: 26px;
+        height: 26px;
+        font-size: 0.78rem;
+    }
+
+    .withdrawal-preview .session-progress__steps li:not(:last-child)::after {
+        top: 12px;
+        left: calc(50% + 14px);
+        width: calc(100% - 28px);
+    }
+
+    .withdrawal-preview .session-progress__step {
+        min-height: 5.2rem;
+    }
+
+    .withdrawal-preview .session-progress__step time {
+        font-size: 0.56rem;
+    }
+}

@@ -1,0 +1,105 @@
+/* Perfect Flow: horizontal, non-blocking loading indicator. */
+.pf-network-loading {
+    position: fixed;
+    z-index: 2147483647;
+    pointer-events: none;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border: 1px solid rgba(243, 139, 192, 0.28);
+    border-radius: 999px;
+    background: #141d30;
+    box-shadow: 0 8px 24px rgba(10, 16, 30, 0.36);
+    color: #ff92c7;
+}
+.pf-network-loading[hidden] { display: none !important; }
+
+/* Three connected nodes indicate ongoing activity, not completed business steps. */
+.pf-network-loading::after,
+[data-pf-loading="true"]::before,
+.pf-loading-card::before,
+.pending .spinner {
+    content: "";
+    display: inline-block;
+    box-sizing: border-box;
+    width: 64px;
+    height: 18px;
+    flex: 0 0 64px;
+    vertical-align: middle;
+    margin-right: 0.7rem;
+    color: #b42068;
+    background:
+        radial-gradient(circle, currentColor 0 3px, transparent 4px 6px, currentColor 7px 8px, transparent 9px) left center / 18px 18px no-repeat,
+        radial-gradient(circle, #8394ad 0 2px, transparent 3px 4px, #8394ad 5px 6px, transparent 7px) left center / 18px 18px no-repeat,
+        radial-gradient(circle, #8394ad 0 2px, transparent 3px 4px, #8394ad 5px 6px, transparent 7px) center / 18px 18px no-repeat,
+        radial-gradient(circle, #8394ad 0 2px, transparent 3px 4px, #8394ad 5px 6px, transparent 7px) right center / 18px 18px no-repeat,
+        linear-gradient(#8394ad, #8394ad) left 17px center / 7px 2px no-repeat,
+        linear-gradient(#8394ad, #8394ad) right 17px center / 7px 2px no-repeat;
+    animation: pf-loading-travel 1.5s ease-in-out infinite alternate;
+}
+.pf-network-loading::after { display: block; margin: 0; color: #ff92c7; }
+button[data-pf-loading="true"]::before { color: currentColor; }
+[data-pf-loading="true"]:not(button):not([hidden]) { text-align: center; }
+[data-pf-loading="true"]:not(button)::before { display: block; flex: 0 0 auto; margin: 0 auto 0.65rem; }
+[data-pf-loading="true"]:has(.session-progress)::before,
+.session-progress__status[data-pf-loading="true"]::before { display: none; }
+.pf-loading-card::before { display: block; margin: 0 auto; }
+.pending .spinner { font-size: 0; }
+.pf-loading-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 5.5rem;
+    padding: 1.15rem;
+    border: 1px solid rgba(180, 32, 104, 0.2);
+    border-radius: 16px;
+    color: inherit;
+    text-align: center;
+    background: rgba(180, 32, 104, 0.05);
+}
+.pf-loading-card::before { flex: 0 0 auto; margin: 0 auto; }
+/* Con una sesión abierta, solo su indicador principal representa la carga. */
+body[data-pf-session-active="true"] [data-pf-loading="true"]:not([data-pf-loading-primary="true"])::before,
+body[data-pf-session-active="true"] .pf-loading-card:not([data-pf-loading-primary="true"])::before,
+body[data-pf-session-active="true"] .profile-card__name[data-profile-state="pending"]:not([data-pf-loading-primary="true"])::before,
+body[data-pf-session-active="true"] .session-progress[data-pf-loading="true"]::before {
+    display: none !important;
+    animation: none !important;
+}
+body[data-pf-session-active="true"] .pending .spinner:not([data-pf-loading-primary="true"]) {
+    display: none !important;
+    animation: none !important;
+}
+body[data-pf-session-active="true"] .session-progress:not([data-pf-loading-primary="true"]) .session-progress__marker,
+body[data-pf-session-active="true"] .session-progress:not([data-pf-loading-primary="true"]) .session-progress__indicator,
+body[data-pf-session-active="true"] .session-progress:not([data-pf-loading-primary="true"]) .session-progress__indicator::after,
+body[data-pf-session-active="true"] .session-progress:not([data-pf-loading-primary="true"]) .session-progress__steps li::after {
+    animation: none !important;
+}
+@keyframes pf-loading-travel {
+    0%, 12% { background-position: left center, left center, center, right center, left 17px center, right 17px center; }
+    44%, 56% { background-position: center, left center, center, right center, left 17px center, right 17px center; }
+    88%, 100% { background-position: right center, left center, center, right center, left 17px center, right 17px center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pf-network-loading::after, [data-pf-loading="true"]::before, .pf-loading-card::before, .pending .spinner { animation: none; opacity: 1; }
+}
+
+/* La línea de progreso nunca debe tener un indicador genérico adicional. */
+.session-progress[data-pf-loading="true"]::before,
+.session-progress [data-pf-loading="true"]::before {
+    display: none !important;
+    animation: none !important;
+}
+/* Respaldo visual del portal: una etapa activa es el único indicador de carga, aun durante la inicialización del JS. */
+body:has(main.portal .session-progress[data-state="loading"]) .pf-network-loading,
+body:has(main.portal .session-progress[data-state="loading"]) [data-pf-loading="true"]::before,
+body:has(main.portal .session-progress[data-state="loading"]) .pf-loading-card::before,
+body:has(main.portal .session-progress[data-state="loading"]) .pending .spinner {
+    display: none !important;
+    animation: none !important;
+}

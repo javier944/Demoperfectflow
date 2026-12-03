@@ -1,0 +1,151 @@
+/* La bandeja conserva el contraste del monitor. El detalle tiene su propia superficie. */
+.risk-inbox__results {
+    max-height: 23rem;
+    overflow: auto;
+}
+
+.risk-inbox__item {
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    overflow-wrap: anywhere;
+}
+
+.risk-inbox__customer,
+.risk-inbox__subject {
+    color: #ffffff;
+}
+
+.risk-inbox__subject {
+    margin: 0.4rem 0;
+}
+
+.risk-inbox__meta {
+    margin: 0.4rem 0;
+    color: #b4c2d9;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.risk-inbox__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.risk-notice__feedback {
+    color: inherit;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.risk-notice__feedback:empty {
+    margin: 0;
+}
+
+.risk-detail {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    color: var(--navy, #141d30);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.risk-detail__title,
+.risk-detail__heading,
+.risk-detail__text,
+.risk-detail__meta,
+.risk-detail__note,
+.risk-detail__score {
+    margin: 0;
+}
+
+.risk-detail__title {
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.risk-detail__heading {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.risk-detail__text {
+    color: var(--text-secondary, #334155);
+}
+
+.risk-detail__meta,
+.risk-detail__label {
+    color: var(--muted, #5a6880);
+    font-size: 0.875rem;
+}
+
+.risk-detail__score {
+    justify-self: start;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: var(--brand-soft, #fdf2f7);
+    border: 1px solid var(--brand-border, #efc6db);
+    color: var(--brand, #84164f);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.risk-detail__note {
+    padding: 0.8rem 1rem;
+    border-left: 3px solid var(--brand-mid, #a91d61);
+    border-radius: 0 10px 10px 0;
+    background: var(--brand-soft, #fdf2f7);
+    color: #4a1530;
+}
+
+.risk-detail__metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin: 0;
+}
+
+.risk-detail__metric,
+.risk-detail__rule {
+    padding: 0.75rem;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 10px;
+    background: var(--surface-alt, #f8fafd);
+}
+
+.risk-detail__value {
+    margin: 0.25rem 0 0;
+    color: var(--navy, #141d30);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.risk-detail__rules {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.risk-detail__rule-name {
+    color: var(--navy, #141d30);
+    font-weight: 700;
+}
+
+.risk-detail > .button {
+    justify-self: start;
+}
+
+@media (max-width: 600px) {
+    .risk-detail__metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .report-dialog {
+        width: calc(100% - 1rem);
+        max-height: 90dvh;
+    }
+}

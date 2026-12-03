@@ -1,0 +1,234 @@
+/* Condición, acción y mensaje de sesión en un mismo lugar. */
+.risk-example-text {
+    white-space: pre-line;
+}
+
+.risk-calculation {
+    padding: 14px 16px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 12px;
+    background: #f8fafd;
+    color: var(--navy, #141d30);
+    line-height: 1.7;
+    font-weight: 600;
+}
+
+.risk-condition-summary {
+    padding: 15px 16px;
+    border-left: 4px solid var(--brand-mid, #a91d61);
+    border-radius: 0 10px 10px 0;
+    background: var(--brand-soft, #fdf2f7);
+    line-height: 1.75;
+    color: #3f162b;
+}
+
+.risk-condition-note {
+    padding: 12px 16px;
+    border: 1px solid #f5d79b;
+    border-radius: 10px;
+    background: #fffbeb;
+    color: #78480c;
+    line-height: 1.65;
+}
+
+.risk-rule-advanced {
+    margin: 14px 0;
+    padding: 14px 16px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 12px;
+    background: #f8fafd;
+}
+
+.risk-rule-advanced > summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--navy, #141d30);
+}
+
+.risk-rule-advanced > .risk-rule-fields {
+    margin-bottom: 0;
+}
+
+.risk-breakdown {
+    margin: 18px 0;
+    padding: 18px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    background: #f8fafd;
+}
+
+.risk-breakdown h4 {
+    margin: 0 0 14px;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--navy, #141d30);
+    line-height: 1.5;
+}
+
+.risk-breakdown__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.risk-breakdown__item {
+    padding: 12px 14px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 10px;
+    background: #ffffff;
+    min-width: 0;
+}
+
+.risk-breakdown__item dt {
+    color: var(--muted, #5a6880);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.risk-breakdown__item dd {
+    margin: 5px 0 0;
+    font-weight: 800;
+    color: var(--navy, #141d30);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.risk-breakdown__outcome {
+    font-weight: 700;
+    color: var(--brand, #84164f);
+    line-height: 1.65;
+}
+
+.risk-rule-card {
+    background: #ffffff;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 16px 0;
+    color: var(--navy, #141d30);
+    box-shadow: var(--shadow);
+}
+
+.risk-rule-card--enabled {
+    border-left: 4px solid var(--brand-mid, #a91d61);
+}
+
+.risk-enable {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--navy, #141d30);
+}
+
+.risk-enable input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.risk-rule-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+}
+
+.risk-rule-fields .risk-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.risk-rule-fields input,
+.risk-rule-fields select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong, #cbd5e1);
+    border-radius: 9px;
+    font: inherit;
+    background-color: #ffffff;
+    color: var(--navy, #141d30);
+}
+
+.risk-rule-fields input:focus,
+.risk-rule-fields select:focus {
+    outline: none;
+    border-color: var(--brand-mid, #a91d61);
+    box-shadow: 0 0 0 3px rgba(180, 32, 104, 0.14);
+}
+
+.risk-example {
+    background: #f5f7fb;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #e2e8f0);
+    line-height: 1.6;
+}
+
+.risk-effect {
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.risk-session-message {
+    padding: 14px 16px;
+    border-left: 3px solid var(--brand-mid, #a91d61);
+    border-radius: 0 10px 10px 0;
+    background: var(--brand-soft, #fdf2f7);
+    color: #3f162b;
+    line-height: 1.6;
+}
+
+.risk-rule-card p {
+    margin: 12px 0;
+}
+
+.risk-legacy {
+    padding: 18px;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+@media (max-width: 580px) {
+    .risk-rule-fields {
+        grid-template-columns: 1fr;
+    }
+    .risk-rule-card {
+        padding: 15px;
+    }
+}
+
+/* Las nuevas autorizaciones del simulador ocupan una fila completa y no ensanchan el móvil. */
+.risk-preview-form > fieldset {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.risk-preview-form > fieldset legend {
+    max-width: 100%;
+    white-space: normal;
+    font-weight: 700;
+    padding: 0 6px;
+}
+
+.risk-preview-form > fieldset .risk-enable {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.risk-preview-form .risk-enable input[type="checkbox"] {
+    flex: 0 0 20px;
+    width: 20px;
+    min-height: 20px;
+    height: 20px;
+    padding: 0;
+}

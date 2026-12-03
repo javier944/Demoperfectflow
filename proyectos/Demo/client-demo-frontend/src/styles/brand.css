@@ -1,0 +1,589 @@
+/* Identidad visual unificada Perfect Flow para el Centro de Demostración. */
+:root {
+    --page: #10182a;
+    --navy: #141d30;
+    --primary: #a91d61;
+    --primary-hover: #84164f;
+    --primary-soft: #fdf2f7;
+    --focus: #f38bc0;
+    --action-gradient: linear-gradient(125deg, #84164f 0%, #a91d61 54%, #b42068 100%);
+    --action-ease: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    --control-fill-duration: 1500ms;
+    --control-fill-easing: ease-in-out;
+    --control-fill-time: var(--control-fill-duration) var(--control-fill-easing);
+    --control-fill-pink: linear-gradient(90deg, rgba(255, 146, 201, 0.34), rgba(255, 198, 228, 0.16));
+    --control-fill-dark: linear-gradient(90deg, rgba(139, 161, 190, 0.24), rgba(186, 206, 234, 0.13));
+    --control-fill-light: linear-gradient(90deg, rgba(20, 29, 48, 0.08), rgba(132, 22, 79, 0.06));
+    --control-fill-soft-pink: linear-gradient(90deg, rgba(180, 32, 104, 0.12), rgba(214, 140, 179, 0.07));
+    --control-fill-blue: linear-gradient(90deg, rgba(165, 160, 255, 0.28), rgba(214, 211, 255, 0.16));
+    --control-fill-field-light: rgba(20, 29, 48, 0.055);
+    --control-fill-field-light-end: rgba(180, 32, 104, 0.065);
+    --control-fill-field-dark: rgba(116, 145, 179, 0.25);
+    --control-fill-field-dark-end: rgba(148, 174, 214, 0.14);
+}
+
+body {
+    border-top: 4px solid #b42068;
+    background:
+        radial-gradient(ellipse 72% 46% at 86% 0%, rgba(180, 32, 104, 0.24), transparent 58%),
+        radial-gradient(ellipse 56% 48% at 12% 18%, rgba(36, 56, 94, 0.45), transparent 62%),
+        linear-gradient(180deg, #141d30 0%, #0d1424 100%);
+}
+
+.topbar .topbar__title,
+.app > .section .section__heading h2 {
+    color: #ffffff;
+}
+
+.topbar .eyebrow,
+.app > .section .section__label,
+.site-footer {
+    color: #b4c2d9;
+}
+
+.hero-card {
+    background:
+        radial-gradient(ellipse 68% 60% at 94% 4%, rgba(180, 32, 104, 0.36), transparent 62%),
+        linear-gradient(140deg, #1a253d 0%, #141d30 62%, #10182a 100%);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    box-shadow: 0 26px 64px rgba(4, 9, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.hero-card__heading::before {
+    border-color: rgba(180, 32, 104, 0.16);
+}
+
+.hero-label {
+    color: #f38bc0;
+}
+
+.hero-card h2 em,
+.hero-card__heading h2 em {
+    color: #ff9fd0;
+}
+
+.hero-card__heading p {
+    color: #cbd5e7;
+}
+
+.hero-ornament {
+    border-color: rgba(243, 139, 192, 0.34);
+    background: rgba(180, 32, 104, 0.14);
+}
+
+.hero-ornament span {
+    color: #ff9fd0;
+}
+
+.hero-card .profile-card {
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(16, 24, 42, 0.52);
+}
+
+.hero-card .avatar,
+.avatar {
+    background: var(--action-gradient);
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(132, 22, 79, 0.4);
+}
+
+.profile-card__user {
+    color: #f38bc0;
+}
+
+.profile-card .muted {
+    color: #b4c2d9;
+}
+
+.hero-card__footer {
+    background: rgba(12, 19, 34, 0.82);
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.hero-card__footer span {
+    color: #9fb0cb;
+}
+
+.hero-card__footer strong {
+    color: #ffffff;
+}
+
+.demo-journey b {
+    background: var(--primary-soft);
+    color: #84164f;
+    border: 1px solid #efc6db;
+}
+
+.demo-journey li,
+.money-action,
+.verification-panel {
+    border-color: #e2e8f0;
+}
+
+.cashier-entry {
+    border-color: #e2e8f0;
+}
+
+.cashier-entry:hover {
+    border-color: #efc6db;
+    box-shadow: 0 14px 34px rgba(16, 24, 42, 0.14);
+}
+
+.cashier-entry .money-action__icon,
+.money-action--deposit .money-action__icon {
+    background: #fdf2f7;
+    color: #84164f;
+    border: 1px solid #efc6db;
+}
+
+.cashier-method button {
+    color: #84164f;
+}
+
+.cashier input:focus-visible,
+.cashier button:focus-visible,
+.cashier select:focus-visible {
+    outline: 2px solid #b42068;
+    outline-offset: 2px;
+}
+
+.wallet-primary,
+.bank-verification-card__button,
+.scenario-lab__launch,
+.cashier button[type="submit"] {
+    background: var(--action-gradient);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 22px rgba(132, 22, 79, 0.3);
+}
+
+:where(button, .scenario-lab__launch, .bank-verification-card__button, .wallet-primary) {
+    transition:
+        background-color var(--action-ease),
+        border-color var(--action-ease),
+        box-shadow var(--action-ease),
+        filter var(--action-ease),
+        transform var(--action-ease);
+}
+
+:where(button, a, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.wallet-primary:not(:disabled):hover,
+.bank-verification-card__button:not(:disabled):hover,
+.scenario-lab__launch:not(:disabled):hover,
+.cashier button[type="submit"]:not(:disabled):hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px rgba(180, 32, 104, 0.4);
+}
+
+.identity-success {
+    width: min(31rem, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    box-sizing: border-box;
+    overflow: auto;
+    padding: clamp(18px, 5vw, 36px);
+}
+
+.identity-success,
+.modal.deposit-progress {
+    color-scheme: dark;
+    background: #141d30;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: #f8fafc;
+}
+
+.identity-success h2,
+.modal.deposit-progress .modal__title {
+    color: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+.modal.deposit-progress .modal__subtitle {
+    color: #b4c2d9;
+}
+
+.modal.deposit-progress .modal__eyebrow {
+    color: #f38bc0;
+}
+
+.modal.deposit-progress .modal__close {
+    --close-surface: #1a253d;
+    --close-hover: #243352;
+    --close-pressed: #2c3d61;
+    color: #f8fafc;
+    border-color: rgba(148, 163, 184, 0.28);
+}
+
+.modal.deposit-progress .deposit-progress__close {
+    background: #1a253d;
+    color: #f8fafc;
+    border-color: rgba(148, 163, 184, 0.34);
+}
+
+.identity-success__check {
+    background: rgba(16, 185, 129, 0.16);
+    color: #4ade9f;
+}
+
+.identity-success form > button {
+    width: 100%;
+    min-height: 44px;
+    background: var(--action-gradient);
+    color: #ffffff;
+}
+
+.session-progress {
+    --step-pending: #9fb0cb;
+    --step-line: #334361;
+    --step-current: #f38bc0;
+    --step-done: #2bd69d;
+    margin: 16px 0;
+    padding: clamp(14px, 3.5vw, 20px);
+    text-align: center;
+    background: #141d30;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 18px;
+    color: #f8fafc;
+    overflow-wrap: anywhere;
+}
+
+.session-progress__heading {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.session-progress__status {
+    margin: 0 0 16px;
+    color: #b4c2d9;
+    font-size: 13px;
+}
+
+.session-progress__steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+}
+
+.session-progress__steps > li,
+.session-progress__steps li,
+.session-progress__steps > li:last-child {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 34px auto;
+    justify-items: center;
+    align-items: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 0 4px;
+    color: var(--step-pending);
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+    transition: color var(--action-ease);
+}
+
+.session-progress__steps li:not(:last-child)::after {
+    position: absolute;
+    inset: 16px auto auto calc(50% + 21px);
+    width: calc(100% - 42px);
+    height: 2px;
+    border-radius: 4px;
+    background: var(--step-line);
+    content: "";
+    transition: background-color var(--action-ease);
+}
+
+.session-progress__indicator {
+    box-sizing: border-box;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 2px solid var(--step-line);
+    border-radius: 50%;
+    background: #10182a;
+    font-size: 15px;
+    font-weight: 700;
+    transition: background-color var(--action-ease), border-color var(--action-ease);
+}
+
+.session-progress__label {
+    display: block;
+    padding-top: 2px;
+    line-height: 1.28;
+    font-weight: 600;
+}
+
+.session-progress__time {
+    display: block;
+    color: #9fb0cb;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.session-progress__time[hidden] {
+    display: none;
+}
+
+.session-progress__steps [data-state="pending"] .session-progress__indicator::after {
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background:
+        linear-gradient(currentColor, currentColor) 50% 2px / 1px 4px no-repeat,
+        linear-gradient(currentColor, currentColor) 6px 5px / 3px 1px no-repeat;
+    content: "";
+}
+
+.session-progress__steps [data-state="done"] {
+    color: #f8fafc;
+}
+
+.session-progress__steps [data-state="done"]::after {
+    background: var(--step-done);
+}
+
+.session-progress__steps [data-state="done"] .session-progress__indicator {
+    background: var(--step-done);
+    border-color: var(--step-done);
+    color: #09241c;
+}
+
+.session-progress__steps [data-state="current"] {
+    color: var(--step-current);
+}
+
+.session-progress__steps [data-state="current"] .session-progress__indicator {
+    border-color: var(--step-current);
+    background: rgba(180, 32, 104, 0.22);
+}
+
+.session-progress__steps .session-progress__step {
+    min-height: 0;
+}
+
+.session-progress--busy li[data-state="current"]:last-child .session-progress__indicator {
+    animation: pf-session-pulse 1.25s ease-in-out infinite;
+}
+
+.session-progress--busy [data-state="current"] .session-progress__indicator::after {
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background:
+        linear-gradient(currentColor, currentColor) 50% 2px / 1px 4px no-repeat,
+        linear-gradient(currentColor, currentColor) 6px 5px / 3px 1px no-repeat;
+    content: "";
+}
+
+.session-progress--busy .session-progress__steps li[data-state="current"]:not(:last-child)::after {
+    background: linear-gradient(90deg, #495a7a 0%, #b42068 47%, #ff92c7 50%, #495a7a 75%);
+    background-size: 220% 100%;
+    animation: pf-session-line 1.25s linear infinite;
+}
+
+/* Identidad: progreso vertical, sin comprimir las etiquetas en columnas. */
+.session-progress--vertical .session-progress__steps {
+    grid-auto-flow: row;
+    grid-auto-columns: minmax(0, 1fr);
+    text-align: left;
+    margin: 0 auto;
+    max-width: 340px;
+}
+
+.session-progress--vertical .session-progress__steps > li {
+    grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-rows: auto;
+    justify-items: start;
+    gap: 12px;
+    min-height: 62px;
+    padding: 0;
+    overflow-wrap: normal;
+}
+
+.session-progress--vertical .session-progress__steps > li:last-child {
+    min-height: 34px;
+}
+
+.session-progress--vertical .session-progress__steps > li:not(:last-child)::after {
+    inset: 38px auto 4px 16px;
+    width: 2px;
+    height: auto;
+}
+
+.session-progress--vertical.session-progress--busy .session-progress__steps li[data-state="current"]:not(:last-child)::after {
+    background: linear-gradient(180deg, #495a7a, #b42068, #ff92c7, #495a7a);
+    background-size: 100% 220%;
+    animation: pf-session-vertical-line 1.25s linear infinite;
+}
+
+@keyframes pf-session-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(180, 32, 104, 0); }
+    50% { box-shadow: 0 0 0 5px rgba(243, 139, 192, 0.34); }
+}
+
+@keyframes pf-session-line {
+    from { background-position: 100% center; }
+    to { background-position: -100% center; }
+}
+
+@keyframes pf-session-vertical-line {
+    from { background-position: center 100%; }
+    to { background-position: center -100%; }
+}
+
+/* Relleno animado lento de izquierda a derecha (1500ms, tonal por elemento). */
+:where(.scenario-lab__tab, .scenario-lab__secondary, .modal.deposit-progress .deposit-progress__close) {
+    --control-fill-tint: var(--control-fill-dark);
+}
+
+:where(.wallet-primary, .bank-verification-card__button, .scenario-lab__launch, .cashier button[type="submit"],
+       .scenario-lab__primary, .scenario-lab__tab[aria-selected="true"], .demo-access__submit, .identity-success form > button,
+       .bank-session header button, .kyc-modal header button) {
+    --control-fill-tint: var(--control-fill-pink);
+}
+
+:where(.cashier-method button, .cashier-tabs button[aria-pressed="true"], .cashier .cashier-amounts button[aria-pressed="true"], .demo-access__password button) {
+    --control-fill-tint: var(--control-fill-soft-pink);
+}
+
+:where(.provider-button--stripe) {
+    --control-fill-tint: var(--control-fill-blue);
+}
+
+:where(button, a, summary):not(.modal__close) {
+    position: relative;
+    isolation: isolate;
+}
+
+:where(button, a, summary):not(.modal__close)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--control-fill-inset, 0);
+    border-radius: var(--control-fill-radius, inherit);
+    background-image: var(--control-fill-tint, var(--control-fill-light));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    pointer-events: none;
+    transition: background-size var(--control-fill-time);
+}
+
+.modal__close::after {
+    content: none;
+}
+
+:where(button, a, summary):not(.modal__close):where(:not(:disabled, [aria-disabled="true"])):where(:focus-visible, :active)::after {
+    background-size: 100% 100%;
+}
+
+@media (hover: hover) {
+    :where(button, a, summary):not(.modal__close):where(:not(:disabled, [aria-disabled="true"])):hover::after {
+        background-size: 100% 100%;
+    }
+}
+
+:is(button, a, summary):is(:disabled, [aria-disabled="true"])::after {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    background-image: linear-gradient(90deg, var(--control-fill-field-light), var(--control-fill-field-light-end));
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: 0% 100%;
+    transition:
+        background-size var(--control-fill-time),
+        border-color var(--action-ease),
+        box-shadow var(--action-ease),
+        background-color var(--action-ease);
+}
+
+:is(.scenario-lab, .scenario-lab__reset) :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]) {
+    background-image: linear-gradient(90deg, var(--control-fill-field-dark), var(--control-fill-field-dark-end));
+}
+
+@media (hover: hover) {
+    :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):hover {
+        background-size: 100% 100%;
+    }
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):not(:disabled, [readonly]):focus {
+    background-size: 100% 100%;
+}
+
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]):is(:disabled, [readonly]) {
+    background-size: 0% 100%;
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(button, .scenario-lab__launch, .bank-verification-card__button, .wallet-primary),
+    :where(button, a, summary)::after,
+    :is(input, select, textarea),
+    .session-progress__indicator,
+    .session-progress__steps > li,
+    .session-progress__steps > li::after { transition: none !important; }
+    .wallet-primary:not(:disabled):hover,
+    .bank-verification-card__button:not(:disabled):hover,
+    .scenario-lab__launch:not(:disabled):hover,
+    .cashier button[type="submit"]:not(:disabled):hover { transform: none; }
+    .session-progress--busy li[data-state="current"]:last-child .session-progress__indicator,
+    .session-progress--busy [data-state="current"] .session-progress__indicator::after,
+    .session-progress--busy .session-progress__steps li[data-state="current"]:not(:last-child)::after,
+    .session-progress--vertical.session-progress--busy .session-progress__steps li[data-state="current"]:not(:last-child)::after { animation: none; }
+    html { scroll-behavior: auto; }
+}
+
+/* Barras de desplazamiento Perfect Flow: finas, visibles únicamente si hay desbordamiento. */
+:root {
+    --pf-scroll-thumb: rgba(243, 139, 192, 0.62);
+    --pf-scroll-thumb-light: rgba(180, 32, 104, 0.54);
+    --pf-scroll-thumb-dark: rgba(243, 139, 192, 0.62);
+    --pf-scroll-track: transparent;
+    --pf-page-motion: 1500ms cubic-bezier(.22, .68, .28, 1);
+}
+
+:where(.modal:not(.scenario-lab, .deposit-progress), .cashier, .demo-access, .wallet-dialog, .cashier-review) { --pf-scroll-thumb: var(--pf-scroll-thumb-light); }
+
+:where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pf-scroll-thumb) var(--pf-scroll-track);
+}
+
+@supports not (scrollbar-color: auto) {
+    :where(*)::-webkit-scrollbar { width: 9px; height: 9px; }
+    :where(*)::-webkit-scrollbar-track { background: var(--pf-scroll-track); }
+    :where(*)::-webkit-scrollbar-thumb { background: var(--pf-scroll-thumb); border-radius: 12px; }
+}
+
+/* Transiciones de acceso y cambio de vista del cajero. */
+@media (prefers-reduced-motion: no-preference) {
+    #demoWorkspace:not([hidden]),
+    .demo-access:not([hidden]),
+    .cashier .modal__body > *,
+    .session-complete {
+        animation: pf-view-enter var(--pf-page-motion) both;
+    }
+
+    @keyframes pf-view-enter {
+        from { opacity: 0.2; }
+        to { opacity: 1; }
+    }
+}

@@ -1,0 +1,23 @@
+/* Costos internos: usa la paleta y componentes existentes del módulo de proveedores. */
+.provider-costs__filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+}
+.provider-costs__table {
+    min-width: 960px;
+}
+.provider-costs__table td p {
+    margin: 5px 0;
+}
+.provider-costs__rate {
+    display: grid;
+    gap: 8px;
+    min-width: 160px;
+    margin: 8px 0;
+}
+.provider-costs__rate button {
+    min-height: 40px;
+}

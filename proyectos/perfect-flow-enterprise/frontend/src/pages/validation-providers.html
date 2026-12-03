@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="Administración privada de Perfect Flow" />
+        <title>Perfect Flow | Administración empresarial</title>
+    </head>
+    <body>
+        <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: loginView. -->
+        <section class="login hidden" id="loginView">
+            <div class="login__visual">
+                <div class="login__logo">P</div>
+                <p class="login__eyebrow">PERFECT FLOW · ADMINISTRACIÓN</p>
+                <h1>Control operativo, verificaciones y retiros en un mismo lugar.</h1>
+                <p>Acceso restringido para operadores autorizados.</p>
+            </div>
+
+            <!-- Formulario: conserva sus campos, identificadores y controles de envío. Identificador: loginForm. -->
+            <form class="login__form" id="loginForm">
+                <div class="login__brand"><span class="brand__mark">P</span> Perfect Flow</div>
+                <h2>Iniciar sesión</h2>
+                <p>Utiliza tu cuenta de administrador.</p>
+                <label for="username">Usuario</label>
+                <input id="username" name="username" autocomplete="username" required />
+                <label for="password">Contraseña</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                />
+                <button type="submit" class="button button--primary" id="loginButton">
+                    Ingresar
+                </button>
+                <button type="button" class="button button--secondary" id="showSignup">
+                    Solicitar acceso (Signup)
+                </button>
+                <p class="login__error" id="loginError" role="alert" aria-live="polite"></p>
+            </form>
+
+            <!-- Formulario: conserva sus campos, identificadores y controles de envío. Identificador: signupForm. -->
+            <form class="login__form hidden" id="signupForm" novalidate>
+                <div class="login__brand"><span class="brand__mark">P</span> Perfect Flow</div>
+                <h2>Solicitar una cuenta</h2>
+                <p>
+                    El registro queda pendiente hasta que un administrador lo autorice. Los roles
+                    los asigna Enterprise o el administrador del backoffice.
+                </p>
+                <label for="signupUsername">Usuario</label>
+                <input
+                    id="signupUsername"
+                    name="username"
+                    autocomplete="username"
+                    minlength="3"
+                    required
+                    disabled
+                />
+                <label for="signupPassword">Contraseña (mínimo 14 caracteres)</label>
+                <input
+                    id="signupPassword"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="14"
+                    required
+                    disabled
+                />
+                <button type="submit" id="signupSubmit" class="button button--primary" disabled>
+                    Enviar solicitud
+                </button>
+                <button type="button" id="showLogin" class="button button--secondary" disabled>
+                    Volver a iniciar sesión
+                </button>
+                <p id="signupMessage" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <div class="backoffice hidden" id="backofficeView">
+            <!-- Panel lateral y navegación complementaria de la aplicación. Identificador: sideMenu. -->
+            <aside class="menu-container" id="sideMenu">
+                <div class="menu__brand">
+                    <span class="brand__mark">P</span>
+                    <div><strong>Perfect Flow</strong><small>Enterprise</small></div>
+                </div>
+                <p class="menu__eyebrow">CENTRO EMPRESARIAL</p>
+                <div class="menu__render" id="menuContent"></div>
+                <div class="menu__footer">
+                    <span class="onlineDot"></span><span>Panel empresarial</span>
+                </div>
+            </aside>
+            <div class="main-container">
+                <!-- Encabezado y controles de navegación de esta vista. -->
+                <header class="topbar">
+                    <button
+                        class="topbar__menu"
+                        id="menuButton"
+                        type="button"
+                        aria-label="Abrir menú"
+                    >
+                        ☰
+                    </button>
+                    <div class="topbar__title">
+                        <span class="topbar__eyebrow">PERFECT FLOW / ENTERPRISE</span
+                        ><strong id="topbarTitle">Resumen general</strong>
+                    </div>
+                    <div class="topbar__user">
+                        <span class="avatar" id="userAvatar">A</span>
+                        <div><strong id="userName"></strong><small id="userRole"></small></div>
+                        <button id="openMfaSettings" class="button button--secondary" type="button">
+                            Autenticador
+                        </button>
+                    </div>
+                </header>
+                <!-- Contenido principal que completan los módulos JavaScript de la página. Identificador: mainContent. -->
+                <!-- Pantalla validation-providers. Su módulo pages/validation-providers.js monta filtros, formularios y resultados aquí. -->
+                <main class="main" id="mainContent" data-page="validation-providers">
+                    <section class="providers" aria-labelledby="providersTitle">
+                        <div id="providersHeading"></div>
+                        <p class="infoText">Consulta los servicios del comercio y administra únicamente la política bancaria que ya ejecuta Perfect Flow.</p>
+                        <div class="providers__actions"><button id="reloadProviders" type="button" class="button button--secondary">Consultar / recargar comercio</button><a id="providerIncidentsLink" class="button button--secondary" href="api-errors.html" hidden>Incidencias</a><a id="providerBillingLink" class="button button--secondary" href="billing-summary.html" hidden>Facturación</a></div>
+                        <nav class="providers__section-nav" aria-label="Secciones de proveedores">
+                            <a href="#providerCatalogTitle">Catálogo</a>
+                            <a href="#providerBankTitle">Configuración bancaria</a>
+                            <a href="#providerAuditTitle">Historial</a>
+                            <a href="#providerCosts" id="providerCostsLink" hidden>Costos</a>
+                        </nav>
+                        <div id="providerCatalog"></div>
+                        <h2 id="providerBankTitle">Configuración bancaria</h2>
+                        <p class="infoText">Los conectores bancarios 1 y 2 corresponden a STP y Verificamex. La configuración de banco no cambia las tarifas de venta.</p>
+                        <p id="providerLoadState" class="infoText" role="status" aria-live="polite">Consultando configuración…</p>
+                        <form id="providersForm" class="providers__form" novalidate>
+                            <fieldset id="providerSettings" disabled>
+                                <legend>Orden, activación y seguimiento</legend>
+                                <div class="providers__panel">
+                                    <h3>Prioridad de proveedores</h3>
+                                    <div id="providerPriorityInputs" class="providers__fields"></div>
+                                    <label class="providers__switch"><input type="checkbox" id="providerFallback" /> Permitir respaldo automático ante conexión no enviada confirmada</label>
+                                    <p id="providerOrderSummary" class="infoText"></p>
+                                    <p class="providers__note">Un timeout, una respuesta ambigua o una discrepancia de identidad no activan el respaldo. Las operaciones enviadas conservan su seguimiento, aunque después desactives su proveedor.</p>
+                                </div>
+                                <div class="providers__grid">
+                                    <section class="providers__panel" aria-labelledby="stpHeading">
+                                        <h3 id="stpHeading">Conector bancario 1</h3>
+                                        <label class="providers__switch"><input type="checkbox" id="stpEnabled" /> Activo para nuevas verificaciones</label>
+                                        <p id="stpConfiguration" class="providers__note"></p>
+                                        <div id="stpProviderInputs" class="providers__fields"></div>
+                                        <p class="providers__note">El intervalo de seguimiento respeta el límite global de consultas del conector.</p>
+                                    </section>
+                                    <section class="providers__panel" aria-labelledby="verificamexHeading">
+                                        <h3 id="verificamexHeading">Conector bancario 2</h3>
+                                        <label class="providers__switch"><input type="checkbox" id="verificamexEnabled" /> Activo para nuevas verificaciones</label>
+                                        <p id="verificamexConfiguration" class="providers__note"></p>
+                                        <div id="verificamexProviderInputs" class="providers__fields"></div>
+                                        <p class="providers__note">El seguimiento consulta el UUID existente. Nunca reenvía el POST para recuperar una respuesta perdida.</p>
+                                    </section>
+                                </div>
+                                <section class="providers__panel">
+                                    <h3>Guardar cambio</h3>
+                                    <div id="providerReasonInput"></div>
+                                    <p class="providers__note">Se guardan usuario, rol, fecha, hora, motivo y configuración anterior/nueva. Debe quedar al menos un proveedor activo.</p>
+                                    <button id="saveProviders" type="submit" class="button button--primary">Guardar configuración</button>
+                                </section>
+                            </fieldset>
+                        </form>
+                        
+                        <p id="providerFeedback" class="infoText" role="status" aria-live="polite"></p>
+                        <section class="providers__panel" aria-labelledby="providerAuditTitle">
+                            <h2 id="providerAuditTitle">Historial de cambios</h2>
+                            <p>Solo lectura. Fecha y hora de Monterrey; cada cambio conserva también el instante UTC, ID del usuario y referencia de solicitud.</p>
+                            <div class="providers__table-container"><table class="providers__table"><thead><tr id="providerAuditHeaders"></tr></thead><tbody id="providerAuditRows"></tbody></table></div>
+                            <div class="providers__actions">
+                                <button id="previousProviderChanges" type="button" class="button button--secondary">Anterior</button>
+                                <span id="providerAuditPage" role="status"></span>
+                                <button id="nextProviderChanges" type="button" class="button button--secondary">Siguiente</button>
+                            </div>
+                        </section>
+                        <div id="providerCosts" hidden></div>
+                    </section>
+                </main>
+            </div>
+        </div>
+        <div id="modalRoot"></div>
+    </body>
+</html>

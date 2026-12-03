@@ -1,0 +1,370 @@
+﻿<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="description"
+            content="Perfect Flow registra depósitos, integra evidencia bancaria, valida cuentas y administra sesiones de retiro, con trazabilidad y una API para tu sistema."
+        />
+        <title>Perfect Flow | Verificación bancaria y gestión de retiros</title>
+    </head>
+    <body>
+        <!-- Encabezado y controles de navegación de esta vista. -->
+        <header class="header">
+            <a class="brand" href="#inicio"
+                ><span class="brand__mark">P</span><span>Perfect Flow</span></a
+            >
+            <!-- Opciones de navegación; conserva los destinos y las acciones existentes. -->
+            <nav class="nav">
+                <a href="#inicio">Inicio</a><a href="#servicios">Servicios</a
+                ><a href="#funciona">Cómo funciona</a><a href="./portal.html">Documentación</a
+                ><a href="#contacto">Contacto</a
+                ><button class="homeLogout" data-home-logout type="button" hidden>
+                    Cerrar sesión
+                </button>
+            </nav>
+            <a class="headerCta" href="#contacto">Comenzar ahora <span>→</span></a>
+            <button class="menuButton" type="button" aria-controls="mobileNav" aria-expanded="false">Menú</button>
+        </header>
+        <!-- Opciones de navegación; conserva los destinos y las acciones existentes. -->
+        <nav id="mobileNav" class="mobileNav" aria-label="Navegación móvil">
+            <a href="#inicio">Inicio</a><a href="#servicios">Servicios</a
+            ><a href="#funciona">Cómo funciona</a><a href="./portal.html">Documentación</a
+            ><a href="#contacto">Contacto</a
+            ><button class="homeLogout" data-home-logout type="button" hidden>Cerrar sesión</button>
+        </nav>
+
+        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+        <main>
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: inicio. -->
+            <section class="hero" id="inicio">
+                <div class="heroGlow"></div>
+                <div class="hero__copy">
+                    <span class="pill">◈ CONFIANZA EN CADA OPERACIÓN</span>
+                    <h1>Depósitos más simples.<br /><span>Retiros más seguros.</span></h1>
+                    <p>
+                        Simplifica la verificación de identidad y cuentas bancarias, reduce errores
+                        al retirar y ofrece a tus clientes una experiencia clara de principio a fin.
+                    </p>
+                    <div class="hero__actions">
+                        <a class="button primary" href="./portal.html">Ver documentación →</a
+                        ><a class="button ghost" href="#contacto">Contactar</a>
+                    </div>
+                    <div class="trust">
+                        <span>✓ Integración segura</span><span>✓ Decisiones consistentes</span
+                        ><span>✓ Control antes del retiro</span
+                        ><span>✓ Operaciones con seguimiento</span>
+                    </div>
+                </div>
+                <iframe
+                    class="hero__visual journey-preview"
+                    src="./withdrawal-preview.html"
+                    title="Demostración de una sesión de retiro de PerfectFlow"
+                ></iframe>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="processorStrip">
+                <p>SOLUCIONES DE IDENTIDAD Y RETIROS PARA TU NEGOCIO</p>
+                <div>
+                    <span>Depósitos y cuentas</span><span>Identidad del titular</span
+                    ><span>Verificación de identidad</span><span>Seguridad bancaria</span
+                    ><span>Experiencia de retiro</span>
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: beneficios. -->
+            <section class="benefits section" id="beneficios">
+                <article>
+                    <i>⚡</i>
+                    <h3>Verificación anticipada</h3>
+                    <p>
+                        Permite verificar una cuenta bancaria antes de que el usuario necesite
+                        retirar.
+                    </p>
+                </article>
+                <article>
+                    <i>◇</i>
+                    <h3>Identidad más segura</h3>
+                    <p>
+                        Detecta titulares incompatibles y evita que una cuenta con una verificación
+                        antigua se use sin revalidación.
+                    </p>
+                </article>
+                <article>
+                    <i>◎</i>
+                    <h3>Mejor experiencia</h3>
+                    <p>
+                        Nombres reordenados se reconocen; iniciales y apellidos faltantes quedan en
+                        revisión, sin bloqueos arbitrarios por formato.
+                    </p>
+                </article>
+                <article>
+                    <i>▥</i>
+                    <h3>Gestión de retiros</h3>
+                    <p>
+                        Verifica de nuevo la elegibilidad con la información disponible antes de
+                        aprobar una cuenta.
+                    </p>
+                </article>
+                <article>
+                    <i>⚙</i>
+                    <h3>Integración sencilla</h3>
+                    <p>
+                        Una integración sencilla y respuestas consistentes para tu equipo técnico.
+                    </p>
+                </article>
+                <article>
+                    <i>▤</i>
+                    <h3>Escalable y confiable</h3>
+                    <p>Cada paso queda registrado para facilitar la operación y el seguimiento.</p>
+                </article>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: servicios. -->
+            <section class="services section" id="servicios">
+                <div class="services__heading">
+                    <span class="kicker">NUESTROS SERVICIOS</span>
+                    <h2>Un ciclo de confianza completo.</h2>
+                    <p>
+                        Acompañamos cada etapa, desde el registro de un depósito hasta la
+                        verificación de la cuenta de retiro.
+                    </p>
+                </div>
+                <div class="services__grid">
+                    <article>
+                        <span>01 · DEPÓSITOS</span>
+                        <h3>Registro de depósitos</h3>
+                        <p>
+                            Centraliza los datos de tus depósitos y mantén cada referencia a la
+                            mano.
+                        </p>
+                    </article>
+                    <article>
+                        <span>02 · CUENTAS</span>
+                        <h3>Evidencia del titular</h3>
+                        <p>
+                            Comprueba que los datos de la cuenta bancaria correspondan a la
+                            identidad autorizada.
+                        </p>
+                    </article>
+                    <article>
+                        <span>03 · VALIDACIÓN</span>
+                        <h3>Consulta bancaria externa</h3>
+                        <p>
+                            Agrega una revisión bancaria cuando la información recibida no es
+                            suficiente.
+                        </p>
+                    </article>
+                    <article>
+                        <span>04 · IDENTIDAD</span>
+                        <h3>KYC y RFC</h3>
+                        <p>
+                            Conecta la identidad que ya verificaste con los procesos de cuenta y
+                            retiro.
+                        </p>
+                    </article>
+                    <article>
+                        <span>05 · SESIONES</span>
+                        <h3>Portal de retiro</h3>
+                        <p>
+                            Ofrece una ventana segura para seleccionar una cuenta y conocer el
+                            resultado del retiro.
+                        </p>
+                    </article>
+                    <article>
+                        <span>06 · AUDITORÍA</span>
+                        <h3>CLABEs relacionadas</h3>
+                        <p>
+                            Identifica patrones operativos que requieren atención, sin afectar
+                            automáticamente a tus clientes.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: funciona. -->
+            <section class="flow section" id="funciona">
+                <div class="sectionCopy">
+                    <span class="kicker">UN FLUJO DISEÑADO PARA TU NEGOCIO</span>
+                    <h2>De la verificación al retiro, <span>sin perder el contexto.</span></h2>
+                    <p>
+                        Tu empresa conserva el control de sus pagos mientras Perfect Flow organiza
+                        las verificaciones y las decisiones de elegibilidad.
+                    </p>
+                </div>
+                <div class="flowSteps">
+                    <div>
+                        <b>⌂</b><strong>Tu sistema</strong><small>Identidad y proveedor</small>
+                    </div>
+                    <em>→</em>
+                    <div><b>✓</b><strong>Validación</strong><small>Identidad y cuenta</small></div>
+                    <em>→</em>
+                    <div>
+                        <b>→</b><strong>Popup temporal</strong
+                        ><small>Elegir o verificar cuenta</small>
+                    </div>
+                    <em>→</em>
+                    <div>
+                        <b>▤</b><strong>Estado final</strong
+                        ><small>Consulta desde tu sistema</small>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: casos. -->
+            <section class="product section" id="casos">
+                <aside class="product-preview" aria-labelledby="productPreviewTitle">
+                    <h3 id="productPreviewTitle">Qu&eacute; puede ver tu cliente</h3>
+                    <dl>
+                        <div><dt>Cuenta guardada</dt><dd>Confirma la cuenta elegida antes de retirar.</dd></div>
+                        <div><dt>Revisi&oacute;n pendiente</dt><dd>Consulta el avance y el paso que corresponde.</dd></div>
+                        <div><dt>Resultado del retiro</dt><dd>Conoce el estado informado por el comercio.</dd></div>
+                    </dl>
+                </aside>
+                <div class="productCopy">
+                    <span class="kicker">FLUJOS DE INTEGRACIÓN</span>
+                    <h2>Conoce una experiencia de retiro que tus usuarios entienden.</h2>
+                    <p>
+                        Acompañamos a tu equipo con documentación técnica para una
+                        integración más sencilla.
+                    </p>
+                    <div class="featureList">
+                        <div>
+                            <b>Proveedores</b
+                            ><span>Compatible con las fuentes que ya usa tu negocio.</span>
+                        </div>
+                        <div>
+                            <b>Verificación</b><span>Estados claros para cada verificación.</span>
+                        </div>
+                        <div>
+                            <b>Sesiones</b
+                            ><span>Popups pendientes, revisión, rechazo y aprobación.</span>
+                        </div>
+                        <div>
+                            <b>Errores</b><span>Estados y situaciones explicados claramente.</span>
+                        </div>
+                        <div><b>Documentación</b><span>Guía para tu equipo técnico.</span></div>
+                    </div>
+                    <a class="productDocumentation" href="./portal.html"
+                        >Ver documentación ↗</a
+                    >
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: reglas. -->
+            <section class="decision-feature section" id="reglas">
+                <div class="services__heading">
+                    <span class="kicker">UNA EXPERIENCIA MÁS SEGURA</span>
+                    <h2>
+                        Tu negocio decide cómo recibir los datos. Perfect Flow acompaña cada retiro.
+                    </h2>
+                    <p>
+                        Unifica depósitos, identidad y cuentas bancarias para que cada jugador
+                        reciba una experiencia clara y segura.
+                    </p>
+                </div>
+                <div class="decision-feature-grid">
+                    <article>
+                        <span>01</span>
+                        <h3>Depósitos claros</h3>
+                        <p>
+                            Registra la información de tus pagos y conserva su contexto para futuras
+                            operaciones.
+                        </p>
+                    </article>
+                    <article>
+                        <span>02</span>
+                        <h3>Cuentas bajo control</h3>
+                        <p>
+                            Reutiliza información bancaria confiable o solicita una revisión cuando
+                            haga falta.
+                        </p>
+                    </article>
+                    <article>
+                        <span>03</span>
+                        <h3>Retiros guiados</h3>
+                        <p>
+                            Ofrece una ventana sencilla para elegir una cuenta y consultar el estado
+                            del proceso.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <section class="confidence section">
+                <div>
+                    <span class="kicker">HECHO PARA OPERACIONES REALES</span>
+                    <h2>Más confianza para tu negocio.<br />Menos incertidumbre para tu equipo.</h2>
+                </div>
+                <div class="confidenceGrid">
+                    <article>
+                        <strong>01</strong>
+                        <h3>Información conectada</h3>
+                        <p>
+                            Relaciona perfiles, verificaciones bancarias y retiros sin mezclar sus
+                            responsabilidades.
+                        </p>
+                    </article>
+                    <article>
+                        <strong>02</strong>
+                        <h3>Estados claros</h3>
+                        <p>Los casos aprobados, pendientes o rechazados son fáciles de seguir.</p>
+                    </article>
+                    <article>
+                        <strong>03</strong>
+                        <h3>Trazabilidad</h3>
+                        <p>Encuentra con claridad el historial asociado a cada operación.</p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: contacto. -->
+            <section class="cta section" id="contacto">
+                <div>
+                    <span class="kicker">PERFECT FLOW</span>
+                    <h2>Haz que cada retiro inspire más confianza.</h2>
+                    <p>
+                        Conoce cómo podemos ayudarte a ofrecer verificaciones más claras y una mejor
+                        experiencia para tus clientes.
+                    </p>
+                </div>
+                <!-- Formulario: conserva sus campos, identificadores y controles de envío. -->
+                <form class="leadForm">
+                    <div class="formRow">
+                        <label>Nombre<input id="name" type="text" placeholder="Tu nombre" /></label
+                        ><label
+                            >Correo<input id="email" type="email" placeholder="tu@empresa.com"
+                        /></label>
+                    </div>
+                    <label>Teléfono<input id="mobile" type="text" placeholder="10 dígitos" /></label
+                    ><label
+                        >Mensaje<textarea
+                            id="message"
+                            placeholder="Cuéntanos sobre tu operación"
+                        ></textarea>
+                    </label>
+                    <div id="errorMessages"></div>
+                    <button class="button primary" type="submit">Hablar con Perfect Flow →</button>
+                    <p class="formStatus"></p>
+                </form>
+            </section>
+        </main>
+        <!-- Información y enlaces del pie de página. -->
+        <footer>
+            <a class="brand" href="#inicio"
+                ><span class="brand__mark">P</span><span>Perfect Flow</span></a
+            >
+            <p>Depósitos más simples. Retiros más seguros.</p>
+            <nav>
+                <a href="./portal.html">Documentación</a><a href="#contacto">Contacto</a>
+            </nav>
+            <small
+                >© 2026 Perfect Flow. Sesiones y validación de cuentas; no ejecuta transferencias
+                de retiro.</small
+            >
+        </footer>
+    </body>
+</html>

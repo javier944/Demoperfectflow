@@ -1,0 +1,8 @@
+
+backend/build/
+frontend/dist/
+frontend/dev-public/
+**/node_modules/
+**/.env
+**/.env*
+!**/.env.example

@@ -1,0 +1,232 @@
+/* Dashboard operativo Perfect Flow */
+
+.kpi__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 4px 0 22px;
+}
+
+.kpi {
+    padding: 20px 22px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+}
+
+.kpi__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.kpi__label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.kpi__icon {
+    border-radius: 11px;
+    min-width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.kpi__icon--blue {
+    color: var(--brand);
+    background: var(--brand-soft);
+}
+
+.kpi__icon--green {
+    color: #087a55;
+    background: #ecfdf5;
+}
+
+.kpi__icon--cyan {
+    color: var(--navy);
+    background: #eef2f7;
+}
+
+.kpi__icon--red {
+    color: #be1f3c;
+    background: #fff1f3;
+}
+
+.kpi__icon--yellow {
+    color: #b46a04;
+    background: #fffbeb;
+}
+
+.kpi__value {
+    display: block;
+    margin-top: 12px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.chartPanel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+}
+
+.chartPanel__title {
+    margin: 0 0 22px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--navy);
+}
+
+.chartPanel__bars {
+    display: flex;
+    align-items: flex-end;
+    overflow-x: auto;
+    min-height: 220px;
+    gap: 12px;
+}
+
+.chartPanel__item {
+    min-width: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+}
+
+.chartPanel__bar {
+    width: 24px;
+    border-radius: 7px 7px 0 0;
+    background: linear-gradient(180deg, #b42068 0%, #84164f 100%);
+}
+
+.chartPanel__date {
+    color: var(--muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi[data-state="error"] .kpi__value {
+    color: #b4233f;
+    font-size: 0.98rem;
+}
+
+.kpi[data-state="empty"] .kpi__value,
+.kpi[data-state="loading"] .kpi__value {
+    color: var(--muted);
+    font-size: 0.98rem;
+}
+
+.dashboard-risk {
+    margin-bottom: 18px;
+    padding: clamp(14px, 2vw, 22px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.dashboard-risk__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.dashboard-risk__header h2,
+.dashboard-risk__status,
+.dashboard-risk__subject,
+.dashboard-risk__reason {
+    margin: 0;
+}
+
+.dashboard-risk__header h2 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--navy);
+}
+
+.dashboard-risk__status {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.dashboard-risk__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 12px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-risk__list:empty {
+    display: none;
+}
+
+.dashboard-risk__item {
+    min-width: 0;
+    padding: 14px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-risk__badge {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.dashboard-risk__badge[data-tone="review"] {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.dashboard-risk__badge[data-tone="reject"] {
+    background: #fff1f3;
+    border-color: #fecdd3;
+    color: #9f1239;
+}
+
+.dashboard-risk__badge[data-tone="resolved"] {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.dashboard-risk__subject {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.dashboard-risk__reason {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.dashboard-risk__reason strong {
+    color: var(--navy);
+}

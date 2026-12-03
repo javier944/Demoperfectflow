@@ -1,0 +1,329 @@
+/* Formulario para capturar el monto del retiro. */
+.withdrawal-request {
+    padding: 18px;
+    border: 1px solid #d9e4ef;
+    border-radius: 14px;
+    background: #f4f8fc;
+    color: #193a5c;
+}
+.withdrawal-request h3 {
+    margin: 0 0 14px;
+}
+.withdrawal-request__fields {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+}
+.withdrawal-request label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.withdrawal-request input,
+.withdrawal-request select {
+    width: 100%;
+    min-height: 46px;
+    box-sizing: border-box;
+    font-size: 16px;
+    padding: 10px;
+    border: 1px solid #bdcedf;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #193a5c;
+}
+.withdrawal-request p {
+    font-size: 13px;
+}
+.withdrawal-request summary {
+    cursor: pointer;
+    padding: 8px 0;
+}
+@media (max-width: 600px) {
+    .withdrawal-request__fields {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Identidad visual comercial y controles de operación. Se conservan los estados funcionales. */
+:root {
+    --primary: #008bd8;
+    --primary-hover: #006fae;
+    --primary-soft: #e4f6fd;
+    --text: #102b43;
+    --muted: #547085;
+    --line: #d8e7ef;
+    --page: #f1f6fa;
+    --radius: 22px;
+}
+body {
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    line-height: 1.55;
+    background: radial-gradient(ellipse at 85% 0, #e1f6ff, transparent 45%), #f3f7fa;
+}
+.app {
+    max-width: 1280px;
+    margin: auto;
+    padding: 28px 36px 60px;
+}
+.topbar {
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.perfectflow-wordmark {
+    width: 190px;
+    height: auto;
+    object-fit: contain;
+}
+.topbar__title {
+    font-size: 1.05rem;
+    letter-spacing: -0.025em;
+}
+.eyebrow {
+    font-size: 0.65rem;
+}
+.hero-card {
+    background: linear-gradient(125deg, #072e4a, #0d5275);
+    color: #fff;
+    border: 0;
+    padding: 36px;
+    border-radius: 26px;
+    box-shadow: 0 16px 44px #00314b15;
+}
+.hero-card h2 {
+    font-size: clamp(1.8rem, 3vw, 2.8rem);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+}
+.hero-card h2 em {
+    color: #4ed8ff;
+}
+.hero-card p,
+.hero-card .muted {
+    color: #bad5e5;
+}
+.profile-card {
+    background: #ffffff10;
+    border: 1px solid #ffffff20;
+}
+.hero-card__footer {
+    border-color: #ffffff20;
+}
+.hero-card__footer strong {
+    color: #fff;
+}
+.hero-card__footer span {
+    color: #a6c6db;
+}
+.section,
+.flow-explainer {
+    box-shadow: 0 10px 35px #0b355508;
+    border-radius: 22px;
+}
+.money-action {
+    min-height: 118px;
+    border-radius: 16px;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+.money-action:hover {
+    border-color: #00a8e6;
+    box-shadow: 0 5px 20px #008bd810;
+    transform: none;
+}
+.money-action strong {
+    font-size: 1.08rem;
+}
+.money-action small {
+    line-height: 1.5;
+}
+.deposit-form,
+.withdrawal-modal-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+.withdrawal-modal-form label {
+    display: grid;
+    gap: 8px;
+}
+.withdrawal-modal-form input,
+.withdrawal-modal-form select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px;
+    font: inherit;
+    background-color: #f7fbfd;
+    color: var(--text);
+}
+.withdrawal-modal-form > p,
+.withdrawal-modal-form > button,
+.form-help {
+    grid-column: 1/-1;
+}
+.form-help {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.7;
+    padding: 14px;
+    background: #eef7fb;
+    border-radius: 12px;
+}
+.deposit-provider-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+}
+.modal {
+    max-width: 680px;
+    border: 1px solid #dae9f0;
+    border-radius: 24px;
+    max-height: 90dvh;
+    overflow: auto;
+}
+.modal__title {
+    letter-spacing: -0.03em;
+}
+.operation-step {
+    transition: none;
+}
+@media (max-width: 700px) {
+    .app {
+        padding: 18px 16px 40px;
+    }
+    .hero-card {
+        padding: 24px;
+    }
+    .perfectflow-wordmark {
+        width: 150px;
+    }
+    .topbar__copy {
+        display: none;
+    }
+    .deposit-form,
+    .withdrawal-modal-form,
+    .deposit-provider-actions {
+        grid-template-columns: 1fr;
+    }
+    .modal__body,
+    .modal__footer {
+        padding: 18px;
+    }
+    .hero-card__footer {
+        flex-wrap: wrap;
+    }
+}
+
+html:has(> body > .bank-session[open]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.bank-session {
+    box-sizing: border-box;
+    width: min(35rem, calc(100% - 2rem));
+    max-height: 94dvh;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #49546a;
+    border-radius: 22px;
+    background: #171d29;
+    color: #f1f3f8;
+    box-shadow: 0 24px 68px #090c1499;
+}
+
+.bank-session[open] { display: flex; flex-direction: column; }
+.bank-session::backdrop { background: #101420c9; }
+
+.bank-session header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .625rem clamp(.75rem, 4vw, 1.25rem);
+    border-bottom: 1px solid #49546a;
+    background: linear-gradient(120deg, #171d29, #34283c);
+    color: #fff5fb;
+    overflow-wrap: anywhere;
+}
+
+.bank-session header button {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: .5rem .85rem;
+    border: 1px solid #d38bb3;
+    border-radius: 12px;
+    background: #68274f;
+    color: #fff5fb;
+    font: inherit;
+    cursor: pointer;
+}
+
+.bank-session header button:focus-visible { outline-color: #ffadd6; }
+.bank-session__status {
+    display: grid;
+    gap: 8px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding: clamp(12px, 4vw, 24px);
+}
+
+.bank-session__status::-webkit-scrollbar { display: none; }
+
+.bank-session .session-progress {
+    margin: 0;
+}
+
+.bank-session iframe {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border: 0;
+    background: #171d29;
+}
+
+.bank-session [hidden] { display: none; }
+.bank-session--portal { width: min(42rem, calc(100% - 1rem)); height: min(47rem, 92dvh); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .bank-session iframe:not([hidden]) { animation: bank-session-reveal var(--pf-page-motion) both; }
+}
+
+@keyframes bank-session-reveal { from { opacity: 0; } }
+
+@media (max-width: 36rem) { .bank-session--portal { height: 93dvh; } }
+
+/* El resultado confirmado se muestra antes del cierre y sin ocultar estados pendientes. */
+.session-complete {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    align-content: center;
+    gap: 12px;
+    padding: clamp(20px, 4vw, 32px);
+    border: 1px solid rgba(74, 222, 159, 0.28);
+    border-radius: 16px;
+    color: #f8fafc;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.10), rgba(20, 29, 48, 0.78)), #141d30;
+}
+
+.session-complete__mark {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border: 1px solid rgba(74, 222, 159, 0.38);
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.15);
+    color: #4ade9f;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.session-complete__title { margin: 0; color: #f8fafc; font-size: 20px; font-weight: 800; }
+.session-complete__message { margin: 0; color: #b4c2d9; line-height: 1.55; overflow-wrap: anywhere; }
