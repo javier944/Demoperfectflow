@@ -86,12 +86,20 @@ test("Antes de registrar se comprueban roles de solo lectura, identidad de la ba
         await assert.rejects(configureDeployment("3", body, "admin"), { code: "DEPLOYMENT_REPORT_CONNECTION_FAILED" });
         assert.equal(writes, 0);
         role = "find";
-        const configured = await configureDeployment("3", body, "admin");
+        const aws = { awsLivenessStreamRoleArn: "arn:aws:iam::123456789012:role/Client3Capture", awsProfile: "pf-client3" };
+        const configured = await configureDeployment("3", { ...body, ...aws }, "admin");
         assert.equal(configured.configured, true);
         assert.equal(configured.reportDatabase, "perfectflow");
         assert.equal(configured.reportingUri, undefined);
         assert.equal(configured.infrastructureSecret, undefined);
+        assert.equal(configured.awsLiveness.awsLivenessStreamRoleArn, aws.awsLivenessStreamRoleArn);
+        assert.equal(configured.awsLiveness.awsProfile, aws.awsProfile);
+        assert.equal(configured.awsLiveness.awsLivenessCaptureEnabled, false);
         assert.equal(writes, 1);
+        MerchantDeployment.findOne = () => query({ ...body, ...configured.awsLiveness });
+        const preserved = await configureDeployment("3", body, "admin");
+        assert.deepEqual(preserved.awsLiveness, configured.awsLiveness);
+        MerchantDeployment.findOne = () => query(null);
         const legacy = process.env.PERFECT_FLOW_INTERNAL_URL;
         try {
             delete process.env.PERFECT_FLOW_INTERNAL_URL;

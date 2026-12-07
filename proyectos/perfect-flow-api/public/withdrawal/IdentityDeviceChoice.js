@@ -98,13 +98,13 @@ export default class IdentityDeviceChoice {
         if (this.frame) return;
         this.desktopStatus.textContent = "Cargando la captura de identidad...";
         const frame = this.element("iframe");
-        frame.title = "Captura de INE y prueba de vida de Verificamex";
+        frame.title = "Captura de INE y prueba de vida";
         frame.src = this.verificationUrl;
         frame.allow = "camera; microphone";
         frame.referrerPolicy = "no-referrer";
         frame.addEventListener("load", () => {
             if (this.frame === frame) {
-                this.desktopStatus.textContent = "Completa los pasos indicados por Verificamex.";
+                this.desktopStatus.textContent = "Completa los pasos de la verificación de tu identidad.";
                 frame.setAttribute("data-pf-session-external", "true");
             }
         });

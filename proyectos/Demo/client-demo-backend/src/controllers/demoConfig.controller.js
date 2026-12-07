@@ -13,8 +13,9 @@ export function saveDemoScenario(req, res) {
     if (!preset || preset.custom || preset.id !== preset.presetId) {
         return res.status(400).json({ success: false, code: "DEMO_SCENARIO_INVALID", message: "Elige un escenario disponible del laboratorio." });
     }
-    const websiteUsernameId = req.demoScenario?.websiteUsernameId ||
+    const fixedCustomerId = req.demoScenario?.websiteUsernameId ||
         (process.env.DEMO_WEBSITE_USERNAME_ID || process.env.DEMO_WEB_SITE_ID || "").trim();
+    const websiteUsernameId = text(input.websiteUsernameId) || fixedCustomerId;
     const customerName = text(input.customerName).toUpperCase();
     const paymentProcessor = text(input.paymentProcessor);
     const beneficiaryName = text(input.beneficiaryName).toUpperCase();
@@ -25,7 +26,7 @@ export function saveDemoScenario(req, res) {
     const registrationDeviceMac = normalizeDemoMac(input.registrationDeviceMac);
     const deviceMac = normalizeDemoMac(input.deviceMac);
     const issues = {};
-    if (!websiteUsernameId || (input.websiteUsernameId !== undefined && text(input.websiteUsernameId) !== websiteUsernameId)) {
+    if (!/^[A-Za-z0-9._:@-]{1,128}$/.test(websiteUsernameId) || (fixedCustomerId && websiteUsernameId !== fixedCustomerId)) {
         issues.websiteUsernameId = "Los datos deben corresponder al cliente activo para conservar su historial.";
     }
     if (!name.test(customerName)) issues.customerName = "Introduce un nombre de cliente válido.";
@@ -44,7 +45,7 @@ export function saveDemoScenario(req, res) {
         return res.status(400).json({ success: false, code: "DEMO_SCENARIO_FIELDS_INVALID", message: Object.values(issues)[0], details: issues });
     }
     const scenario = registerCustomScenario(preset, { profileScenarioId: req.demoScenario?.profileScenarioId,
-        websiteUsernameId, customerName, paymentProcessor, beneficiaryName, clabe, bankRfc, email, phone, registrationDeviceMac, deviceMac });
+        websiteUsernameId, customerName, paymentProcessor, beneficiaryName, clabe, bankRfc, email, phone, registrationDeviceMac, deviceMac, operatorId: req.demoPortalOperatorId });
     if (!scenario) {
         return res.status(429).json({ success: false, code: "DEMO_SCENARIO_LIMIT", message: "El laboratorio alcanzó su capacidad de capturas temporales. Vuelve a usar un escenario disponible." });
     }

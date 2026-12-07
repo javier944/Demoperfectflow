@@ -22,6 +22,9 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import StpPennyTest from "../src/models/StpPennyTest.js";
+import BankValidationPolicy from "../src/models/BankValidationPolicy.js";
+import { defaultBankProviderPolicy } from "../src/utils/bankProviderPolicy.js";
+import { applyVerificamexEvidence } from "../src/services/verificamexResult.service.js";
 import StpCep from "../src/models/StpCep.js";
 import StpCallback from "../src/models/StpCallback.js";
 import VerificamexEvidence from "../src/models/VerificamexEvidence.js";
@@ -57,7 +60,7 @@ process.env.DEMO_FISCAL_NOMBRES = "ANA MARIA";
 process.env.DEMO_FISCAL_APELLIDO_PATERNO = "GARCIA";
 process.env.DEMO_FISCAL_APELLIDO_MATERNO = "LOPEZ";
 process.env.DEMO_FISCAL_FECHA_NACIMIENTO = "1990-05-15";
-const models = [StpPennyTest, StpCallback, StpCep, VerificamexEvidence, Bridge, ProviderBillingAttempt, AccountValidationRetry, MerchantApiCredential, ProcessorAuthorization, Billing, Profile, Deposit, Verification, Session, BankSession];
+const models = [BankValidationPolicy, StpPennyTest, StpCallback, StpCep, VerificamexEvidence, Bridge, ProviderBillingAttempt, AccountValidationRetry, MerchantApiCredential, ProcessorAuthorization, Billing, Profile, Deposit, Verification, Session, BankSession];
 const databaseUri = process.env.TEST_MONGO_URI;
 let memory;
 /** Interrumpe una escritura; el resto del caso utiliza su persistencia real o en memoria. */
@@ -91,8 +94,8 @@ const fiscal = {
 const approvedFiscal = {
   ...fiscal,
   webSiteKycStatus: "verified",
-  kycProvider: "test-kyc",
-  kycReferenceId: "test-approval-1",
+  kycProvider: "verified-provider-fixture",
+  kycReferenceId: "provider-approval-fixture-1",
   rfc: "GALA900515741"
 };
 const clabe = "721180100045293748";
@@ -203,15 +206,14 @@ async function solicitarComprobacion(body) {
 
 /** Usa una respuesta bancaria de prueba correlacionada con la orden realmente enviada por la API. */
 async function confirmarEvidencia(trackingCode, name, status = "LQ") {
-  const order = await StpPennyTest.findOne({ claveRastreo: trackingCode });
-  assert.ok(order, "Debe existir una orden STP para este rastreo");
-  const evidence = normalizeStpEvidence(order, { estado: 0, datos: {
-    empresa: order.empresa, claveRastreo: trackingCode, idEF: order.stpOrderId,
-    cuentaBeneficiario: order.clabe, monto: "0.01", estado: status,
-    nombreCep: name, rfcCep: approvedFiscal.rfc, sello: "sello-de-prueba"
-  } });
-  await StpCep.updateOne({ attemptId: order._id }, { $set: evidence }, { upsert: true });
-  return applyStpEvidence(trackingCode);
+  const attempt = await ProviderBillingAttempt.findOne({ trackingCode, bankProvider:"verificamex" });
+  assert.ok(attempt, "Debe existir un intento Verificamex para este UUID");
+  await VerificamexEvidence.updateOne({attemptId: attempt.id}, {$set:{
+    attemptId:attempt.id, clientId:attempt.clientId, websiteUsernameId:attempt.websiteUsernameId,
+    trackingCode, clabe:attempt.clabe, status:status === "LQ" ? "FINISHED" : "OPEN",
+    beneficiaryName:name, taxId:approvedFiscal.rfc, source:"authenticated_provider_query", receivedAt:new Date()
+  }},{upsert:true});
+  return applyVerificamexEvidence(attempt.id);
 }
 
 /** Envía la decisión autenticada del operador del comercio. */
@@ -260,12 +262,12 @@ before(async () => {
       return Response.json({ success: true, code: "ACCESS_GRANTED",
         data: { id: "operator", email: "operator@example.invalid", status: "approved" } });
     }
-    if (String(url) !== getStpConfig().registerOrderUrl) {
+    if (String(url) !== "https://api.verificamex.com/identity/v1/penny-tests") {
       assert.equal(new URL(url).hostname, "127.0.0.1", "Esta prueba permite únicamente el servidor local.");
       return realFetch(url, options);
     }
-    assert.equal(options.method, "PUT");
-    assert.ok(JSON.parse(options.body).firma);
+    assert.equal(options.method, "POST");
+    assert.ok(/^\d{18}$/.test(JSON.parse(options.body).query));
     providerCalls += 1;
     if (providerMode === "timeout") throw new DOMException("timeout", "TimeoutError");
     if (providerMode === "failure") return new Response(JSON.stringify({
@@ -277,7 +279,7 @@ before(async () => {
       }
     });
     return new Response(JSON.stringify({
-      resultado: { id: 7000 + providerCalls }
+      data: { uuid: randomUUID() }
     }), {
       status: 200,
       headers: {
@@ -299,7 +301,8 @@ before(async () => {
 beforeEach(async () => {
   providerCalls = 0;
   providerMode = "success";
-  process.env.STP_ENABLED = "true";
+  process.env.STP_ENABLED = "false";
+  process.env.VERIFICAMEX_API_KEY = "fixture-vmex-key";
   if (memory) memory.clear();else for (const Model of models) await Model.deleteMany({
     clientId: {
       $in: ["revision-test-a", "revision-test-b"]
@@ -308,6 +311,14 @@ beforeEach(async () => {
   await Bridge.create({ clientId: "revision-test-a", active: true, secretHash: createHash("sha256").update(bridgeSecret).digest("hex"), version: 1 });
   await seedMerchant("revision-test-a", "revision-key-a");
   await seedMerchant("revision-test-b", "revision-key-b");
+  const policy = defaultBankProviderPolicy();
+  policy.primaryProvider = "verificamex";
+  policy.providers.stp.enabled = false;
+  policy.providers.verificamex.enabled = true;
+  await BankValidationPolicy.findByIdAndUpdate("bank-validation", {
+    $set:{...policy,version:1,updatedBy:{userId:"fixture",username:"fixture",role:"admin"},
+        changedAt:new Date(),changeId:randomUUID()}
+  },{upsert:true,new:true});
   // Cada escenario usa una instancia nueva de la API y su propio rate limiter.
   // No se desactiva ni se aumenta el límite de producción para ejecutar pruebas.
   if (server) await new Promise(resolve => server.close(resolve));
@@ -770,7 +781,7 @@ test("Verificación manual: una consulta vencida informa el timeout sin otro env
     clabe,
     trackingCode,
     source: "external_validation",
-    bankProvider: "stp",
+    bankProvider: "verificamex",
     status: "pending",
     createdAt: new Date(Date.now() - 6 * 60_000)
   });
@@ -832,7 +843,7 @@ test("Aviso STP: una notificación sin empresa ni referencia es inválida", asyn
   assert.equal(result.status, 400);
   assert.equal(result.data.code, "STP_NOTICE_INVALID");
 });
-test("STP: la orden registrada sigue pendiente y no se factura", async () => {
+test("Verificamex: la orden registrada sigue pendiente y no se factura", async () => {
   await approveKyc();
   const start = await solicitarComprobacion({ clabe });
   assert.equal(await bankCharges(), 0);
@@ -840,7 +851,7 @@ test("STP: la orden registrada sigue pendiente y no se factura", async () => {
   assert.equal((await Verification.findOne({})).status, "pending");
   assert.equal(await bankCharges(), 0);
 });
-test("STP: un CEP liquidado registra cuenta y billing; replay no duplica", async () => {
+test("Verificamex: evidencia final registra cuenta y billing; replay no duplica", async () => {
   await approveKyc();
   const start = await solicitarComprobacion({ clabe });
   await confirmarEvidencia(start.data.trackingCode, customer.customerName);
@@ -849,7 +860,7 @@ test("STP: un CEP liquidado registra cuenta y billing; replay no duplica", async
   assert.equal(await bankCharges(), 1);
   assert.equal((await Profile.findOne({})).accounts.length, 1);
 });
-test("STP: el titular distinto queda rechazado con un solo intento bancario", async () => {
+test("Verificamex: titular distinto queda rechazado con un solo intento bancario", async () => {
   await approveKyc();
   const start = await solicitarComprobacion({ clabe });
   await confirmarEvidencia(start.data.trackingCode, "PERSONA DISTINTA");
@@ -1005,7 +1016,7 @@ test("Retiro: la validación pendiente guarda el proveedor que aceptó el intent
   const attempt = await ProviderBillingAttempt.findOne({ id: verification.providerBillingAttemptId });
   assert.equal(verification.status, "pending");
   assert.equal(verification.trackingCode, attempt.trackingCode);
-  assert.equal(verification.bankProvider, "stp");
+  assert.equal(verification.bankProvider, "verificamex");
   assert.equal(attempt.bankProvider, verification.bankProvider);
   assert.equal(providerCalls, 1);
 });
@@ -1087,7 +1098,7 @@ test("Backoffice: cuenta rechazada con CLABE incongruente no se puede autorizar"
     clabe,
     status: "rejected",
     trackingCode: "bank-mismatch-clabe",
-    bankProvider: "stp",
+    bankProvider: "verificamex",
     bankEvidenceConfirmed: true,
     verifiedBeneficiaryName: "OTRO TITULAR",
     bankDataMatchesClabe: false
@@ -1106,7 +1117,7 @@ test("Backoffice: conserva razón y operador cuando la excepción está autoriza
     status: "review",
     verifiedBeneficiaryName: "ANA M GARCIA LOPEZ",
     trackingCode: "bank-reviewed-name",
-    bankProvider: "stp",
+    bankProvider: "verificamex",
     bankEvidenceConfirmed: true,
     bankDataMatchesClabe: true
   });
@@ -1241,17 +1252,17 @@ test("Fallo de persistencia: evidencia bancaria y cargo se recuperan sin repetir
   await assert.rejects(confirmarEvidencia(trackingCode, customer.customerName));
   assert.equal((await Verification.findOne({ trackingCode })).status, "pending");
   assert.equal(await bankCharges(), 0);
-  await applyStpEvidence(trackingCode);
+  await confirmarEvidencia(trackingCode, customer.customerName);
   await reconcileProviderCharges();
   assert.equal(await bankCharges(), 1);
   assert.equal(providerCalls, 1);
 });
 test("Configuración: no reserva una validación si falta el proveedor", async () => {
   await approveKyc();
-  process.env.STP_ENABLED = "false";
+  process.env.VERIFICAMEX_API_KEY = "";
   const result = await solicitarComprobacion({ clabe });
   assert.equal(result.status, 503);
-  assert.equal(result.data.code, "STP_DISABLED");
+  assert.equal(result.data.code, "VERIFICAMEX_NOT_CONFIGURED");
   assert.equal(await Verification.countDocuments({}), 0);
   assert.equal(await bankCharges(), 0);
   assert.equal(providerCalls, 0);
@@ -1900,7 +1911,7 @@ for (const secret of ["", "f".repeat(64)]) {
   });
 }
 
-test("STP: 100 depósitos registrados envían 100 órdenes y se facturan al concluir", async () => {
+test("Verificamex: 100 depósitos registrados envían 100 órdenes y se facturan al concluir", async () => {
   const bodies = [];
   for (let index = 0; index < 100; index++) {
     const identity = datosDeCarga(index);
@@ -1910,7 +1921,7 @@ test("STP: 100 depósitos registrados envían 100 órdenes y se facturan al conc
       customerName: identity.customerName, beneficiaryName: identity.customerName, amount: 125 + index * 10
     });
     await Profile.create({ clientId: headers["X-Client-Id"], websiteUsernameId: identity.websiteUsernameId,
-      customerName: identity.customerName, webSiteKycStatus: "verified", kycReferenceId: "kyc-" + index, fiscalIdentity: identity });
+      customerName: identity.customerName, webSiteKycStatus: "verified", kycProvider:"verified-provider-fixture", kycReferenceId: "kyc-" + index, fiscalIdentity: identity });
     await Deposit.create(Object.assign({}, body, clock, { clientId: headers["X-Client-Id"] }));
     bodies.push(body);
   }
@@ -1926,7 +1937,7 @@ test("STP: 100 depósitos registrados envían 100 órdenes y se facturan al conc
   }
   assert.equal(references.size, 100);
   assert.equal(providerCalls, 100);
-  assert.equal(await StpPennyTest.countDocuments({}), 100);
+  assert.equal(await ProviderBillingAttempt.countDocuments({bankProvider:"verificamex"}), 100);
   assert.equal(await BankSession.countDocuments({}), 0);
   assert.equal(await Billing.countDocuments({}), 0);
   const repetido = await request("/api/v1/accounts/validation", { body: bodies[48] });

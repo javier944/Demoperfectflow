@@ -2,6 +2,7 @@ import { BANK_TIMEOUT_CODES, bankTimeoutResponse } from "../config/bankValidatio
 import { expireBankValidationIfOverdue } from "../services/bankValidationTimeout.service.js";
 import { prepareRiskLock, acquireRiskLock } from "../services/risk/withdrawalRisk.service.js";
 
+import { isHistoricalNonProductionBank, hasNonProductionKyc } from "../config/realEvidence.js";
 import { DEMO_VALIDATION_MESSAGE } from "../services/demoBankValidation.service.js";
 import { inTransaction } from "../utils/mongoTransaction.js";
 /** Responde a la ventana de verificación de cuenta y conserva el estado y los límites de la sesión. */
@@ -17,6 +18,7 @@ import { ensureManualVerification, recoverManualSessionAttempt, saveManualSessio
 import { publicBaseUrl } from "../utils/publicUrl.js";
 import { statusMessage, DEMO_VALIDATION_SOURCE } from "../config/verificationPolicy.js";
 import { SESSION_MINUTES, getSession, getProfile, findVerifiedAccount, getRegisteredAccounts, getPendingVerifications, getTrackingCode, getLinkedVerification, getRecentDepositVerification } from "../services/accountVerificationPortal.service.js";
+import { assertCommercialCapabilityEnabled } from "../services/merchantProductPolicy.service.js";
 /**
  * Abre una sesión para verificar una cuenta con los datos y permisos del cliente.
     */
@@ -25,6 +27,7 @@ export const createAccountVerificationSession = async (req, res) => {
         // Reutilizar la misma validación de URL que el portal de retiros.
         const portalBaseUrl = publicBaseUrl(req);
         const clientId = req.perfectFlowClientId;
+        await assertCommercialCapabilityEnabled(clientId, { sessionId: "account_verification" });
         const {
             websiteUsernameId,
             customerName
@@ -56,7 +59,7 @@ export const createAccountVerificationSession = async (req, res) => {
         }
         const profile = await ensureWithdrawalProfile(clientId, websiteUsernameId, customerName);
         // Abrir la sesión no aprueba identidad, cuenta bancaria ni retiro.
-        const identityPending = !getKycName(profile);
+        const identityPending = (!getKycName(profile) || hasNonProductionKyc(profile));
         const sessionId = crypto.randomUUID();
         const expiresAt = new Date(Date.now() + SESSION_MINUTES * 60 * 1000);
         const now = getDateTimeParts();
@@ -100,7 +103,7 @@ export const createAccountVerificationSession = async (req, res) => {
             await AccountVerificationSession.create([session], {
                 session: dbSession
             });
-            return { session, simulation: verification?.source === DEMO_VALIDATION_SOURCE };
+            return { session, simulation: isHistoricalNonProductionBank(verification) };
         });
         const response = {
             sessionId,
@@ -183,7 +186,7 @@ export const getAccountVerificationPortalState = async (req, res) => {
         req.monitorCustomerId = session.websiteUsernameId;
         if (session.linkedVerificationId) {
             const verification = await getLinkedVerification(session);
-            const status = verification?.status === "initiating" ? "pending" : verification?.status;
+            const status = isHistoricalNonProductionBank(verification) ? "review" : verification?.status === "initiating" ? "pending" : verification?.status;
             const response = {
                 scenario: "linked_validation",
                 status: status || "unavailable",
@@ -193,10 +196,10 @@ export const getAccountVerificationPortalState = async (req, res) => {
                 clabeLast4: verification?.clabe?.slice(-4) || null,
                 reconciliationRequired: verification?.reconciliationRequired === true,
                 readOnly: true,
-                ...(verification?.source === DEMO_VALIDATION_SOURCE
+                ...(isHistoricalNonProductionBank(verification)
                     ? { simulation: true, billable: false, canWithdraw: false }
                     : {}),
-                message: verification?.source === DEMO_VALIDATION_SOURCE
+                message: isHistoricalNonProductionBank(verification)
                     ? DEMO_VALIDATION_MESSAGE
                     : verification ? verification.errorMessage || statusMessage(status) : "La validación ya no está disponible.",
                 success: Boolean(verification),
@@ -305,9 +308,9 @@ export const getAccountVerificationPortalState = async (req, res) => {
             const response = {
                 scenario: "customer_service",
                 status: "review",
-                identityPending: !getKycName(profile),
+                identityPending: (!getKycName(profile) || hasNonProductionKyc(profile)),
                 canWithdraw: false,
-                message: !getKycName(profile)
+                message: (!getKycName(profile) || hasNonProductionKyc(profile))
                     ? "La evidencia bancaria está registrada. Completa la identidad para evaluar la cuenta; todavía no está autorizada para retirar."
                     : "La coincidencia requiere revisión de Perfect Flow.",
                 accounts,
@@ -413,9 +416,9 @@ export const getAccountVerificationPortalState = async (req, res) => {
             scenario: "request_clabe",
             status: session.status,
             code: session.lastErrorCode || null,
-            identityPending: !getKycName(profile),
+            identityPending: (!getKycName(profile) || hasNonProductionKyc(profile)),
             canWithdraw: false,
-            message: session.lastErrorMessage || (!getKycName(profile)
+            message: session.lastErrorMessage || ((!getKycName(profile) || hasNonProductionKyc(profile))
                 ? "Ingresa la CLABE que deseas consultar. Puedes obtener evidencia bancaria ahora; la aprobación final requiere completar la identidad."
                 : "Ingresa la CLABE que deseas verificar."),
             errorRequestId: session.lastErrorRequestId || null,
@@ -569,7 +572,7 @@ export const verifyAccountFromPortal = async (req, res) => {
             return res.status(423).json(response);
         }
         // La evidencia bancaria puede obtenerse antes del KYC, sin autorizar retiros.
-        const identityPending = !getKycName(profile);
+        const identityPending = (!getKycName(profile) || hasNonProductionKyc(profile));
         const recordedEvidence = identityPending ? await AccountVerification.findOne({
             clientId: session.clientId,
             websiteUsernameId: session.websiteUsernameId,

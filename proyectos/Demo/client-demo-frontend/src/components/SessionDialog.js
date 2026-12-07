@@ -1,20 +1,37 @@
+import { describeProviderMessage } from "../utils/describeProviderMessage.js";
 import SessionProgress from "./SessionProgress.js";
 
 /** Presenta el portal bancario dentro del comercio. El portal conserva sus controles y su sesión. */
 export default class SessionDialog {
     constructor(title) {
+        title = describeProviderMessage(title);
         this.element = document.createElement("dialog");
         this.element.className = "bank-session";
         this.element.setAttribute("data-pf-session", "true");
         this.element.setAttribute("aria-label", title);
         const header = document.createElement("header");
+        header.className = "bank-session__header";
+        const identity = document.createElement("div");
+        identity.className = "bank-session__identity";
+        const mark = document.createElement("span");
+        mark.className = "bank-session__brand-mark";
+        mark.setAttribute("aria-hidden", "true");
+        const copy = document.createElement("div");
+        copy.className = "bank-session__heading";
+        const eyebrow = document.createElement("span");
+        eyebrow.className = "bank-session__eyebrow";
+        eyebrow.textContent = "PERFECT FLOW";
         const heading = document.createElement("strong");
-        heading.textContent = title;
+        heading.className = "bank-session__title";
+        heading.textContent = describeProviderMessage(title);
+        copy.append(eyebrow, heading);
+        identity.append(mark, copy);
         this.closeButton = document.createElement("button");
         this.closeButton.type = "button";
+        this.closeButton.className = "bank-session__close";
         this.closeButton.textContent = "Cerrar";
         this.closeButton.addEventListener("click", this.close);
-        header.append(heading, this.closeButton);
+        header.append(identity, this.closeButton);
         this.status = document.createElement("div");
         this.status.className = "bank-session__status";
         this.frame = document.createElement("iframe");
@@ -39,19 +56,19 @@ export default class SessionDialog {
         this.progress = null;
         if (loading) {
             this.progress = new SessionProgress({
-                heading: title,
+                heading: describeProviderMessage(title),
                 steps: ["Confirmar la sesión", "Abrir el portal de PerfectFlow"],
             });
             this.progress.render(this.status);
-            this.progress.update(0, message);
+            this.progress.update(0, describeProviderMessage(message));
             this.progress.setBusy(true);
             return;
         }
         const heading = document.createElement("strong");
-        heading.textContent = title;
+        heading.textContent = describeProviderMessage(title);
         const description = document.createElement("span");
         description.setAttribute("role", "status");
-        description.textContent = message;
+        description.textContent = describeProviderMessage(message);
         this.status.replaceChildren(heading, description);
     }
 
@@ -108,10 +125,10 @@ export default class SessionDialog {
         mark.setAttribute("aria-hidden", "true");
         const heading = document.createElement("strong");
         heading.className = "session-complete__title";
-        heading.textContent = title;
+        heading.textContent = describeProviderMessage(title);
         const detail = document.createElement("p");
         detail.className = "session-complete__message";
-        detail.textContent = message;
+        detail.textContent = describeProviderMessage(message);
         result.append(mark, heading, detail);
         this.status.replaceChildren(result);
         this.resultTimer = window.setTimeout(this.closeSlow, 3000);

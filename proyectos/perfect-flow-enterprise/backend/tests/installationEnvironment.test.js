@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parse } from "dotenv";
 import { randomBytes } from "node:crypto";
 import { prepareEnterpriseEnvironment, formatEnvironment, buildLandingEnvironment } from "../src/services/environmentFiles.service.js";
-import { prepareInstallation, finishInstallation } from "../src/services/installationEnvironment.service.js";
+import { prepareInstallation, finishInstallation, validateAwsLivenessInstallation } from "../src/services/installationEnvironment.service.js";
 import { validateDemoInstallation, buildDemoInstallation } from "../src/services/demoInstallation.service.js";
 
 const uri = (user, db) => "mongodb+srv://" + user + ":fixture%24@sample.example.net/" + db;
@@ -44,6 +44,51 @@ test("aprovisiona API, Backoffice e integración sin mezclar Demo", () => {
     assert.equal(parse(separate.files["perfect-flow-api"]).PORT, "4100");
 });
 
+test("Prepara AWS por comercio sin activar captura, copia únicamente identificadores no secretos y conserva metadatos previos", () => {
+    const aws = {
+        awsRegion: "us-east-1", awsLivenessRegion: "us-east-1",
+        awsLivenessStreamRoleArn: "arn:aws:iam::123456789012:role/PerfectFlow/FaceLivenessDemo",
+        awsProfile: "perfectflow", awsLivenessCaptureEnabled: false,
+        AWS_ACCESS_KEY_ID: "synthetic-key", AWS_SECRET_ACCESS_KEY: "synthetic-secret", AWS_SESSION_TOKEN: "synthetic-token"
+    };
+    const first = prepareInstallation("1", "development", { ...configuration, ...aws });
+    const env = parse(first.files["perfect-flow-api"]);
+    assert.equal(env.AWS_REGION, "us-east-1");
+    assert.equal(env.AWS_REKOGNITION_LIVENESS_REGION, "us-east-1");
+    assert.equal(env.AWS_LIVENESS_STREAM_ROLE_ARN, aws.awsLivenessStreamRoleArn);
+    assert.equal(env.AWS_LIVENESS_CAPTURE_ENABLED, "false");
+    assert.equal(env.AWS_PROFILE, "perfectflow");
+    for (const field of ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"]) assert.equal(env[field], undefined);
+    const regenerated = prepareInstallation("1", "development", configuration, key(), first.awsLiveness);
+    assert.equal(parse(regenerated.files["perfect-flow-api"]).AWS_LIVENESS_STREAM_ROLE_ARN, aws.awsLivenessStreamRoleArn);
+    assert.equal(parse(regenerated.files["perfect-flow-api"]).AWS_PROFILE, "perfectflow");
+    const cleared = prepareInstallation("1", "development", { ...configuration, awsLivenessStreamRoleArn: "", awsProfile: "" }, key(), first.awsLiveness);
+    assert.equal(parse(cleared.files["perfect-flow-api"]).AWS_LIVENESS_STREAM_ROLE_ARN, undefined);
+    assert.equal(parse(cleared.files["perfect-flow-api"]).AWS_PROFILE, undefined);
+    const second = parse(prepareInstallation("2", "development", configuration).files["perfect-flow-api"]);
+    assert.equal(second.AWS_LIVENESS_STREAM_ROLE_ARN, undefined);
+    assert.equal(second.AWS_PROFILE, undefined);
+    assert.equal(second.AWS_LIVENESS_CAPTURE_ENABLED, "false");
+    const backoffice = parse(finishInstallation("1", "development", { ...configuration, ...aws }, creds())["perfect-flow-backoffice"]);
+    assert.equal(backoffice.AWS_REGION, undefined);
+});
+
+test("Rechaza activación por aprovisionamiento, regiones no autorizadas, ARN incorrecto y perfiles de desarrollo en producción", () => {
+    const invalid = input => assert.throws(() => validateAwsLivenessInstallation(input, "development"), { code: "INSTALLATION_CONFIG_INVALID" });
+    invalid({ awsLivenessCaptureEnabled: true });
+    invalid({ awsLivenessCaptureEnabled: "true" });
+    invalid({ awsRegion: "us-east-2" });
+    invalid({ awsLivenessRegion: "eu-west-1" });
+    invalid({ awsLivenessStreamRoleArn: "arn:aws:iam::123456789012:user/NotARole" });
+    invalid({ awsLivenessStreamRoleArn: "arn:aws:iam::123456789012:role/test\nAWS_SECRET_ACCESS_KEY=x" });
+    invalid({ awsProfile: "one profile" });
+    invalid({ awsProfile: { credentials: "invalid" } });
+    assert.throws(() => validateAwsLivenessInstallation({ awsProfile: "perfectflow" }, "production"), { code: "INSTALLATION_CONFIG_INVALID" });
+    const production = validateAwsLivenessInstallation({ awsLivenessStreamRoleArn: "arn:aws:iam::123456789012:role/PerfectFlowCapture" }, "production");
+    assert.equal(production.awsProfile, "");
+    assert.equal(production.awsLivenessCaptureEnabled, false);
+});
+
 test("rechaza bases mezcladas y acepta producción con HTTPS", () => {
     assert.throws(() => prepareInstallation("2", "development", { ...configuration, backofficeMongoUri: configuration.apiMongoUri }));
     const prod = Object.fromEntries(Object.entries(configuration).map(([k,v]) => [k, typeof v === "string" && v.startsWith("http://") ? "https://" + k.toLowerCase() + ".example.com" : v]));
@@ -63,12 +108,21 @@ test("Demo es exclusivo del despliegue del cliente 1, con archivos separados y p
         assert.equal(demo.PERFECT_FLOW_CLIENT_ID, "1");
         assert.equal(demo.PERFECT_FLOW_API_URL, deployment.apiUrl);
         assert.equal(demo.DEMO_PORTAL_API_URL, "https://portal.example.com");
+        assert.equal(demo.DEMO_LAB_PAYMENT_PROCESSOR, "test");
+        assert.equal(demo.DEMO_LAB_RISK_ENABLED, "true");
+        assert.equal(scope.DEMO_LAB_RISK_ENABLED, "true");
+        assert.equal(scope.DEMO_BANK_VALIDATION_PROVIDER, "verificamex");
+        assert.equal(scope.DEMO_BANK_VALIDATION_SIMULATION, undefined);
+        assert.equal(scope.DEMO_KYC_SIMULATION_USER_IDS, undefined);
         assert.equal(scope.DEMO_LAB_RESET_CLIENT_ID, "1");
         assert.equal(scope.DEMO_LAB_RESET_DB_NAME, "merchant1");
         assert.equal(scope.DEMO_LAB_DEDICATED, "false");
         assert.equal(scope.PERFECT_FLOW_INFRASTRUCTURE_SECRET, undefined);
         assert.throws(() => validateDemoInstallation("development", { ...deployment, clientId: "2" }, demoConfiguration));
         assert.throws(() => validateDemoInstallation("development", deployment, { ...demoConfiguration, clientId: "2" }));
+        assert.throws(() => validateDemoInstallation("development", deployment, { ...demoConfiguration, demoPaymentProcessor: "bad processor!" }), { code: "DEMO_INSTALLATION_INVALID" });
+        const realConfig = validateDemoInstallation("development", deployment, { ...demoConfiguration, demoPaymentProcessor: "merchant-processor-real" });
+        assert.equal(parse(buildDemoInstallation(realConfig, "pfm_fixture")["client-demo-backend"]).DEMO_LAB_PAYMENT_PROCESSOR, "merchant-processor-real");
     } finally {
         if (previous === undefined) delete process.env.LANDING_PORTAL_API_URL;
         else process.env.LANDING_PORTAL_API_URL = previous;

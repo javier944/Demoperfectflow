@@ -1,5 +1,6 @@
 import "../styles/index.css";
 import Auth from "../components/Auth.js";
+import ProviderCostView from "../application/ProviderCostView.js";
 import { Title } from "../components/Title.js";
 import { TextContent } from "../components/TextContent.js";
 import { Inputs } from "../components/Inputs.js";
@@ -345,6 +346,7 @@ const exportBilling = async () => {
 /** Conecta búsqueda, navegación y descarga una vez que la página fue autorizada. */
 const initializeBilling = async (session) => {
     currentUser = session.currentUser;
+    new ProviderCostView({ user: currentUser, readFilters: readBillingFilters, validateFilters: billingValidator, onUnauthorized: () => auth.authentication.showLogin() });
     document.querySelector("#topbarTitle").textContent = "Facturación";
     currentFilters = readBillingFilters();
     searchForm.addEventListener("submit", (event) => {

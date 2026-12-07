@@ -215,7 +215,7 @@ export default class RiskNotificationsView {
             for (const alert of rows) {
                 const row = element("article", "risk-inbox__item");
                 const evaluation = alert.evaluation || {};
-                const type = alert.noticeType === "first_deposit" ? "Primer depósito" : alert.operationType === "identity" ? "Identidad PLD" : alert.operationType === "registration" ? "Registro de usuario" : alert.operationType === "deposit" ? "Depósito" : "Retiro";
+                const type = alert.noticeType === "first_deposit" ? "Primer depósito" : alert.noticeType === "withdrawal_identity_review" ? "Identidad en retiro" : alert.operationType === "identity" ? "Identidad PLD" : alert.operationType === "registration" ? "Registro de usuario" : alert.operationType === "deposit" ? "Depósito" : "Retiro";
                 const trigger = evaluation.rules?.find(rule => rule.state === "triggered");
                 const state = alert.state === "resolved" ? "Atendida" : alert.readByMe ? "Leída" : "Nueva";
                 row.append(element("strong", "risk-inbox__customer", (alert.customerName || "Nombre no informado") + " · " + (alert.websiteUsernameId || "Usuario no informado")), element("p", "risk-inbox__subject", trigger?.label || trigger?.name || type), element("p", "risk-inbox__meta", formatDate(alert.createdAt) + " · " + type + " · " + state), element("p", "risk-inbox__meta", formatScore(evaluation.score) + " · Nivel: " + (alert.riskLevel || "Sin nivel") + " · Acción: " + (this.levels[evaluation.action] || "Sin acción")));
@@ -386,7 +386,7 @@ export default class RiskNotificationsView {
         const username = alert.websiteUsernameId || "Usuario no informado";
         const evaluatedAt = formatDate(evaluation.evaluatedAt || alert.createdAt);
         if (["identity", "registration"].includes(alert.operationType)) {
-            const labels = { pld_identity_review: "Identidad en revisión", pld_identity_failed: "Identidad rechazada", pld_identity_unavailable: "Verificación no confirmada", pld_shared_identity: "Identidad coincidente" };
+            const labels = { withdrawal_identity_review: "Identidad del retiro · revisión", pld_identity_review: "Identidad en revisión", pld_identity_failed: "Identidad rechazada", pld_identity_unavailable: "Verificación no confirmada", pld_shared_identity: "Identidad coincidente" };
             const isRegistration = alert.operationType === "registration";
             card.append(element("h4", "risk-detail__title", isRegistration ? "Señales de registro coincidentes" : labels[alert.noticeType] || "Identidad PLD"),
                 element("p", "risk-detail__text", isRegistration ? "Usuario " + username + " · Registro de perfil" : "Usuario " + username + " · Sesión " + (alert.sessionId || "sin referencia")),

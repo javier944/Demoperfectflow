@@ -2,6 +2,7 @@ import { NON_BILLABLE_BANK_ERRORS, bankTimeoutResponse } from "../config/bankVal
 import { expireBankValidationIfOverdue } from "./bankValidationTimeout.service.js";
 import { bankProviderAttribution } from "./clabeValidation.service.js";
 
+import { isHistoricalNonProductionBank } from "../config/realEvidence.js";
 import { DEMO_VALIDATION_SOURCE } from "../config/verificationPolicy.js";
 import { presentDemoBankValidation } from "./demoBankValidation.service.js";
 /** Normaliza datos del depósito, compara evidencias y coordina la aplicación de resultados bancarios. */
@@ -380,7 +381,7 @@ export async function reuseDepositVerification(clientId, input, deposit, verific
         error.code = "VALIDATION_LINK_CONFLICT";
         throw error;
     }
-    if (verification.source === DEMO_VALIDATION_SOURCE) {
+    if (isHistoricalNonProductionBank(verification)) {
         return { ...presentDemoBankValidation(verification), reused: Boolean(reused) };
     }
     const evidence = {

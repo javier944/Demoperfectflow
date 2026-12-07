@@ -219,7 +219,9 @@ export const prepareMerchantInstallation = async (req, res) => {
         }
 
         const configuration = req.body?.configuration || {};
-        const validated = validateInstallation(configuration, environment);
+        // Conserva parámetros AWS del mismo comercio si un consumidor anterior no los envía.
+        const previous = await findDeployment(clientId);
+        const validated = validateInstallation(configuration, environment, previous || {});
         const registered = await listDeploymentAddresses(environment);
         assertDeploymentAddresses(clientId, environment, validated, registered);
 
@@ -243,7 +245,7 @@ export const prepareMerchantInstallation = async (req, res) => {
         }
 
         const pldEvidenceKey = await getMerchantPldKey(clientId, environment);
-        const data = prepareInstallation(clientId, environment, configuration, pldEvidenceKey);
+        const data = prepareInstallation(clientId, environment, configuration, pldEvidenceKey, previous || {});
         await recordAudit({
             req,
             action: "merchant_installation_prepared",

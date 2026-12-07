@@ -5818,7 +5818,7 @@
             "url": "{{enterpriseUrl}}/api/enterprise/demo/installation",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"apiPublicUrl\": \"{{demoApiPublicUrl}}\",\n  \"demoOrigin\": \"{{demoOrigin}}\",\n  \"demoBackendUrl\": \"{{demoBackendUrl}}\",\n  \"demoPaymentProcessor\": \"test\",\n  \"existingApiKey\": \"{{demoClient1ApiKey}}\",\n  \"rotate\": false\n}",
+              "raw": "{\n  \"apiPublicUrl\": \"{{demoApiPublicUrl}}\",\n  \"demoOrigin\": \"{{demoOrigin}}\",\n  \"demoBackendUrl\": \"{{demoBackendUrl}}\",\n  \"demoPaymentProcessor\": \"{{demoPaymentProcessor}}\",\n  \"existingApiKey\": \"{{demoClient1ApiKey}}\",\n  \"rotate\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5828,6 +5828,179 @@
             "description": "Unicamente cliente 1. Usa la clave vigente o confirma explicitamente la rotacion. Devuelve los dos .env del Demo y las variables adicionales para su API."
           },
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "Identidad independiente",
+      "item": [
+        {
+          "name": "GET · Servicios independientes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{enterpriseToken}}"
+              }
+            ],
+            "url": "{{enterpriseUrl}}/api/identity-services?clientId={{clientId}}",
+            "description": "Consulta política, soporte y disponibilidad local del despliegue."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const policy = pm.response.json().data?.policy;",
+                  "  if (policy) pm.environment.set('identityServicePolicyVersion', policy.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Servicios independientes",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{enterpriseToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{enterpriseUrl}}/api/identity-services?clientId={{clientId}}",
+            "description": "Configuracion independiente del expediente PLD. Los servicios no seleccionados quedan desactivados; habilita solo el servicio contratado y revisa las tarifas. Envía una referencia UUID de cambio nueva. No ejecutar en lote sobre producci?n. Sólo administrador; Enterprise registra el actor autenticado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"expectedVersion\": {{identityServicePolicyVersion}},\n  \"changeId\": \"{{identityServiceChangeId}}\",\n  \"reason\": \"Cambio revisado de servicios independientes\",\n  \"services\": {\n    \"ine_ocr_front\": {\n      \"enabled\": true,\n      \"primaryProvider\": \"aws\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    },\n    \"ine_ocr_back\": {\n      \"enabled\": false,\n      \"primaryProvider\": \"aws\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    },\n    \"face_comparison\": {\n      \"enabled\": false,\n      \"primaryProvider\": \"aws\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    },\n    \"face_liveness\": {\n      \"enabled\": false,\n      \"primaryProvider\": \"aws\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    },\n    \"ine_nominal\": {\n      \"enabled\": false,\n      \"primaryProvider\": \"verificamex\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    },\n    \"curp_renapo\": {\n      \"enabled\": false,\n      \"primaryProvider\": \"verificamex\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    },\n    \"fiscal_rfc_validation\": {\n      \"enabled\": false,\n      \"primaryProvider\": \"verificamex\",\n      \"fallbackProvider\": null,\n      \"timeoutSeconds\": 20\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Servicios, Sesiones y Aserción de Operador",
+      "item": [
+        {
+          "name": "Aprovisionar o rotar clave independiente de operador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{enterpriseToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{enterpriseUrl}}/api/companies/{{clientId}}/backoffice-secrets/operator-assertion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rotate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reintentar activación de clave de operador sin rotar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{enterpriseToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{enterpriseUrl}}/api/companies/{{clientId}}/backoffice-secrets/operator-assertion/activate",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar contratación de servicios y sesiones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{enterpriseToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{enterpriseUrl}}/api/merchant-products?clientId={{clientId}}"
+          }
+        },
+        {
+          "name": "Guardar contratación de servicios y sesiones",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{enterpriseToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{enterpriseUrl}}/api/merchant-products?clientId={{clientId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"expectedVersion\": 0,\n  \"changeId\": \"{{$guid}}\",\n  \"reason\": \"Actualización comercial desde Enterprise\",\n  \"services\": {},\n  \"sessions\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     }
@@ -6080,7 +6253,72 @@
       "type": "string"
     },
     {
+      "key": "demoPaymentProcessor",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "demoClient1ApiKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityServiceIdempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityOperationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityLivenessSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityServicePolicyVersion",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "identityServiceChangeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityFrontImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityBackImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identitySelfieImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCic",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCitizenId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCurp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityRfc",
       "value": "",
       "type": "string"
     }

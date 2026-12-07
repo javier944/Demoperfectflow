@@ -6,6 +6,7 @@ const schema = new Schema({
     websiteUsernameId: { type: String, required: true },
     sessionId: { type: String, required: true },
     kycReferenceId: { type: String, required: true },
+    identityVersion: { type: Number, default: 0 },
     verificationId: String,
     rfc: { type: String, required: true },
     status: { type: String, enum: ["pending", "verified", "review", "unavailable"], required: true },

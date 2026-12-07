@@ -10,8 +10,35 @@ const htmlPage = options => new HtmlWebpackPlugin({
     favicon: path.resolve(__dirname, "src/assets/favicon.png"), ...options,
 });
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
+/** Redirección opcional sólo para ensayos HTTPS en la red local. */
+function localHttpsOrigin() {
+    const value = process.env.DEMO_LOCAL_HTTPS_ORIGIN;
+    if (!value) return null;
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+        url.pathname !== "/" || !/^(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(url.hostname)) {
+        throw new Error("DEMO_LOCAL_HTTPS_ORIGIN debe ser una dirección HTTPS privada.");
+    }
+    return url.origin;
+}
+
+function redirectLocalNetwork(req, res, origin) {
+    if (!origin || req.socket.encrypted || ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)) return false;
+    res.setHeader("Cache-Control", "no-store");
+    if (["GET", "HEAD"].includes(req.method)) {
+        res.writeHead(302, { Location: origin + "/" });
+        res.end();
+        return true;
+    }
+    // No procesar credenciales ni operaciones del comercio sobre HTTP de la red local.
+    res.writeHead(426, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ success: false, code: "DEMO_HTTPS_REQUIRED", message: "Abre el Demo desde la dirección HTTPS." }));
+    return true;
+}
+
 module.exports = async (environment, argv) => {
     const production = argv.mode === "production";
+    const mobileHttps = production ? null : localHttpsOrigin();
     const { createDemoRequestProxy } = await import("./src/server/apiProxy.js");
 
     return {
@@ -33,6 +60,7 @@ module.exports = async (environment, argv) => {
             setupMiddlewares(middlewares) {
                 const proxyRequest = createDemoRequestProxy();
                 middlewares.unshift((req, res, next) => {
+                    if (redirectLocalNetwork(req, res, mobileHttps)) return;
                     const url = new URL(req.url, "http://localhost");
                     const proxied = proxyRequest(req, res, url);
                     if (!proxied) return next();

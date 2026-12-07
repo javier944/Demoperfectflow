@@ -85,3 +85,8 @@ test("la interfaz contiene adaptación móvil y accesibilidad", () => {
     assert.match(css, /prefers-reduced-motion/);
     assert.match(html, /aria-live="polite"/);
 });
+
+test("la comprobación de identidad real pertenece al portal de retiro, no a un panel independiente del Demo", () => {
+    assert.doesNotMatch(html + js, /standaloneIdentityPanel|StandaloneIdentityFlow/);
+    assert.match(html, /dentro de la sesión de retiro cuando la política del comercio lo requiere/);
+});

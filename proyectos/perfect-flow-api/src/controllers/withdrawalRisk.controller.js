@@ -1,6 +1,6 @@
 import RiskAuthorization from "../models/RiskAuthorization.js";
 import CustomerRiskChange from "../models/CustomerRiskChange.js";
-import { presentRiskPolicy, previewRiskPolicy } from "../services/risk/riskPresentation.js";
+import { presentRiskPolicyForMerchant, previewRiskPolicy } from "../services/risk/riskPresentation.js";
 import { getRiskPolicy } from "../services/risk/withdrawalRisk.service.js";
 import { saveRiskPolicy, listRiskAlerts, listRiskWithdrawals, acknowledgeRiskAlert, attendRiskAlert, decideWithdrawalRisk, notifyWithdrawalPayment } from "../services/risk/riskAdministration.service.js";
 
@@ -33,7 +33,7 @@ export const readRiskPolicy = async (req, res, next) => {
         const response = {
             code: "RISK_POLICY",
             message: "Configuración de riesgo.",
-            data: presentRiskPolicy(await getRiskPolicy(merchant(req))),
+            data: await presentRiskPolicyForMerchant(await getRiskPolicy(merchant(req))),
             success: true,
             requestId: req.requestId,
             source: "perfect-flow"
@@ -90,7 +90,7 @@ export const updateRiskPolicy = async (req, res, next) => {
         const response = {
             code: "RISK_POLICY_SAVED",
             message: "Configuración de riesgo actualizada.",
-            data: presentRiskPolicy(await saveRiskPolicy(merchant(req), req.body, operator(req), { userId: req.body.operatorId, role: req.body.operatorRole, requestId: req.requestId })),
+            data: await presentRiskPolicyForMerchant(await saveRiskPolicy(merchant(req), req.body, operator(req), { userId: req.body.operatorId, role: req.body.operatorRole, requestId: req.requestId })),
             success: true,
             requestId: req.requestId,
             source: "perfect-flow"

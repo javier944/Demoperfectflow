@@ -16,6 +16,11 @@ const schema = new Schema({
     backofficeIdentity: String,
     reportingUri: { type: encrypted, required: true },
     infrastructureSecret: { type: encrypted, required: true },
+    awsRegion: String,
+    awsLivenessRegion: String,
+    awsLivenessStreamRoleArn: String,
+    awsProfile: String,
+    awsLivenessCaptureEnabled: { type: Boolean, default: false, validate: value => value === false },
     updatedBy: String,
     createdAt: Date,
     updatedAt: Date

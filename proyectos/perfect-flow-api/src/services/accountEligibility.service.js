@@ -1,4 +1,5 @@
 import { DEMO_VALIDATION_SOURCE } from "../config/verificationPolicy.js";
+import { hasNonProductionKyc, isHistoricalNonProductionBank } from "../config/realEvidence.js";
 import { isBankAccountBlocked } from "./bankAccountControl.service.js";
 import { hasManualBankAuthorization } from "./manualBankAuthorization.js";
 /** Evalúa identidad, evidencia bancaria y bloqueos antes de permitir el uso de una cuenta para retirar. */
@@ -7,7 +8,8 @@ import { isProcessorAuthorized } from "../backoffice/processorPermission.service
 import mongoose from "mongoose";
 import AccountVerification from "../models/AccountVerification.js";
 import DepositTransaction from "../models/DepositTransaction.js";
-import { compareNames } from "../utils/nameComparison.js";
+import { compareNames, isMinorNameDifference } from "../utils/nameComparison.js";
+import { readIdentityMatchMode, readNameCorroborationSatEvidence, evaluateMinorNameCorroboration, trustedNameBankEvidence, hasNameIdentityConflict } from "./nameIdentityCorroboration.service.js";
 import { extractDepositAccount } from "../utils/paymentData.js";
 import { getTrustedDepositEvidence } from "../utils/depositEvidence.js";
 
@@ -99,7 +101,7 @@ export const corroborateFiscalIdentityForWithdrawal = (profile, currentVerificat
         if (String(verification._id) === String(currentVerification._id)) {
             continue;
         }
-        if (!["stp", "verificamex"].includes(verification.bankProvider) || verification.bankEvidenceConfirmed !== true || verification.status !== "verified" || !["manual", "external_validation"].includes(verification.source)) {
+        if (verification.bankProvider !== "verificamex" || verification.bankEvidenceConfirmed !== true || verification.status !== "verified" || !["manual", "external_validation"].includes(verification.source)) {
             continue;
         }
         if (!clean(verification.trackingCode)) {
@@ -141,15 +143,16 @@ export const corroborateFiscalIdentityForWithdrawal = (profile, currentVerificat
 /**
  * Consulta las verificaciones del perfil antes de intentar corroborar su identidad fiscal.
   */
-const loadFiscalCorroboration = async (profile, currentVerification) => {
-    const candidates = await AccountVerification.find({
+const loadFiscalCorroboration = async (profile, currentVerification, session = null) => {
+    const query = AccountVerification.find({
         clientId: profile.clientId,
         websiteUsernameId: profile.websiteUsernameId,
         source: { $ne: DEMO_VALIDATION_SOURCE }
     }).sort({
         createdAt: -1,
         _id: -1
-    }).limit(200).lean();
+    }).limit(200);
+    const candidates = await (session ? query.session(session) : query).lean();
     return corroborateFiscalIdentityForWithdrawal(profile, currentVerification, candidates);
 };
 
@@ -167,12 +170,15 @@ const result = (eligible, code, evidence = null) => {
 /**
  * Evalúa la elegibilidad de la cuenta con identidad, titular, RFC y evidencia bancaria.
   */
-export const assessAccount = async (profile, account) => {
+export const assessAccount = async (profile, account, { session = null } = {}) => {
+    const withSession = query => (session ? query.session(session) : query);
     if (!profile || !account) {
         return result(false, "ACCOUNT_NOT_FOUND");
     }
+    // Un nombre de prueba puede revisarse, nunca autorizar un retiro real.
+    if (!clean(profile.kycProvider) || hasNonProductionKyc(profile)) return result(false, "KYC_EVIDENCE_REQUIRED");
     if (await isBankAccountBlocked(profile.clientId, account.clabe)) return result(false, "ACCOUNT_MANUALLY_BLOCKED");
-    if (profile.requiresCustomerService) {
+    if (profile.requiresCustomerService || profile.withdrawalBlocked === true) {
         return result(false, "CUSTOMER_SERVICE_REQUIRED");
     }
     if (account.withdrawalBlocked === true) {
@@ -199,27 +205,29 @@ export const assessAccount = async (profile, account) => {
     if (account.accountVerificationId && !mongoose.isValidObjectId(account.accountVerificationId)) {
         return result(false, "INVALID_VERIFICATION_REFERENCE");
     }
-    const verification = account.accountVerificationId ? await AccountVerification.findOne({
+    const verification = account.accountVerificationId ? await withSession(AccountVerification.findOne({
         ...filter,
         _id: account.accountVerificationId
-    }) : await AccountVerification.findOne({
+    })) : await withSession(AccountVerification.findOne({
         ...filter,
         status: "verified"
     }).sort({
         createdAt: -1
-    });
+    }));
     if (!verification) {
         return result(false, "VERIFICATION_EVIDENCE_MISSING");
     }
     // Una evidencia posterior de rechazo no se puede omitir escogiendo una
     // verificación histórica aprobada de la misma CLABE.
-    const [latest] = await AccountVerification.find(filter).sort({
+    const [latest] = await withSession(AccountVerification.find(filter).sort({
         createdAt: -1,
         _id: -1
-    }).limit(1);
+    }).limit(1));
     if (latest && String(latest._id) !== String(verification._id) && ["rejected", "review", "pending"].includes(latest.status)) {
         return result(false, "NEWER_VERIFICATION_REQUIRES_REVIEW");
     }
+    // El conector STP instalado era sandbox. Sus registros no acreditan titularidad real.
+    if (isHistoricalNonProductionBank(verification)) return result(false, "BANK_REAL_EVIDENCE_REQUIRED");
     // Ni una autorización histórica permite usar una verificación hoy rechazada.
     if (verification.status !== "verified" || verification.bankDataMatchesClabe === false) {
         return result(false, "VERIFICATION_NOT_APPROVED");
@@ -241,25 +249,27 @@ export const assessAccount = async (profile, account) => {
     if (!manuallyAuthorized && (verifiedHolder.decision === "no_match" || registeredHolder.decision === "no_match")) {
         return result(false, "NAME_MISMATCH");
     }
-    // Solo un operador puede resolver la incertidumbre, dejando motivo y actor.
-    if (verifiedHolder.decision === "review" || registeredHolder.decision === "review") {
-        if (!manuallyAuthorized) {
-            return result(false, "NAME_REVIEW_REQUIRED");
-        }
-    }
+    const nameNeedsReview = !manuallyAuthorized && (verifiedHolder.decision === "review" || registeredHolder.decision === "review");
+    // El nombre de la cuenta guardada nunca puede sustituir el titular bancario original.
+    if (nameNeedsReview && (!latest || String(latest._id) !== String(verification._id))) return result(false, "NEWER_VERIFICATION_REQUIRES_REVIEW");
+    if (nameNeedsReview && (!isMinorNameDifference(verifiedHolder) || !isMinorNameDifference(registeredHolder) ||
+        compareNames(bankName, account.beneficiaryName).decision !== "match")) return result(false, "NAME_REVIEW_REQUIRED");
     if (!manuallyAuthorized && !areTaxIdsCompatible(profile.fiscalIdentity?.rfc, verification.taxId)) {
         return result(false, "TAX_ID_MISMATCH");
     }
     let trustedProcessorRfc = null;
+    let sourceDeposit = null;
+    let processorAuthorized = null;
+    let sourceHolderReview = false;
     if (verification.source === "payment_processor") {
         if (!clean(verification.transactionId)) {
             return result(false, "DEPOSIT_REFERENCE_REQUIRED");
         }
-        const deposit = await DepositTransaction.findOne({
+        const deposit = await withSession(DepositTransaction.findOne({
             clientId: profile.clientId,
             websiteUsernameId: profile.websiteUsernameId,
             transactionId: verification.transactionId
-        });
+        }));
         if (!deposit) {
             return result(false, "DEPOSIT_EVIDENCE_MISSING");
         }
@@ -280,9 +290,9 @@ export const assessAccount = async (profile, account) => {
         if ((!manuallyAuthorized && compareNames(kycName, provider.holder).decision === "no_match") || compareNames(bankName, provider.holder).decision !== "match") {
             return result(false, "PROVIDER_NAME_CONFLICT");
         }
-        if (compareNames(kycName, provider.holder).decision === "review" && !manuallyAuthorized) {
-            return result(false, "PROVIDER_NAME_REVIEW_REQUIRED");
-        }
+        sourceHolderReview = !manuallyAuthorized && compareNames(kycName, provider.holder).decision === "review";
+        sourceDeposit = deposit;
+        processorAuthorized = authorized;
         trustedProcessorRfc = provider.taxId || null;
         if (!manuallyAuthorized && !areTaxIdsCompatible(profile.fiscalIdentity?.rfc, provider.taxId)) {
             return result(false, "TAX_ID_MISMATCH");
@@ -291,7 +301,19 @@ export const assessAccount = async (profile, account) => {
         // En verificaciones externas necesitamos identificador del proveedor.
         return result(false, "BANK_TRACKING_REQUIRED");
     }
+    let nameReconciliation = null;
+    if (nameNeedsReview) {
+        const mode = await readIdentityMatchMode(profile.clientId);
+        const satEvidence = mode === "strict" ? null : await readNameCorroborationSatEvidence(profile, undefined, session);
+        const corroboration = evaluateMinorNameCorroboration(profile, verification, {
+            mode, deposit: sourceDeposit, processorAuthorized, satEvidence, comparison: verifiedHolder
+        });
+        if (!corroboration.verified) return result(false, corroboration.reason === "NAME_FISCAL_CONTRADICTION" ? "TAX_ID_MISMATCH" : "NAME_REVIEW_REQUIRED");
+        nameReconciliation = corroboration;
+    }
+    if (sourceHolderReview && !nameReconciliation) return result(false, "PROVIDER_NAME_REVIEW_REQUIRED");
     const fiscalMatch = compareBankRfc(profile, account, verification, trustedProcessorRfc);
+    if (nameReconciliation && (fiscalMatch.matchRfc !== true || fiscalMatch.corroboratedFullRfc !== true)) return result(false, "TAX_ID_MISMATCH");
     if (fiscalMatch.matchRfc === false && !manuallyAuthorized) {
         return result(false, fiscalMatch.reason);
     }
@@ -299,7 +321,7 @@ export const assessAccount = async (profile, account) => {
     // Una cuenta sin RFC externo puede reutilizar la corroboración fiscal que
     // ya obtuvo otra CLABE, sin heredar la aprobación bancaria de esa CLABE.
     // No reescribir fiscalMatch.matchRfc: corresponde a la cuenta actual.
-    const corroboration = fiscalMatch.identityRequired && fiscalMatch.reason === "NO_TRUSTED_RFC" ? await loadFiscalCorroboration(profile, verification) : null;
+    const corroboration = fiscalMatch.identityRequired && fiscalMatch.reason === "NO_TRUSTED_RFC" ? await loadFiscalCorroboration(profile, verification, session) : null;
     return result(true, "AUTHORIZED", {
         matchRfc: fiscalMatch.matchRfc,
         matchRfcReason: corroboration ? "RFC_CORROBORATED_OTHER_ACCOUNT" : fiscalMatch.reason,
@@ -309,7 +331,8 @@ export const assessAccount = async (profile, account) => {
         manuallyAuthorized,
         verificationId: String(verification._id),
         matchAlgorithmVersion: verifiedHolder.algorithmVersion,
-        nameMatchScore: verifiedHolder.score
+        nameMatchScore: verifiedHolder.score,
+        ...(nameReconciliation ? { nameCorroborated: true, nameReconciliation } : {})
     });
 };
 
@@ -343,7 +366,50 @@ export const getEligibleAccounts = async profile => {
         matchRfcReason: check.evidence?.matchRfcReason || null,
         rfcSource: check.evidence?.rfcSource || "calculated",
         requiresIdentityConfirmation: check.evidence?.requiresIdentityConfirmation === true,
+        ...(check.evidence?.nameCorroborated === true ? { nameCorroborated: true } : {}),
         verifiedDate: account.verifiedDate || null,
         verifiedTime: account.verifiedTime || null
     }));
 };
+
+/**
+ * Candidato EXCLUSIVAMENTE para recopilar evidencia de revisión nominal.
+ * No crea cuenta, no modifica el estado bancario y no concede elegibilidad.
+ */
+export async function getNameReviewCandidate(profile, verificationId) {
+    if (!profile || profile.withdrawalBlocked === true || profile.requiresCustomerService === true ||
+        !getKycName(profile) || !mongoose.isValidObjectId(verificationId)) return null;
+    const mode = await readIdentityMatchMode(profile.clientId);
+    if (!["balanced", "flexible"].includes(mode)) return null;
+    const owner = { clientId: profile.clientId, websiteUsernameId: profile.websiteUsernameId };
+    if (!owner.clientId || !owner.websiteUsernameId) return null;
+    const verification = await AccountVerification.findOne({ ...owner, _id: verificationId,
+        status: "review", source: { $ne: DEMO_VALIDATION_SOURCE } }).lean();
+    if (!verification || verification.decisionSource === "backoffice" || verification.manuallyAuthorized === true ||
+        verification.bankDataMatchesClabe === false || verification.reconciliationRequired === true ||
+        !/^\d{18}$/.test(String(verification.clabe || ""))) return null;
+    if (await isBankAccountBlocked(profile.clientId, verification.clabe) ||
+        (profile.accounts || []).some(account => account.clabe === verification.clabe && account.withdrawalBlocked === true)) return null;
+    const [latest] = await AccountVerification.find({ ...owner, clabe: verification.clabe,
+        source: { $ne: DEMO_VALIDATION_SOURCE } }).sort({ createdAt: -1, _id: -1 }).limit(1).lean();
+    if (!latest || String(latest._id) !== String(verification._id)) return null;
+    const comparison = compareNames(getKycName(profile), verification.verifiedBeneficiaryName);
+    if (!isMinorNameDifference(comparison) || compareNames(getKycName(profile), profile.customerName).decision !== "match") return null;
+    const deposit = verification.source === "payment_processor" && clean(verification.transactionId) ?
+        await DepositTransaction.findOne({ ...owner, transactionId: verification.transactionId }).lean() : null;
+    const processorAuthorized = deposit?.confirmedData === true ?
+        await isProcessorAuthorized({ clientId: deposit.clientId, paymentProcessor: deposit.paymentProcessor }) : null;
+    const bank = trustedNameBankEvidence(profile, verification, deposit, processorAuthorized);
+    if (!bank || hasNameIdentityConflict(profile, verification, bank) ||
+        !areTaxIdsCompatible(profile.fiscalIdentity?.rfc, verification.taxId) ||
+        !areTaxIdsCompatible(profile.fiscalIdentity?.rfc, bank.taxId)) return null;
+    const corroboration = evaluateMinorNameCorroboration(profile, verification, { mode, deposit, processorAuthorized,
+        satEvidence: await readNameCorroborationSatEvidence(profile), comparison });
+    if (corroboration.reason === "NAME_FISCAL_CONTRADICTION" || corroboration.verified) return null;
+    return {
+        account: { clabe: verification.clabe, beneficiaryName: verification.verifiedBeneficiaryName,
+            bankName: verification.bankName || null, taxId: verification.taxId || bank.taxId || null,
+            accountVerificationId: String(verification._id) },
+        evidence: { verificationId: String(verification._id), mode, reason: "NAME_EVIDENCE_REVIEW" }
+    };
+}

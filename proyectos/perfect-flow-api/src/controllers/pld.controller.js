@@ -1,4 +1,9 @@
+import { createHash } from "node:crypto";
 import { listPldCustomers } from "../services/pldCustomerList.service.js";
+import { prepareRiskLock, acquireRiskLock } from "../services/risk/withdrawalRisk.service.js";
+import { getWithdrawalIdentityStatus } from "../services/withdrawalIdentity.service.js";
+import { assertCommercialCapabilityEnabled } from "../services/merchantProductPolicy.service.js";
+import { getKycName } from "../services/accountEligibility.service.js";
 import { countryOfBirthFromCurp, humanUpper } from "../services/profileContact.service.js";
 import { preparePldProfile } from "../services/pldProfile.service.js";
 import {
@@ -15,7 +20,7 @@ import { getPldPolicy, getWithdrawalPldStatus } from "../services/withdrawalPld.
 import { registeredPldRfc } from "../services/pldFiscal.service.js";
 import { getDomicileStatus } from "../services/pldDomicile.service.js";
 import BillingEvent from "../models/BillingEvent.js";
-import { PLD_BILLING_EVENT } from "../services/pldOperationalEvents.service.js";
+import { PLD_BILLING_EVENT, PLD_AWS_BILLING_EVENT } from "../services/pldOperationalEvents.service.js";
 import { dateFilter } from "../services/risk/riskAdministration.service.js";
 import PldDocument from "../models/PldDocument.js";
 import WithdrawalProfile from "../models/WithdrawalProfile.js";
@@ -114,6 +119,7 @@ export const getPldConsent = async (req, res) => {
 /** Crea o reutiliza una sesión de verificación de identidad V3 para el titular del comercio. */
 export const createPldIdentitySession = async (req, res) => {
     try {
+        await assertCommercialCapabilityEnabled(req.perfectFlowClientId, { sessionId: "pld_expedient" });
         const { websiteUsernameId, customerName } = req.perfectFlowCustomer;
         const { row, reused } = await startIdentity({
             clientId: req.perfectFlowClientId,
@@ -649,7 +655,9 @@ export const listPldIdentitySessions = async (req, res) => {
                     source: "perfect-flow"
                 });
             }
-            filter.status = req.query.status;
+            if (req.query.status === "verified") Object.assign(filter, { status: "verified", providerMode: { $ne: "aws_only" } });
+            else if (req.query.status === "review") filter.$or = [{ status: "review" }, { status: "verified", providerMode: "aws_only" }];
+            else filter.status = req.query.status;
         }
 
         const range = dateFilter(req.query);
@@ -659,7 +667,7 @@ export const listPldIdentitySessions = async (req, res) => {
 
         const [rows, total] = await Promise.all([
             PldIdentitySession.find(filter)
-                .select("websiteUsernameId sessionId status reason providerStatus result faceMatch createdAt checkedAt evidenceStatus files.providerFileId")
+                .select("websiteUsernameId sessionId status reason providerStatus providerMode fallbackUsed uncoveredServices result faceMatch createdAt checkedAt evidenceStatus files.providerFileId")
                 .sort({ createdAt: -1, _id: -1 })
                 .skip((page - 1) * 30)
                 .limit(30)
@@ -670,7 +678,7 @@ export const listPldIdentitySessions = async (req, res) => {
         const events = rows.length
             ? await BillingEvent.find({
                 clientId,
-                eventType: PLD_BILLING_EVENT,
+                eventType: { $in: [PLD_BILLING_EVENT, PLD_AWS_BILLING_EVENT] },
                 referenceId: { $in: rows.map(row => row.sessionId) }
             }).select("referenceId status quantity").lean()
             : [];
@@ -680,9 +688,12 @@ export const listPldIdentitySessions = async (req, res) => {
         const output = rows.map(row => ({
             websiteUsernameId: row.websiteUsernameId,
             sessionId: row.sessionId,
-            status: row.status,
-            reason: row.reason || null,
+            status: row.providerMode === "aws_only" && row.status === "verified" ? "review" : row.status,
+            reason: row.providerMode === "aws_only" && row.status === "verified" ? "OFFICIAL_IDENTITY_CHECKS_REQUIRED" : row.reason || null,
             providerStatus: row.providerStatus || null,
+            providerMode: row.providerMode || "verificamex_v3",
+            fallbackUsed: Boolean(row.fallbackUsed),
+            uncoveredServices: row.uncoveredServices || [],
             result: row.result ?? null,
             faceMatch: row.faceMatch ?? null,
             createdAt: row.createdAt,
@@ -861,7 +872,7 @@ export const getPldCase = async (req, res) => {
             }).select("+identity +consent").lean()
             : null;
 
-        const attemptFields = "sessionId status reason providerStatus result faceMatch evidenceStatus evidenceCheckedAt createdAt files";
+        const attemptFields = "sessionId status reason providerStatus providerMode fallbackUsed uncoveredServices result faceMatch evidenceStatus evidenceCheckedAt createdAt files";
         const attemptFilter = { clientId, websiteUsernameId };
         const attempts = await PldIdentitySession.find(attemptFilter)
             .select(attemptFields)
@@ -912,9 +923,12 @@ export const getPldCase = async (req, res) => {
 
         const identityAttempts = attempts.map(attempt => ({
             sessionId: attempt.sessionId,
-            status: attempt.status,
-            reason: attempt.reason || null,
+            status: attempt.providerMode === "aws_only" && attempt.status === "verified" ? "review" : attempt.status,
+            reason: attempt.providerMode === "aws_only" && attempt.status === "verified" ? "OFFICIAL_IDENTITY_CHECKS_REQUIRED" : attempt.reason || null,
             providerStatus: attempt.providerStatus || null,
+            providerMode: attempt.providerMode || "verificamex_v3",
+            fallbackUsed: Boolean(attempt.fallbackUsed),
+            uncoveredServices: attempt.uncoveredServices || [],
             result: attempt.result ?? null,
             faceMatch: attempt.faceMatch ?? null,
             evidenceStatus: attempt.evidenceStatus || "pending",
@@ -978,7 +992,7 @@ export const getPldCase = async (req, res) => {
             });
         }
 
-        const currentIdentity = identity?.status === "verified" && identity.identity
+        const currentIdentity = identity?.status === "verified" && identity.providerMode !== "aws_only" && identity.identity
             ? decryptJson(identity.identity, evidenceContext(identity, "identity"))
             : null;
         const currentProfile = await WithdrawalProfile.findOne({ clientId, websiteUsernameId })
@@ -992,7 +1006,7 @@ export const getPldCase = async (req, res) => {
             : null;
 
         let identityData = inspectedData;
-        if (selectedIdentity?.status === "verified" && inspectedData) {
+        if (selectedIdentity?.status === "verified" && selectedIdentity.providerMode !== "aws_only" && inspectedData) {
             const upperFields = {};
             for (const key of ["nombres", "apellidoPaterno", "apellidoMaterno", "legalName", "address"]) {
                 if (typeof inspectedData[key] === "string") {
@@ -1234,7 +1248,7 @@ export const validatePldRfc = async (req, res) => {
             clientId,
             websiteUsernameId,
             webSiteKycStatus: "verified"
-        });
+        }).lean();
         if (!session || !profile?.kycReferenceId || session.providerId !== profile.kycReferenceId) {
             return res.status(409).json({
                 success: false,
@@ -1245,6 +1259,34 @@ export const validatePldRfc = async (req, res) => {
                 source: "perfect-flow"
             });
         }
+
+        // Si existe una comprobación de identidad de retiro pendiente en esta sesión, no permitir consulta fiscal antes de resolverla.
+        if (req.withdrawalPldPortal?.session) {
+            const boundClabe = req.withdrawalPldPortal.session.pendingPldAccount?.clabe;
+            const boundAccount = (profile.accounts || []).find(item => item.clabe === boundClabe) || null;
+            if (boundAccount) {
+                const idState = await getWithdrawalIdentityStatus(req.withdrawalPldPortal.session, profile, boundAccount);
+                if (idState?.required && !idState.ready) {
+                    return res.status(409).json({
+                        success: false,
+                        code: "IDENTITY_VERIFICATION_REQUIRED_BEFORE_RFC",
+                        data: null,
+                        message: "Completa primero la verificación de identidad antes de validar el RFC.",
+                        requestId: req.requestId,
+                        source: "perfect-flow"
+                    });
+                }
+            }
+        }
+
+        const pldIdentityFingerprint = p => createHash("sha256").update(JSON.stringify([
+            String(getKycName(p) || "").normalize("NFC").trim().replace(/\s+/g, " ").toUpperCase(),
+            String(p?.fiscalIdentity?.fechaNacimiento || ""),
+            String(p?.kycReferenceId || "")
+        ])).digest("hex");
+        const initialVersion = Number(profile.identityVersion || 0);
+        const initialFingerprint = pldIdentityFingerprint(profile);
+        const initialRfc = profile.fiscalIdentity?.rfc;
 
         const previousFiscal = req.withdrawalPldPortal && req.body?.rfc === undefined
             ? await latestFiscalAttempt(owner, profile)
@@ -1286,35 +1328,60 @@ export const validatePldRfc = async (req, res) => {
         }
 
         const now = getDateTimeParts();
-        const result = await WithdrawalProfile.updateOne(
-            {
+        await prepareRiskLock(clientId, websiteUsernameId);
+        let applied = false;
+        await inTransaction(async mongoSession => {
+            await acquireRiskLock(clientId, websiteUsernameId, mongoSession);
+            const freshProfile = await WithdrawalProfile.findOne({
                 _id: profile._id,
-                kycReferenceId: profile.kycReferenceId,
-                webSiteKycStatus: "verified",
-                "fiscalIdentity.rfc": profile.fiscalIdentity.rfc
-            },
-            {
-                $set: {
-                    "fiscalIdentity.rfc": rfc,
-                    "fiscalIdentity.suppliedRfc": rfc,
-                    "fiscalIdentity.rfcSource": "sat_provider",
-                    "fiscalIdentity.status": "confirmed",
-                    "fiscalIdentity.confirmationSource": "verificamex_sat",
-                    "fiscalIdentity.confirmationReferenceId": session.sessionId,
-                    "fiscalIdentity.confirmedDate": now.date,
-                    "fiscalIdentity.confirmedTime": now.time,
-                    "fiscalIdentity.satValidationId": String(evidence._id),
-                    "fiscalIdentity.satKycReferenceId": profile.kycReferenceId,
-                    "fiscalIdentity.satVerifiedAt": new Date()
-                }
+                clientId,
+                websiteUsernameId,
+                webSiteKycStatus: "verified"
+            }).session(mongoSession).lean();
+            if (!freshProfile ||
+                Number(freshProfile.identityVersion || 0) !== initialVersion ||
+                pldIdentityFingerprint(freshProfile) !== initialFingerprint ||
+                freshProfile.fiscalIdentity?.rfc !== initialRfc) {
+                return;
             }
-        );
-        if (result.matchedCount !== 1) {
+            const versionFilter = initialVersion === 0
+                ? [{ identityVersion: 0 }, { identityVersion: null }, { identityVersion: { $exists: false } }]
+                : [{ identityVersion: initialVersion }];
+            const result = await WithdrawalProfile.updateOne(
+                {
+                    _id: profile._id,
+                    clientId,
+                    websiteUsernameId,
+                    kycReferenceId: profile.kycReferenceId,
+                    webSiteKycStatus: "verified",
+                    "fiscalIdentity.rfc": initialRfc,
+                    $or: versionFilter
+                },
+                {
+                    $set: {
+                        "fiscalIdentity.rfc": rfc,
+                        "fiscalIdentity.suppliedRfc": rfc,
+                        "fiscalIdentity.rfcSource": "sat_provider",
+                        "fiscalIdentity.status": "confirmed",
+                        "fiscalIdentity.confirmationSource": "verificamex_sat",
+                        "fiscalIdentity.confirmationReferenceId": session.sessionId,
+                        "fiscalIdentity.confirmedDate": now.date,
+                        "fiscalIdentity.confirmedTime": now.time,
+                        "fiscalIdentity.satValidationId": String(evidence._id),
+                        "fiscalIdentity.satKycReferenceId": profile.kycReferenceId,
+                        "fiscalIdentity.satVerifiedAt": new Date()
+                    }
+                },
+                { session: mongoSession }
+            );
+            applied = result.matchedCount === 1;
+        });
+        if (!applied) {
             return res.status(409).json({
                 success: false,
                 code: "RFC_IDENTITY_CHANGED",
                 data: null,
-                message: "La identidad cambió; solicita una revisión.",
+                message: "La identidad cambió durante la consulta fiscal; solicita una revisión.",
                 requestId: req.requestId,
                 source: "perfect-flow"
             });

@@ -6,10 +6,16 @@ const evidenceType = {
     INE_FRONT: ["INE - frente", "ine-frente"],
     ID_FRONT: ["Identificación - frente", "identificacion-frente"],
     INE_BACK: ["INE - reverso", "ine-reverso"],
+    INE_FRONT_ORIGINAL: ["INE - captura frontal original", "ine-frente-original"],
+    INE_BACK_ORIGINAL: ["INE - captura posterior original", "ine-reverso-original"],
     ID_BACK: ["Identificación - reverso", "identificacion-reverso"],
     FACE: ["Selfie", "selfie"],
     CROP_DOCUMENT_PORTRAIT: ["Retrato del documento", "retrato-documento"],
     CROP_LIVE_PORTRAIT: ["Retrato de la prueba de vida", "retrato-prueba-vida"],
+    LIVENESS_AUDIT_1: ["Prueba de vida · Auditoría 1", "liveness-auditoria-1"],
+    LIVENESS_AUDIT_2: ["Prueba de vida · Auditoría 2", "liveness-auditoria-2"],
+    LIVENESS_AUDIT_3: ["Prueba de vida · Auditoría 3", "liveness-auditoria-3"],
+    LIVENESS_AUDIT_4: ["Prueba de vida · Auditoría 4", "liveness-auditoria-4"],
     PDF_VERIFICATION_REPORT: ["Reporte de verificación", "reporte-verificacion"],
     VIDEO: ["Video de verificación", "video-verificacion"],
     address_proof: ["Comprobante de domicilio", "domicilio"],
@@ -112,10 +118,27 @@ export default class PldEvidenceView {
             if (attempt.createdAt) {
                 card.append(element("p", "pld-evidence__meta", "Fecha: " + mexicoDates.format(attempt.createdAt)));
             }
+            if (attempt.providerMode) {
+                const modeNames = {
+                    verificamex_v3: "Verificamex integral",
+                    aws_verificamex_hybrid: "Amazon AWS + Verificamex oficial (INE/CURP)",
+                    aws_only: "Solo Amazon AWS (sin validación oficial INE/CURP)"
+                };
+                const providerLabel = (modeNames[attempt.providerMode] || attempt.providerMode) +
+                    (attempt.fallbackUsed ? " · Respaldo automático utilizado" : "");
+                card.append(element("p", "pld-evidence__meta", "Proveedor: " + providerLabel));
+            }
+            if (Array.isArray(attempt.uncoveredServices) && attempt.uncoveredServices.length) {
+                card.append(element("p", "pld-evidence__meta", "Servicios descubiertos: " + attempt.uncoveredServices.join(", ")));
+            }
             if (attempt.providerStatus === "FINISHED" && attempt.result === 100) {
-                card.append(element("p", "pld-evidence__meta", "Verificamex: verificación exitosa (100/100)"));
+                const okName = ["aws_verificamex_hybrid", "aws_only"].includes(attempt.providerMode) ? "Amazon AWS" : "Verificamex";
+                card.append(element("p", "pld-evidence__meta", okName + ": verificación exitosa (100/100)"));
             } else if (Number.isFinite(attempt.result)) {
                 card.append(element("p", "pld-evidence__meta", "Resultado proveedor: " + attempt.result + "/100"));
+            }
+            if (Number.isFinite(attempt.awsConfidence)) {
+                card.append(element("p", "pld-evidence__meta", "Prueba de vida AWS: " + attempt.awsConfidence.toFixed(2) + "%"));
             }
             if (Number.isFinite(attempt.faceMatch)) {
                 card.append(element("p", "pld-evidence__meta", "Coincidencia facial: " + attempt.faceMatch.toFixed(2) + "%"));

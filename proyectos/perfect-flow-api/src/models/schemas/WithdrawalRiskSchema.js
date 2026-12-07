@@ -93,6 +93,23 @@ export const riskPolicySchema = new Schema({
     pldWithdrawalNumber: { type: Number, min: 1, max: 1000000, default: 1 },
     pldAccumulatedAmount: { type: Number, min: 0, max: 100000000, default: 0 },
     pldPrivacyNoticeVersion: { type: String, maxlength: 128, default: "" },
+    withdrawalIdentityEnabled: { type: Boolean, default: false },
+    withdrawalIdentityServices: {
+        type: new Schema({
+            ine_ocr_front: { type: Boolean, default: false },
+            ine_ocr_back: { type: Boolean, default: false },
+            face_liveness: { type: Boolean, default: false },
+            face_comparison: { type: Boolean, default: false },
+            ine_nominal: { type: Boolean, default: false },
+            curp_renapo: { type: Boolean, default: false }
+        }, { _id: false, strict: "throw" }),
+        default: () => ({})
+    },
+    withdrawalIdentityNumber: { type: Number, min: 1, max: 1000000, default: 1 },
+    withdrawalIdentityAccumulatedAmount: { type: Number, min: 0, max: 100000000, default: 0 },
+    withdrawalIdentityValidityDays: { type: Number, min: 0, max: 365, default: 0 },
+    withdrawalIdentityAutoReplaceFromOcr: { type: Boolean, default: false },
+    identityMatchMode: { type: String, enum: ["strict", "balanced", "flexible"], default: "balanced" },
     periodDays: {
         type: Number,
         required: true

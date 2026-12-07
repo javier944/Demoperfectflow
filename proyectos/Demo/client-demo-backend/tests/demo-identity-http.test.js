@@ -64,7 +64,8 @@ test("El backend del comercio conserva perfil, referencia KYC y límites del san
     );
     assert.equal(requests[0].path, "/api/v1/rfc/profile");
     assert.equal(requests[0].body.websiteUsernameId, "sandbox-user");
-    assert.equal(requests[0].body.kycReferenceId, "sandbox-sandbox-user");
+    assert.equal(requests[0].body.kycProvider, "merchant_kyc");
+    assert.equal(requests[0].body.kycReferenceId, "KYC-verified-sandbox-user");
     assert.equal(requests[0].body.phone, "+12025550123");
     assert.equal(requests[0].body.email, "jugador.demo@example.test");
     assert.equal(

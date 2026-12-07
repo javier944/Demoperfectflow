@@ -60,6 +60,7 @@ test("no reutiliza identificación vencida, incompleta, pendiente, de otro titul
         [{ ...row, status: "review" }, identity, profile],
         [{ ...row, evidenceStatus: "pending" }, identity, profile],
         [{ ...row, providerId: null }, identity, profile],
+        [{ ...row, providerMode: "aws_only" }, identity, profile],
         [row, { ...identity, expiryYear: 2025 }, profile],
         [row, { ...identity, address: "" }, profile],
         [row, { ...identity, legalName: "OTRO NOMBRE COMPLETO" }, profile],
@@ -84,7 +85,7 @@ test("consulta únicamente identidad vinculada al comercio y usuario de la trans
             return query({ identitySessionId: row.sessionId }, "identitySessionId +domicile +profile");
         });
         t.mock.method(PldIdentitySession, "findOne", filter => {
-            assert.deepEqual(filter, { ...owner, sessionId: row.sessionId, status: "verified" });
+            assert.deepEqual(filter, { ...owner, sessionId: row.sessionId, status: "verified", providerMode: { $ne: "aws_only" } });
             return query(encrypted, "+identity");
         });
         t.mock.method(WithdrawalProfile, "findOne", filter => {

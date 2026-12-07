@@ -11,6 +11,36 @@ import { compareNames } from "../utils/nameComparison.js";
 import { getDomicileStatus } from "./pldDomicile.service.js";
 import { getPldProfileRequirements } from "./pldWithdrawalProfile.service.js";
 import { declarationStatus } from "./pldDeclarations.service.js";
+import MerchantProductPolicy from "../models/MerchantProductPolicy.js";
+
+const readExplicitPldContract = async (clientId, mongoSession) => {
+    const query = MerchantProductPolicy.findOne({ clientId }).sort({ version: -1 });
+    const stored = await (mongoSession ? query.session(mongoSession) : query).lean();
+    if (!stored) return null;
+    const entry = stored.sessions?.pld_expedient;
+    return {
+        contracted: entry?.contracted === true,
+        enabled: entry?.contracted === true && entry?.enabled === true
+    };
+};
+
+const evaluatePldActivation = async (clientId, mongoSession, { requireEnv = true } = {}) => {
+    if (requireEnv && !withdrawalPldEnabled()) return { active: false, settings: {} };
+    const settings = await getPldPolicy(clientId, mongoSession);
+    if (settings.pldEnabled === false) return { active: false, settings };
+    const contract = await readExplicitPldContract(clientId, mongoSession);
+    if (contract && !contract.enabled) {
+        // Si Reglas de riesgo exige PLD explícitamente (pldEnabled === true), nunca degradar silenciosamente el control de seguridad.
+        if (settings.pldEnabled === true) {
+            throw Object.assign(
+                new Error("La política de riesgo exige PLD pero la sesión pld_expedient no está contratada o habilitada."),
+                { status: 403, code: contract.contracted ? "SESSION_DISABLED" : "SESSION_NOT_CONTRACTED" }
+            );
+        }
+        return { active: false, settings };
+    }
+    return { active: true, settings };
+};
 
 /** La política pertenece al comercio, no al entorno ni a los datos enviados por el jugador. */
 export const withdrawalPldEnabled = () => process.env.PLD_IDENTITY_ENABLED === "true";
@@ -22,14 +52,15 @@ export async function getPldPolicy(clientId, mongoSession) {
 }
 
 export async function getWithdrawalPldStatus(clientId, websiteUsernameId, profile, mongoSession, input) {
-    if (!withdrawalPldEnabled() || (await getPldPolicy(clientId, mongoSession)).pldEnabled === false) return { required: false, ready: true, pending: [] };
+    const { active } = await evaluatePldActivation(clientId, mongoSession);
+    if (!active) return { required: false, ready: true, pending: [] };
     const owner = { clientId, websiteUsernameId };
     const read = query => (mongoSession ? query.session(mongoSession) : query).lean();
     if (profile === undefined) profile = await read(WithdrawalProfile.findOne(owner));
     const dossier = await read(PldCase.findOne(owner).select("+profile +declarations +domicile +declarationsReview"));
     const pending = [];
     const row = dossier?.identitySessionId && await read(PldIdentitySession.findOne({ ...owner,
-        sessionId: dossier.identitySessionId, status: "verified" }).select("+identity"));
+        sessionId: dossier.identitySessionId, status: "verified", providerMode: { $ne: "aws_only" } }).select("+identity"));
     const identity = row?.identity && decryptJson(row.identity, evidenceContext(row, "identity"));
     const identityReady = Boolean(identity && row.providerId && profile?.webSiteKycStatus === "verified" &&
         profile.kycReferenceId === row.providerId && Number(identity.expiryYear) >= new Date().getUTCFullYear() &&
@@ -61,8 +92,8 @@ export async function getWithdrawalPldStatus(clientId, websiteUsernameId, profil
 
 /** Cuenta operaciones autorizadas, pagadas o devueltas; no cuenta borradores ni reintentos. */
 export async function withdrawalPldThreshold(clientId, websiteUsernameId, input = {}, mongoSession) {
-    const settings = await getPldPolicy(clientId, mongoSession);
-    if (settings.pldEnabled === false) return false;
+    const { active, settings } = await evaluatePldActivation(clientId, mongoSession, { requireEnv: false });
+    if (!active || settings.pldEnabled === false) return false;
     const from = settings.pldWithdrawalNumber ?? 1;
     const amount = settings.pldAccumulatedAmount ?? 0;
     if (from === 1) return true;

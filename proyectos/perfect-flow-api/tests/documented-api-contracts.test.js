@@ -22,12 +22,12 @@ const fiscal = Object.assign({}, customer, {
     fechaNacimiento: "1990-05-15",
     webSiteKycStatus: "verified",
     kycProvider: "kyc-comercio",
-    kycReferenceId: "kyc-test",
+    kycReferenceId: "KYC-REGISTRY-1001",
     rfc: "GALA900515ABC",
 });
 const deposit = Object.assign({}, customer, {
     transactionId: "deposit-test",
-    paymentProcessor: "processor-test",
+    paymentProcessor: "merchant-payments",
     amount: 100,
     currency: "MXN",
     beneficiaryName: customer.customerName,
@@ -92,31 +92,43 @@ test("Un depósito crea perfil pero no acredita KYC ni cuenta", async () => {
     assert.equal(response.data.bankAccountStatus, "not_verified");
     const validate = await request("/api/v1/accounts/validation", deposit);
     assert.equal(validate.status, 503);
-    assert.equal(validate.data.code, "STP_DISABLED");
+    assert.equal(validate.data.code, "STP_PRODUCTION_UNSUPPORTED");
     assert.equal(validate.data.canWithdraw, false);
     assert.equal(validate.data.billable, false);
     // Sin KYC se alcanza el proveedor. Su falta de configuración no autoriza una cuenta.
 });
-test("PerfectFlow impide registrar una identidad simulada en producción", async () => {
-    process.env.NODE_ENV = "production";
-    try {
-        const response = await request("/api/v1/rfc/profile", {
-            ...fiscal, kycProvider: "demo_simulation",
-        });
-        assert.equal(response.status, 403);
-        assert.equal(response.data.code, "DEMO_KYC_DISABLED");
-        assert.equal(await mongoose.models.WithdrawalProfile.countDocuments({ clientId }), 0);
-        assert.equal(await mongoose.models.BillingEvent.countDocuments({ clientId }), 0);
-    } finally {
-        process.env.NODE_ENV = "test";
-    }
-});
-test("KYC aprobado y STP sin configurar: error explícito sin orden ni cargo bancario", async () => {
+for (const envMode of ["development", "test", "production"]) {
+    test("PerfectFlow impide registrar identidad simulada aun con banderas antiguas en " + envMode, async () => {
+        const prevMode = process.env.NODE_ENV;
+        const prevSimulationIds = process.env.DEMO_KYC_SIMULATION_USER_IDS;
+        process.env.NODE_ENV = envMode;
+        process.env.DEMO_KYC_SIMULATION_USER_IDS = customer.websiteUsernameId;
+        try {
+            for (const body of [
+                { ...fiscal, kycProvider: "demo_simulation" },
+                { ...fiscal, kycProvider: "Sandbox" },
+                { ...fiscal, kycReferenceId: "kyc-test-1001" },
+            ]) {
+                const response = await request("/api/v1/rfc/profile", body);
+                assert.equal(response.status, 403);
+                assert.equal(response.data.code, "DEMO_KYC_DISABLED");
+                assert.equal(await mongoose.models.WithdrawalProfile.countDocuments({ clientId }), 0);
+                assert.equal(await mongoose.models.BillingEvent.countDocuments({ clientId }), 0);
+            }
+        } finally {
+            if (prevMode === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = prevMode;
+            if (prevSimulationIds === undefined) delete process.env.DEMO_KYC_SIMULATION_USER_IDS;
+            else process.env.DEMO_KYC_SIMULATION_USER_IDS = prevSimulationIds;
+        }
+    });
+}
+test("KYC aprobado y STP sin integración real: error explícito sin orden ni cargo bancario", async () => {
     assert.equal((await request("/api/v1/rfc/profile", fiscal)).status, 200);
     await request("/api/v1/deposits", deposit);
     const response = await request("/api/v1/accounts/validation", deposit);
     assert.equal(response.status, 503, JSON.stringify(response));
-    assert.equal(response.data.code, "STP_DISABLED");
+    assert.equal(response.data.code, "STP_PRODUCTION_UNSUPPORTED");
     assert.equal(await mongoose.models.StpPennyTest.countDocuments({}), 0);
     assert.equal(
         await mongoose.models.BillingEvent.countDocuments({
@@ -173,8 +185,8 @@ test("El estado publicado distingue timeout, conciliación y posibilidad de otro
         trackingCode: "tracking-timeout-test",
         source: "external_validation",
         status: "pending",
-        bankProvider: "stp",
-        providerPolicy: { version: 0, primaryProvider: "stp" },
+        bankProvider: "verificamex",
+        providerPolicy: { version: 0, primaryProvider: "verificamex" },
         providerBillingAttemptId: "attempt-timeout-test",
         createdAt: new Date(Date.now() - 11 * 60_000),
     });
@@ -195,6 +207,27 @@ test("El estado publicado distingue timeout, conciliación y posibilidad de otro
         errorTime: result.data.errorTime,
         requestId: result.data.requestId,
     });
+});
+test("Una validación histórica STP no acredita titularidad, no se factura y conserva conciliación", async () => {
+    const old = await mongoose.models.AccountVerification.create({
+        clientId, websiteUsernameId: customer.websiteUsernameId,
+        clabe: deposit.clabe, expectedBeneficiaryName: customer.customerName,
+        transactionId: deposit.transactionId, trackingCode: "tracking-existing-stp",
+        source: "external_validation", status: "verified", bankProvider: "stp",
+        bankEvidenceConfirmed: true, reconciliationRequired: true,
+    });
+    const path = "/api/v1/accounts/validation/" + old.trackingCode + "?websiteUsernameId=" + customer.websiteUsernameId;
+    const result = await request(path, undefined, "GET");
+    assert.equal(result.status, 200);
+    assert.equal(result.data.historicalNonProduction, true);
+    assert.equal(result.data.historicalStatus, "verified");
+    assert.equal(result.data.status, "review");
+    assert.equal(result.data.bankProvider, "stp");
+    assert.equal(result.data.canWithdraw, false);
+    assert.equal(result.data.bankEvidenceConfirmed, false);
+    assert.equal(result.data.billable, false);
+    assert.equal(result.data.reconciliationRequired, true);
+    assert.equal(await mongoose.models.BillingEvent.countDocuments({}), 0);
 });
 test("La sesión de seguimiento abre la validación del cliente sin repetir la operación bancaria", async () => {
     const { AccountVerification, AccountVerificationSession, ProviderBillingAttempt } = mongoose.models;
@@ -326,10 +359,15 @@ test("El catálogo de métodos de retiro coincide con las capacidades HTTP", asy
     const endpoint = guide.endpoints.find((item) => item.id === "capacidades");
     const result = await request(endpoint.path, undefined, endpoint.method);
     assert.equal(result.status, endpoint.httpStatus);
-    assert.deepEqual(result.data, { ...endpoint.response, requestId: result.data.requestId });
+    const { capabilitiesStatus, commercialPolicyVersion, services, sessions, ...legacy } = result.data;
+    assert.deepEqual(legacy, { ...endpoint.response, requestId: result.data.requestId });
+    assert.equal(capabilitiesStatus, "available");
+    assert.equal(typeof commercialPolicyVersion, "number");
+    assert.ok(Array.isArray(services) && services.length >= 10);
+    assert.ok(Array.isArray(sessions) && sessions.length === 4);
 });
-test("Evidencia certera compatible se reutiliza sin consultar STP deshabilitado", async () => {
-    await authorizeProcessor(clientId, "processor-test");
+test("Evidencia certera compatible se reutiliza sin consultar el STP no disponible", async () => {
+    await authorizeProcessor(clientId, "merchant-payments");
     await request("/api/v1/rfc/profile", fiscal);
     const certain = Object.assign({}, deposit, { confirmedData: true });
     await request("/api/v1/deposits", certain);

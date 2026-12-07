@@ -110,6 +110,8 @@ export const processDeposit = async (input, fromCashier, operationId, req) => {
             operationStage = "validation_reconciliation_required";
         } else if (validation.data?.status === "rejected") {
             operationStage = "validation_rejected";
+        } else if (validation.status >= 200 && validation.status < 300 && validation.data?.status === "review" && validation.data?.success === true && validation.data?.canWithdraw === false && (validation.data?.code === "ACCOUNT_IDENTITY_REVIEW" || validation.data?.bankEvidenceConfirmed === true) && validation.data?.simulation !== true) {
+            operationStage = "validation_review";
         } else if (validation.status < 200 || validation.status >= 300) {
             operationStage = "validation_error";
         }

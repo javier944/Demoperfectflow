@@ -20,7 +20,7 @@ const legalName = "JAVIER ANTONIO BENITEZ ISLAS";
 const rfc = "BEIJ870827ABC";
 const deposit = {
     websiteUsernameId: "demo-1001", customerName: alias,
-    transactionId: "deposito-demo-alias", paymentProcessor: "test",
+    transactionId: "deposito-demo-alias", paymentProcessor: "configured-processor",
     amount: 50000, currency: "MXN", beneficiaryName: legalName,
     clabe: "722969010877618364", email: null, rfc: null, confirmedData: true
 };
@@ -28,7 +28,7 @@ const kyc = {
     websiteUsernameId: deposit.websiteUsernameId, customerName: alias,
     nombres: "JAVIER ANTONIO", apellidoPaterno: "BENITEZ", apellidoMaterno: "ISLAS",
     fechaNacimiento: "1987-08-27", rfc, webSiteKycStatus: "verified",
-    kycProvider: "sandbox", kycReferenceId: "kyc-demo-alias"
+    kycProvider: "verified-provider-fixture", kycReferenceId: "provider-reference-alias"
 };
 let memory, server, base;
 before(async () => {
@@ -40,7 +40,7 @@ before(async () => {
 beforeEach(async () => {
     memory.clear();
     await seedMerchant(clientId, "alias-test-key");
-    await authorizeProcessor(clientId, "test");
+    await authorizeProcessor(clientId, "configured-processor");
 });
 after(async () => {
     await new Promise(resolve => server.close(resolve));
@@ -88,6 +88,51 @@ test("el alias idéntico permite conservar el depósito pendiente de KYC y evalu
     assert.equal(result.body.canWithdraw, true);
 });
 
+test("ISAS / ISLAS: una evaluación de revisión se registra sin rechazar ni autorizar y conserva su referencia", async () => {
+    const captured = { ...kyc, apellidoMaterno: "ISAS", rfc: null };
+    assert.equal((await request("/api/v1/rfc/profile", captured)).status, 200);
+    assert.equal((await request("/api/v1/deposits", deposit)).status, 201);
+    const first = await request("/api/v1/accounts/verified", deposit);
+    assert.equal(first.status, 202, JSON.stringify(first.body));
+    assert.equal(first.body.success, true);
+    assert.equal(first.body.code, "ACCOUNT_IDENTITY_REVIEW");
+    assert.equal(first.body.status, "review");
+    assert.equal(first.body.nameMatchStatus, "review");
+    assert.equal(first.body.nameMatchReason, "possible_spelling_difference");
+    assert.equal(first.body.canWithdraw, false);
+    assert.equal(first.body.billable, false);
+    assert.match(first.body.message, /revisi[oó]n/i);
+    const replay = await request("/api/v1/accounts/verified", deposit);
+    assert.equal(replay.status, 200, JSON.stringify(replay.body));
+    assert.equal(replay.body.success, true);
+    assert.equal(replay.body.code, "ACCOUNT_IDENTITY_REVIEW");
+    assert.equal(replay.body.status, "review");
+    assert.equal(replay.body.alreadyVerified, false);
+    assert.equal(replay.body.alreadyEvaluated, true);
+    assert.equal(replay.body.canWithdraw, false);
+    assert.equal(replay.body.billable, false);
+    assert.equal(replay.body.accountVerificationId, first.body.accountVerificationId);
+    assert.equal((await Verification.findOne({ clientId })).status, "review");
+    const profile = await Profile.findOne({ clientId });
+    assert.equal(profile.fiscalIdentity.apellidoMaterno, "ISAS");
+    assert.equal(profile.accounts.length, 0);
+    assert.equal(await Verification.countDocuments({ clientId }), 1);
+    assert.equal(await Deposit.countDocuments({ clientId }), 1);
+    assert.equal(await Billing.countDocuments({ clientId, eventType: "bank_account_verification" }), 0);
+});
+
+test("Una errata con RFC externo contradictorio conserva el rechazo real", async () => {
+    assert.equal((await request("/api/v1/rfc/profile", { ...kyc, apellidoMaterno: "ISAS" })).status, 200);
+    const body = { ...deposit, rfc: "BEIJ870827XYZ" };
+    assert.equal((await request("/api/v1/deposits", body)).status, 201);
+    const result = await request("/api/v1/accounts/verified", body);
+    assert.equal(result.status, 422, JSON.stringify(result.body));
+    assert.equal(result.body.status, "rejected");
+    assert.equal(result.body.canWithdraw, false);
+    assert.equal(result.body.billable, false);
+    assert.equal((await Profile.findOne({ clientId })).accounts.length, 0);
+});
+
 test("repetir el alias no permite cambiar usuario, referencia, monto o evidencia del depósito", async () => {
     await request("/api/v1/deposits", deposit);
     const stored = await Deposit.findOne({ clientId });
@@ -130,7 +175,7 @@ for (const source of ["manual", "external_validation"]) {
             transactionId: "verificacion-previa", source, clabe: deposit.clabe,
             expectedBeneficiaryName: legalName, reportedBeneficiaryName: legalName,
             verifiedBeneficiaryName: legalName, taxId: rfc, status: "verified",
-            bankProvider: "stp", bankEvidenceConfirmed: true, bankDataMatchesClabe: true,
+            bankProvider: "verificamex", bankEvidenceConfirmed: true, bankDataMatchesClabe: true,
             trackingCode: "rastreo-previo", nameMatch: true, nameMatchStatus: "match", nameMatchScore: 100
         });
         saveVerifiedAccount(profile, {

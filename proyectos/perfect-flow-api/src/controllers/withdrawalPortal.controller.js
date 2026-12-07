@@ -1,4 +1,5 @@
-import { requireWithdrawalPld, withdrawalPldEnabled } from "../services/withdrawalPld.service.js";
+import { requireWithdrawalPld, withdrawalPldEnabled, getWithdrawalPldStatus, withdrawalPldThreshold } from "../services/withdrawalPld.service.js";
+import { requireWithdrawalIdentity, getWithdrawalIdentityStatus, withdrawalIdentityEnabledForClient } from "../services/withdrawalIdentity.service.js";
 import { createHash } from "node:crypto";
 import { normalizeCapturedRfc, validateCapturedRfc, latestFiscalAttempt, isDeferredFiscalFailure } from "../services/fiscalRfcValidation.service.js";
 import { inTransaction } from "../utils/mongoTransaction.js";
@@ -19,7 +20,7 @@ import BillingEvent from "../models/BillingEvent.js";
 import { getDateTimeParts } from "../utils/dateTime.js";
 import { countRecentBankAttempts, createBillableClabeValidation } from "../services/bankBilling.service.js";
 import { ensureWithdrawalProfile } from "../services/withdrawalProfile.service.js";
-import { assessAccount, getKycName } from "../services/accountEligibility.service.js";
+import { assessAccount, getKycName, getNameReviewCandidate } from "../services/accountEligibility.service.js";
 import { reevaluateWithdrawalNames } from "../services/withdrawalNameReevaluation.service.js";
 import { generarRfc } from "../services/rfc.service.js";
 
@@ -53,9 +54,13 @@ export function hasRfcConfirmation(session, profile, evidence, clabe) {
     const confirmation = session.identityConfirmation;
     if (confirmation?.clabe !== clabe || confirmation?.verificationId !== evidence.verificationId || !confirmation.verifiedAt ||
         (confirmation.fingerprint && confirmation.fingerprint !== confirmationFingerprint(profile, clabe, evidence.verificationId))) return false;
+    if (confirmation.identityVersion !== undefined && confirmation.identityVersion !== null &&
+        Number(confirmation.identityVersion) !== Number(profile?.identityVersion || 0)) return false;
     const confirmedAt = new Date(confirmation.verifiedAt).getTime();
     const now = Date.now();
     if (!Number.isFinite(confirmedAt) || confirmedAt > now) return false;
+    const correctedAt = profile?.lastIdentityCorrectedAt ? new Date(profile.lastIdentityCorrectedAt).getTime() : null;
+    if (Number.isFinite(correctedAt) && confirmedAt < correctedAt) return false;
     if (now - confirmedAt < 5 * 60 * 1000) return true;
     // La comprobacion era vigente al comenzar el PLD de esta misma cuenta; no reinicia el reloj ni lo extiende
     // a otra identidad/RFC o fuera de la vigencia original del portal.
@@ -67,6 +72,17 @@ export function hasRfcConfirmation(session, profile, evidence, clabe) {
         requestedAt >= confirmedAt && requestedAt <= now && requestedAt - confirmedAt < 5 * 60 * 1000);
 }
 
+/** Exige completar lectura/identificación antes de confirmar o validar un RFC que podría cambiar al corregir identidad. */
+async function identityCheckPendingBeforeRfc(session, profile, account) {
+    if (withdrawalPldEnabled() && await withdrawalPldThreshold(session.clientId, session.websiteUsernameId, session)) {
+        const pld = await getWithdrawalPldStatus(session.clientId, session.websiteUsernameId, profile, null, session);
+        if (pld?.required && pld.pending?.includes("identity")) return true;
+    }
+    const idState = await getWithdrawalIdentityStatus(session, profile, account);
+    if (idState?.required && !idState.ready) return true;
+    return false;
+}
+
 function pldPortalResponse(req, profile, clabe, state) {
     return {
         scenario: "pld_required", code: "PLD_WITHDRAWAL_REQUIRED",
@@ -76,6 +92,140 @@ function pldPortalResponse(req, profile, clabe, state) {
             "Antes de retirar, completa tu identificación y expediente PLD.",
         requestId: req.requestId, source: "perfect-flow"
     };
+}
+
+function identityCheckPortalResponse(req, profile, clabe, state) {
+    return {
+        scenario: "identity_check_required", code: "WITHDRAWAL_IDENTITY_REQUIRED",
+        success: state.ready === true, canWithdraw: false, data: state, identityCheck: state, clabe: state.nameReviewOnly ? null : clabe,
+        customerName: getKycName(profile),
+        message: state.nameReviewOnly ? ["review", "unavailable"].includes(state.status) ? state.message :
+            state.officialChecksIncluded ? "Comprobaremos tus documentos y los padrones oficiales para resolver la diferencia. Esto no autoriza el retiro." :
+                "Aporta evidencia para que el comercio revise la diferencia. Esto no autoriza el retiro." : state.ready ? "Comprobaciones completadas. Confirma la cuenta para continuar." :
+            state.status === "review" ? "La comprobación de identidad requiere revisión por el comercio." :
+            "Completa la comprobación de identidad para este retiro.",
+        requestId: req.requestId, source: "perfect-flow"
+    };
+}
+
+const nameReviewFingerprint = (profile, candidate) => fingerprint([
+    profile.clientId, profile.websiteUsernameId, profile.kycReferenceId, identityFingerprint(profile),
+    normalizedName(profile.customerName), String(profile.fiscalIdentity?.rfc || ""), String(candidate.evidence.verificationId),
+    candidate.account.clabe, normalizedName(candidate.account.beneficiaryName), String(candidate.account.taxId || "")
+]);
+const reviewSelection = (profile, candidate, previous) => ({
+    verificationId: String(candidate.evidence.verificationId), clabe: candidate.account.clabe,
+    profileFingerprint: nameReviewFingerprint(profile, candidate),
+    requestedAt: previous?.profileFingerprint === nameReviewFingerprint(profile, candidate) ? previous.requestedAt : new Date()
+});
+const reviewOnlyDeps = { nameReviewOnly: true };
+export async function getPendingNameReviewContext(session, profile) {
+    const selection = session.pendingNameReview;
+    if (!selection || session.status !== "pending") return null;
+    const candidate = await getNameReviewCandidate(profile, selection.verificationId);
+    if (!candidate || candidate.account.clabe !== selection.clabe ||
+        nameReviewFingerprint(profile, candidate) !== selection.profileFingerprint) return null;
+    return { account: candidate.account, deps: reviewOnlyDeps };
+}
+async function availableNameReview(session, profile, verificationId) {
+    if (!profile || !await withdrawalIdentityEnabledForClient(session.clientId)) return null;
+    const candidate = await getNameReviewCandidate(profile, String(verificationId));
+    if (!candidate) return null;
+    const selection = reviewSelection(profile, candidate, session.pendingNameReview);
+    const proposed = { ...(session.toObject ? session.toObject() : session), pendingNameReview: selection };
+    const state = await getWithdrawalIdentityStatus(proposed, profile, candidate.account, null, reviewOnlyDeps);
+    if (state.status === "unavailable" || state.required !== true) return null;
+    return { selection, state, account: candidate.account };
+}
+/** Sólo abre comprobaciones para revisión: no selecciona una cuenta autorizada ni crea movimiento. */
+export const startPortalNameReview = async (req, res) => {
+    try {
+        const body = req.body;
+        if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 1 ||
+            typeof body.verificationId !== "string" || !/^[a-f0-9]{24}$/i.test(body.verificationId)) {
+            return res.status(400).json({ success: false, code: "INVALID_NAME_REVIEW_REQUEST",
+                message: "Selecciona la cuenta que requiere revisión.", requestId: req.requestId, source: "perfect-flow" });
+        }
+        const session = await getSession(String(req.params.sessionId || "").trim());
+        if (!session || session.status !== "pending" || (process.env.PERFECT_FLOW_DEPLOYMENT_CLIENT_ID &&
+            session.clientId !== process.env.PERFECT_FLOW_DEPLOYMENT_CLIENT_ID)) throw Object.assign(new Error("La sesión no permite esta comprobación."), { status: 409, code: "NAME_REVIEW_UNAVAILABLE" });
+        const profile = await WithdrawalProfile.findOne({ clientId: session.clientId, websiteUsernameId: session.websiteUsernameId });
+        const review = await availableNameReview(session, profile, body.verificationId);
+        if (!review) throw Object.assign(new Error("La cuenta requiere revisión del comercio. No se iniciaron comprobaciones adicionales."), { status: 409, code: "NAME_REVIEW_UNAVAILABLE" });
+        const selected = await WithdrawalSession.updateOne({ _id: session._id, status: "pending", portalClosedAt: null,
+            expiresAt: { $gt: new Date() } },
+            { $set: { pendingNameReview: review.selection }, $unset: { pendingPldAccount: 1 } });
+        if (selected.matchedCount !== 1) throw Object.assign(new Error("La sesión cambió. Consulta tu retiro."), { status: 409, code: "NAME_REVIEW_UNAVAILABLE" });
+        const response = identityCheckPortalResponse(req, profile, review.account.clabe, review.state);
+        if (res.locals) res.locals.processResult = { success: true, code: response.code };
+        return res.status(200).json(response);
+    } catch (error) {
+        const controlled = Number.isInteger(error.status) && error.status >= 400 && error.status < 600;
+        return res.status(controlled ? error.status : 503).json({ success: false, code: controlled ? error.code : "NAME_REVIEW_UNAVAILABLE",
+            message: controlled ? error.message : "No fue posible confirmar la revisión de esta cuenta.", requestId: req.requestId, source: "perfect-flow" });
+    }
+};
+
+/** Presentar únicamente la evaluación actual y el motivo que realmente impide retirar. */
+const portalReviewReason = item => {
+    if (item.bankDataMatchesClabe === false) return "BANK_ACCOUNT_DATA_CONFLICT";
+    if (item.status === "rejected" && ["backoffice", "manual"].includes(item.decisionSource)) return "ACCOUNT_REJECTED_BY_REVIEW";
+    if (item.matchRfc === false && item.matchRfcReason && item.matchRfcReason !== "BANK_NAME_MISMATCH") {
+        return item.matchRfcReason;
+    }
+    return item.nameMatchReason || item.errorCode || "REVIEW_REQUIRED";
+};
+
+/** No presentar rechazos históricos como si correspondieran a la cuenta vigente. */
+async function latestPortalReviews(session) {
+    const owner = { clientId: session.clientId, websiteUsernameId: session.websiteUsernameId,
+        source: { $ne: DEMO_VALIDATION_SOURCE } };
+    const candidates = await AccountVerification.find({ ...owner, status: { $in: ["review", "rejected"] } })
+        .sort({ createdAt: -1, _id: -1 }).limit(32);
+    const unique = [...new Map(candidates.map(item => [item.clabe, item])).keys()].slice(0, 8);
+    const latest = await Promise.all(unique.map(async clabe => {
+        const [current] = await AccountVerification.find({ ...owner, clabe }).sort({ createdAt: -1, _id: -1 }).limit(1);
+        return current;
+    }));
+    return latest.filter(item => item && ["review", "rejected"].includes(item.status));
+}
+/**
+ * Determina en un solo lugar el siguiente paso obligatorio entre PLD e identidad independiente
+ * para evitar dependencia circular tanto en GET /state (tras recarga) como en POST /select-account.
+ */
+async function resolvePendingPldAndIdentityStep(session, profile, account, { mongoSession = null, enforce = false } = {}) {
+    let pldState = null;
+    let pendingPld = null;
+    let pendingPldError = null;
+    try {
+        pldState = await requireWithdrawalPld(session.clientId, session.websiteUsernameId, profile, session, mongoSession);
+    } catch (pldErr) {
+        if (pldErr.code !== "PLD_WITHDRAWAL_REQUIRED") throw pldErr;
+        if (pldErr.details?.pending?.includes("identity")) {
+            return { kind: "pld", details: pldErr.details, error: pldErr };
+        }
+        pendingPld = pldErr.details;
+        pendingPldError = pldErr;
+    }
+
+    if (enforce) {
+        try {
+            await requireWithdrawalIdentity(session, profile, account, mongoSession);
+        } catch (idErr) {
+            if (idErr.code !== "WITHDRAWAL_IDENTITY_REQUIRED") throw idErr;
+            return { kind: "identity", details: idErr.details, error: idErr };
+        }
+    } else {
+        const additional = await getWithdrawalIdentityStatus(session, profile, account);
+        if (additional?.required && additional?.ready !== true) {
+            return { kind: "identity", details: additional, error: null };
+        }
+    }
+
+    if (pendingPld) {
+        return { kind: "pld", details: pendingPld, error: pendingPldError };
+    }
+    return { kind: "ready", pldState: pldState || { required: false, ready: true, pending: [] } };
 }
 
 export const getPortalState = async (req, res) => {
@@ -118,9 +268,12 @@ export const getPortalState = async (req, res) => {
             websiteUsernameId: session.websiteUsernameId
         });
         if (session.status === "approved") {
-            try { await requireWithdrawalPld(session.clientId, session.websiteUsernameId, profile, session); }
+            try {
+                await requireWithdrawalPld(session.clientId, session.websiteUsernameId, profile, session);
+                await requireWithdrawalIdentity(session, profile, findAccount(profile, session.selectedAccount?.clabe));
+            }
             catch (error) {
-                if (error.code !== "PLD_WITHDRAWAL_REQUIRED") throw error;
+                if (!["PLD_WITHDRAWAL_REQUIRED", "WITHDRAWAL_IDENTITY_REQUIRED"].includes(error.code)) throw error;
                 const response = { success: false, scenario: "customer_service", code: error.code, message: error.message,
                     canWithdraw: false, requestId: req.requestId, source: "perfect-flow" };
                 if (res.locals) res.locals.processResult = response;
@@ -189,18 +342,30 @@ export const getPortalState = async (req, res) => {
             }
             return res.status(200).json(response);
         }
+        if (session.status === "pending" && session.pendingNameReview) {
+            const review = await getPendingNameReviewContext(session, profile);
+            if (review) {
+                const state = await getWithdrawalIdentityStatus(session, profile, review.account, null, review.deps);
+                if (state.status !== "unavailable") {
+                    const response = identityCheckPortalResponse(req, profile, review.account.clabe, state);
+                    if (res.locals) res.locals.processResult = { success: true, code: response.code };
+                    return res.status(200).json(response);
+                }
+            }
+            await WithdrawalSession.updateOne({ _id: session._id, status: "pending", "pendingNameReview.verificationId": session.pendingNameReview.verificationId },
+                { $unset: { pendingNameReview: 1 } });
+        }
         if (session.status === "pending" && session.pendingPldAccount) {
             const clabe = session.pendingPldAccount.clabe;
-            const eligibility = await assessAccount(profile, findAccount(profile, clabe));
+            const account = findAccount(profile, clabe);
+            const eligibility = await assessAccount(profile, account);
             if (profile?.withdrawalBlocked !== true && pendingPldSelectionMatches(session, profile, eligibility, clabe)) {
-                let state;
-                try {
-                    state = await requireWithdrawalPld(session.clientId, session.websiteUsernameId, profile, session);
-                } catch (error) {
-                    if (error.code !== "PLD_WITHDRAWAL_REQUIRED") throw error;
-                    state = error.details;
-                }
-                const response = pldPortalResponse(req, profile, clabe, state || { required: false, ready: true, pending: [] });
+                const nextStep = await resolvePendingPldAndIdentityStep(session, profile, account, { enforce: false });
+                const response = nextStep.kind === "identity"
+                    ? identityCheckPortalResponse(req, profile, clabe, nextStep.details)
+                    : nextStep.kind === "pld"
+                        ? pldPortalResponse(req, profile, clabe, nextStep.details)
+                        : pldPortalResponse(req, profile, clabe, nextStep.pldState);
                 if (res.locals) res.locals.processResult = response;
                 return res.status(200).json(response);
             }
@@ -255,24 +420,21 @@ export const getPortalState = async (req, res) => {
             res.locals.processResult = response;
             return res.status(200).json(response);
         }
-        const reviews = await AccountVerification.find({
-            clientId: session.clientId,
-            websiteUsernameId: session.websiteUsernameId,
-            source: { $ne: DEMO_VALIDATION_SOURCE },
-            status: {
-                $in: ["review", "rejected"]
-            }
-        }).sort({
-            createdAt: -1
-        }).limit(8);
+        const reviews = await latestPortalReviews(session);
         if (reviews.length > 0) {
             const response = {
                 scenario: "identity_review",
-                message: "Las cuentas conocidas no están autorizadas para retiro. Puedes verificar otra CLABE.",
-                reviews: reviews.map(item => ({
-                    clabeLast4: item.clabe.slice(-4),
-                    status: item.status,
-                    reason: item.nameMatchReason || item.errorMessage || "REVIEW_REQUIRED"
+                message: reviews.some(item => item.status === "review")
+                    ? "Tu cuenta requiere una revisión de identidad. No necesitas repetir una comprobación bancaria por la misma diferencia."
+                    : "Las cuentas conocidas no están autorizadas para retiro. Puedes verificar otra CLABE.",
+                canWithdraw: false,
+                reviews: await Promise.all(reviews.map(async item => {
+                    const review = item.status === "review" ? await availableNameReview(session, profile, item._id) : null;
+                    const reason = portalReviewReason(item);
+                    return {
+                        clabeLast4: item.clabe.slice(-4), status: item.status, reason,
+                        ...(review ? { reviewVerificationId: review.selection.verificationId, canCollectIdentityEvidence: true } : {})
+                    };
                 })),
                 success: true,
                 code: "OK",
@@ -582,7 +744,8 @@ export const validateWithdrawalRfc = async (req, res) => {
         const owner = { clientId: session.clientId, websiteUsernameId: session.websiteUsernameId };
         const clabe = typeof req.body?.clabe === "string" ? req.body.clabe.trim() : "";
         const profile = await WithdrawalProfile.findOne(owner);
-        const eligibility = await assessAccount(profile, findAccount(profile, clabe));
+        const account = findAccount(profile, clabe);
+        const eligibility = await assessAccount(profile, account);
         if (!profile?.kycReferenceId || !eligibility.eligible || !eligibility.evidence?.requiresIdentityConfirmation) {
             const response = {
                 success: false,
@@ -596,6 +759,20 @@ export const validateWithdrawalRfc = async (req, res) => {
             }
             return res.status(422).json(response);
         }
+        if (await identityCheckPendingBeforeRfc(session, profile, account)) {
+            const response = {
+                success: false,
+                code: "IDENTITY_VERIFICATION_REQUIRED_BEFORE_RFC",
+                message: "Completa primero la verificación de tu identificación oficial antes de validar tu RFC.",
+                requestId: req.requestId,
+                source: "perfect-flow"
+            };
+            if (res.locals) res.locals.processResult = response;
+            return res.status(409).json(response);
+        }
+        const expectedIdentityVersion = Number(profile.identityVersion || 0);
+        const expectedIdentityFp = identityFingerprint(profile);
+        const expectedPriorRfc = profile.fiscalIdentity?.rfc || null;
 
         const previous = req.body?.rfc === undefined ? await latestFiscalAttempt(owner, profile) : null;
         if (req.body?.rfc === undefined && (!isDeferredFiscalFailure(previous) || previous.sessionId === session.sessionId)) {
@@ -655,7 +832,23 @@ export const validateWithdrawalRfc = async (req, res) => {
         }
 
         const now = getDateTimeParts();
+        await prepareRiskLock(session.clientId, session.websiteUsernameId);
         await inTransaction(async mongoSession => {
+            await acquireRiskLock(session.clientId, session.websiteUsernameId, mongoSession);
+            const freshProfile = await WithdrawalProfile.findOne(owner).session(mongoSession).lean();
+            if (!freshProfile ||
+                freshProfile.webSiteKycStatus !== "verified" ||
+                freshProfile.kycReferenceId !== profile.kycReferenceId ||
+                Number(freshProfile.identityVersion || 0) !== expectedIdentityVersion ||
+                identityFingerprint(freshProfile) !== expectedIdentityFp ||
+                freshProfile.fiscalIdentity?.rfcSource !== "calculated" ||
+                freshProfile.fiscalIdentity?.suppliedRfc != null ||
+                freshProfile.fiscalIdentity?.rfc !== expectedPriorRfc) {
+                throw Object.assign(new Error("La identidad cambió durante la consulta fiscal; actualiza la sesión."), {
+                    status: 409,
+                    code: "RFC_IDENTITY_CHANGED"
+                });
+            }
             const updatedSession = await WithdrawalSession.updateOne(
                 { _id: session._id, status: "pending", portalClosedAt: null, expiresAt: { $gt: new Date() } },
                 {
@@ -663,8 +856,9 @@ export const validateWithdrawalRfc = async (req, res) => {
                         "identityConfirmation.clabe": clabe,
                         "identityConfirmation.verificationId": eligibility.evidence.verificationId,
                         "identityConfirmation.verifiedAt": new Date(),
+                        "identityConfirmation.identityVersion": expectedIdentityVersion,
                         "identityConfirmation.fingerprint": confirmationFingerprint(
-                            profile,
+                            freshProfile,
                             clabe,
                             eligibility.evidence.verificationId,
                             rfc
@@ -680,6 +874,9 @@ export const validateWithdrawalRfc = async (req, res) => {
                 });
             }
 
+            const versionFilter = expectedIdentityVersion === 0
+                ? { $or: [{ identityVersion: 0 }, { identityVersion: null }, { identityVersion: { $exists: false } }] }
+                : { identityVersion: expectedIdentityVersion };
             const updatedProfile = await WithdrawalProfile.updateOne(
                 {
                     _id: profile._id,
@@ -687,7 +884,8 @@ export const validateWithdrawalRfc = async (req, res) => {
                     kycReferenceId: profile.kycReferenceId,
                     "fiscalIdentity.rfcSource": "calculated",
                     "fiscalIdentity.suppliedRfc": null,
-                    "fiscalIdentity.rfc": profile.fiscalIdentity.rfc
+                    "fiscalIdentity.rfc": expectedPriorRfc,
+                    ...versionFilter
                 },
                 {
                     $set: {
@@ -811,6 +1009,17 @@ export const confirmWithdrawalIdentity = async (req, res) => {
             }
             return res.status(422).json(response);
         }
+        if (await identityCheckPendingBeforeRfc(session, profile, account)) {
+            const response = {
+                code: "IDENTITY_VERIFICATION_REQUIRED_BEFORE_RFC",
+                message: "Completa primero la verificación de tu identificación oficial antes de confirmar tu RFC.",
+                success: false,
+                requestId: req.requestId,
+                source: "perfect-flow"
+            };
+            if (res.locals) res.locals.processResult = response;
+            return res.status(409).json(response);
+        }
         const calculatedRfc = generarRfc(profile.fiscalIdentity).rfc.toUpperCase();
         const supplied = String(req.body?.rfc ?? "").trim().toUpperCase();
         const explicitlyAccepted = req.body?.confirmed === true;
@@ -830,24 +1039,70 @@ export const confirmWithdrawalIdentity = async (req, res) => {
         }
 
         // La confirmación no reemplaza el KYC ni la evidencia bancaria.
-        // Registrar origen y fecha sin marcar matchRfc=true.
+        // Registrar origen y fecha sin marcar matchRfc=true, exigiendo coincidencia de versión e identidad.
         const now = getDateTimeParts();
-        const updatedProfile = await WithdrawalProfile.updateOne({
-            _id: profile._id,
-            webSiteKycStatus: "verified",
-            "fiscalIdentity.rfcSource": "calculated",
-            "fiscalIdentity.suppliedRfc": null,
-            "fiscalIdentity.rfc": calculatedRfc
-        }, {
-            $set: {
-                "fiscalIdentity.status": "confirmed",
-                "fiscalIdentity.confirmationSource": "customer_self_attestation",
-                "fiscalIdentity.confirmationReferenceId": session.sessionId,
-                "fiscalIdentity.confirmedDate": now.date,
-                "fiscalIdentity.confirmedTime": now.time
+        const expectedIdentityVersion = Number(profile.identityVersion || 0);
+        const expectedIdentityFp = identityFingerprint(profile);
+        await prepareRiskLock(session.clientId, session.websiteUsernameId);
+        let identityChanged = false;
+        let sessionUnavailable = false;
+        await inTransaction(async mongoSession => {
+            await acquireRiskLock(session.clientId, session.websiteUsernameId, mongoSession);
+            const freshProfile = await WithdrawalProfile.findById(profile._id).session(mongoSession).lean();
+            if (!freshProfile ||
+                freshProfile.webSiteKycStatus !== "verified" ||
+                freshProfile.kycReferenceId !== profile.kycReferenceId ||
+                Number(freshProfile.identityVersion || 0) !== expectedIdentityVersion ||
+                identityFingerprint(freshProfile) !== expectedIdentityFp ||
+                freshProfile.fiscalIdentity?.rfcSource !== "calculated" ||
+                freshProfile.fiscalIdentity?.suppliedRfc != null ||
+                freshProfile.fiscalIdentity?.rfc !== calculatedRfc) {
+                identityChanged = true;
+                return;
+            }
+            const versionFilter = expectedIdentityVersion === 0
+                ? { $or: [{ identityVersion: 0 }, { identityVersion: null }, { identityVersion: { $exists: false } }] }
+                : { identityVersion: expectedIdentityVersion };
+            const updatedProfile = await WithdrawalProfile.updateOne({
+                _id: profile._id,
+                webSiteKycStatus: "verified",
+                kycReferenceId: profile.kycReferenceId,
+                "fiscalIdentity.rfcSource": "calculated",
+                "fiscalIdentity.suppliedRfc": null,
+                "fiscalIdentity.rfc": calculatedRfc,
+                ...versionFilter
+            }, {
+                $set: {
+                    "fiscalIdentity.status": "confirmed",
+                    "fiscalIdentity.confirmationSource": "customer_self_attestation",
+                    "fiscalIdentity.confirmationReferenceId": session.sessionId,
+                    "fiscalIdentity.confirmedDate": now.date,
+                    "fiscalIdentity.confirmedTime": now.time
+                }
+            }, { session: mongoSession });
+            if (updatedProfile.modifiedCount !== 1 && updatedProfile.matchedCount !== 1) {
+                identityChanged = true;
+                return;
+            }
+            const updatedSession = await WithdrawalSession.updateOne({
+                _id: session._id,
+                status: "pending",
+                portalClosedAt: null,
+                expiresAt: { $gt: new Date() }
+            }, {
+                $set: {
+                    "identityConfirmation.clabe": clabe,
+                    "identityConfirmation.verificationId": eligibility.evidence.verificationId,
+                    "identityConfirmation.verifiedAt": new Date(),
+                    "identityConfirmation.identityVersion": expectedIdentityVersion,
+                    "identityConfirmation.fingerprint": confirmationFingerprint(freshProfile, clabe, eligibility.evidence.verificationId, calculatedRfc)
+                }
+            }, { session: mongoSession });
+            if (updatedSession.matchedCount !== 1) {
+                sessionUnavailable = true;
             }
         });
-        if (updatedProfile.modifiedCount !== 1 && updatedProfile.matchedCount !== 1) {
+        if (identityChanged) {
             const response = {
                 code: "RFC_IDENTITY_CHANGED",
                 message: "La identidad fiscal cambió; actualiza la sesión antes de confirmar.",
@@ -855,22 +1110,20 @@ export const confirmWithdrawalIdentity = async (req, res) => {
                 requestId: req.requestId,
                 source: "perfect-flow"
             };
-            if (res.locals) {
-                res.locals.processResult = response;
-            }
+            if (res.locals) res.locals.processResult = response;
             return res.status(409).json(response);
         }
-        await WithdrawalSession.updateOne({
-            _id: session._id,
-            status: "pending"
-        }, {
-            $set: {
-                "identityConfirmation.clabe": clabe,
-                "identityConfirmation.verificationId": eligibility.evidence.verificationId,
-                "identityConfirmation.verifiedAt": new Date(),
-                "identityConfirmation.fingerprint": confirmationFingerprint(profile, clabe, eligibility.evidence.verificationId, calculatedRfc)
-            }
-        });
+        if (sessionUnavailable) {
+            const response = {
+                code: "SESSION_NOT_AVAILABLE",
+                message: "La sesión ya no está disponible.",
+                success: false,
+                requestId: req.requestId,
+                source: "perfect-flow"
+            };
+            if (res.locals) res.locals.processResult = response;
+            return res.status(409).json(response);
+        }
         const response = {
             scenario: "identity_confirmed",
             code: "RFC_CUSTOMER_CONFIRMED",
@@ -978,29 +1231,8 @@ export const selectPortalAccount = async (req, res) => {
             }
             return res.status(422).json(response);
         }
-        const fiscal = eligibility.evidence;
-        if (fiscal?.requiresIdentityConfirmation) {
-            if (!hasRfcConfirmation(session, profile, fiscal, clabe)) {
-                const previous = await latestFiscalAttempt({ clientId: session.clientId, websiteUsernameId: session.websiteUsernameId }, profile);
-                const pendingFiscal = isDeferredFiscalFailure(previous);
-                const deferredThisSession = pendingFiscal && previous.sessionId === session.sessionId;
-                const response = {
-                    scenario: "identity_required",
-                    code: deferredThisSession ? "RFC_PROVIDER_DEFERRED" : "KYC_IDENTITY_CONFIRMATION_REQUIRED",
-                    ...(pendingFiscal && !deferredThisSession && { deferredRfc: true }),
-                    clabeLast4: clabe.slice(-4),
-                    rfc: profile.fiscalIdentity?.rfc || null,
-                    rfcSource: "calculated",
-                    message: deferredThisSession ? "La consulta SAT quedó pendiente para tu próximo retiro. La cuenta aún requiere confirmación fiscal." : "Ni el procesador de pagos ni KYC aportaron un RFC. Confirma si el RFC calculado te pertenece.",
-                    success: false,
-                    requestId: req.requestId,
-                    source: "perfect-flow"
-                };
-                if (res.locals) {
-                    res.locals.processResult = response;
-                }
-                return res.status(428).json(response);
-            }
+        if (session.status === "pending" && session.pendingNameReview) {
+            await WithdrawalSession.updateOne({ _id: session._id, status: "pending" }, { $unset: { pendingNameReview: 1 } });
         }
 
         // La facturación y la aprobación forman una sola transacción.
@@ -1025,16 +1257,20 @@ export const selectPortalAccount = async (req, res) => {
         };
         let billedForFirstUse = false;
         await prepareBankAccountControl(session.clientId, clabe);
-        if (withdrawalPldEnabled()) await prepareRiskLock(session.clientId, session.websiteUsernameId);
+        const serializedIdentity = withdrawalPldEnabled() || Boolean(session.intentKey || session.withdrawalTransactionId) ||
+            await withdrawalIdentityEnabledForClient(session.clientId);
+        if (serializedIdentity) await prepareRiskLock(session.clientId, session.websiteUsernameId);
         let riskHeld = false;
         let pendingPldResponse = null;
+        let pendingRfcResponse = null;
         let changedPldSelection = false;
         const mongoSession = await mongoose.startSession();
         try {
             await mongoSession.withTransaction(async () => {
                 pendingPldResponse = null;
+                pendingRfcResponse = null;
                 changedPldSelection = false;
-                if (withdrawalPldEnabled()) await acquireRiskLock(session.clientId, session.websiteUsernameId, mongoSession);
+                if (serializedIdentity) await acquireRiskLock(session.clientId, session.websiteUsernameId, mongoSession);
                 // Una sesión aprobada no debe generar cargos adicionales.
                 const currentSession = await WithdrawalSession.findById(session._id).session(mongoSession);
                 if (!currentSession || currentSession.portalClosedAt || currentSession.portalKey && currentSession.portalKey !== req.params.sessionId || currentSession.expiresAt <= new Date()) {
@@ -1052,6 +1288,7 @@ export const selectPortalAccount = async (req, res) => {
                         clientId: currentSession.clientId, websiteUsernameId: currentSession.websiteUsernameId
                     }).session(mongoSession);
                     await requireWithdrawalPld(currentSession.clientId, currentSession.websiteUsernameId, approvedProfile, currentSession, mongoSession);
+                    await requireWithdrawalIdentity(currentSession, approvedProfile, findAccount(approvedProfile, clabe), mongoSession);
                     if (approvedProfile?.withdrawalBlocked === true || !(await assessAccount(approvedProfile, findAccount(approvedProfile, clabe))).eligible)
                         throw Object.assign(new Error("La cuenta requiere una nueva comprobación antes de continuar."), { httpStatus: 422 });
                     return;
@@ -1074,28 +1311,26 @@ export const selectPortalAccount = async (req, res) => {
                     error.httpStatus = 422;
                     throw error;
                 }
-                if (freshEligibility.evidence?.requiresIdentityConfirmation) {
-                    if (!hasRfcConfirmation(currentSession, freshProfile, freshEligibility.evidence, clabe)) {
-                        const error = new Error("La confirmación de identidad expiró o ya no corresponde a esta cuenta.");
-                        error.httpStatus = 428;
-                        throw error;
-                    }
-                }
                 if (currentSession.pendingPldAccount?.clabe === clabe &&
+                    currentSession.pendingPldAccount.requiresRevalidation !== true &&
                     !pendingPldSelectionMatches(currentSession, freshProfile, freshEligibility, clabe)) {
                     await WithdrawalSession.updateOne({ _id: currentSession._id, status: "pending" },
                         { $unset: { pendingPldAccount: 1 } }, { session: mongoSession });
                     changedPldSelection = true;
                     return;
                 }
-                // El expediente se solicita en este punto, despues de validar identidad, cuenta y RFC.
-                // Persistir la cuenta pendiente en la misma transaccion, sin crear cargos ni retiro financiero.
+                // Orden obligatorio compartido con GET /state (sin dependencia circular):
+                // 1) Si PLD tiene identidad pendiente, ejecutar identidad PLD primero.
+                // 2) Si PLD ya tiene identidad verificada pero falta RFC/expediente, ejecutar primero cualquier control de identidad independiente pendiente.
+                // 3) Después completar RFC/expediente y confirmación fiscal vigente.
                 try {
-                    await requireWithdrawalPld(currentSession.clientId, currentSession.websiteUsernameId, freshProfile, currentSession, mongoSession);
+                    const nextStep = await resolvePendingPldAndIdentityStep(currentSession, freshProfile, freshAccount, { mongoSession, enforce: true });
+                    if (nextStep.error) throw nextStep.error;
                 } catch (error) {
-                    if (error.code !== "PLD_WITHDRAWAL_REQUIRED") throw error;
+                    if (!["PLD_WITHDRAWAL_REQUIRED", "WITHDRAWAL_IDENTITY_REQUIRED"].includes(error.code)) throw error;
                     const previous = currentSession.pendingPldAccount;
                     const sameSelection = pendingPldSelectionMatches(currentSession, freshProfile, freshEligibility, clabe);
+                    const revalidatingSameAccount = previous?.clabe === clabe && previous?.requiresRevalidation === true;
                     const savedConfirmation = confirmationFingerprint(freshProfile, clabe, freshEligibility.evidence.verificationId);
                     const keepTimestamp = sameSelection && previous.confirmationFingerprint === savedConfirmation;
                     const selection = {
@@ -1103,13 +1338,45 @@ export const selectPortalAccount = async (req, res) => {
                         identityFingerprint: identityFingerprint(freshProfile),
                         confirmationFingerprint: savedConfirmation,
                         requestedAt: keepTimestamp ? previous.requestedAt : new Date(),
-                        ...(sameSelection && previous.identitySessionId ? { identitySessionId: previous.identitySessionId } : {})
+                        requiresRevalidation: false,
+                        identityVersion: Number(freshProfile.identityVersion || 0),
+                        ...((sameSelection || revalidatingSameAccount) && previous?.identitySessionId ? { identitySessionId: previous.identitySessionId } : {})
                     };
                     const updated = await WithdrawalSession.updateOne({
                         _id: currentSession._id, status: "pending", portalClosedAt: null, expiresAt: { $gt: new Date() }
-                    }, { $set: { pendingPldAccount: selection } }, { session: mongoSession });
+                    }, { $set: { pendingPldAccount: selection }, $unset: { pendingNameReview: 1 } }, { session: mongoSession });
                     if (updated.matchedCount !== 1) throw Object.assign(new Error("La sesión ya no está disponible."), { httpStatus: 409 });
-                    pendingPldResponse = pldPortalResponse(req, freshProfile, clabe, error.details);
+                    pendingPldResponse = error.code === "WITHDRAWAL_IDENTITY_REQUIRED"
+                        ? identityCheckPortalResponse(req, freshProfile, clabe, error.details)
+                        : pldPortalResponse(req, freshProfile, clabe, error.details);
+                    return;
+                }
+                // Una vez cubiertos OCR/identidad/PLD, exigir confirmación del RFC calculado vigente o nuevo.
+                if (freshEligibility.evidence?.requiresIdentityConfirmation &&
+                    !hasRfcConfirmation(currentSession, freshProfile, freshEligibility.evidence, clabe)) {
+                    const previous = await latestFiscalAttempt(
+                        { clientId: session.clientId, websiteUsernameId: session.websiteUsernameId },
+                        freshProfile,
+                        mongoSession
+                    );
+                    const pendingFiscal = isDeferredFiscalFailure(previous);
+                    const deferredThisSession = pendingFiscal && previous.sessionId === session.sessionId;
+                    pendingRfcResponse = {
+                        scenario: "identity_required",
+                        code: deferredThisSession ? "RFC_PROVIDER_DEFERRED" : "KYC_IDENTITY_CONFIRMATION_REQUIRED",
+                        ...(pendingFiscal && !deferredThisSession && { deferredRfc: true }),
+                        clabeLast4: clabe.slice(-4),
+                        rfc: freshProfile.fiscalIdentity?.rfc || null,
+                        rfcSource: "calculated",
+                        message: deferredThisSession
+                            ? "La consulta SAT quedó pendiente para tu próximo retiro. La cuenta aún requiere confirmación fiscal."
+                            : freshProfile.lastIdentityCorrectionId
+                                ? "Actualizamos tus datos con tu identificación. Confirma si el nuevo RFC calculado te pertenece."
+                                : "Ni el procesador de pagos ni KYC aportaron un RFC. Confirma si el RFC calculado te pertenece.",
+                        success: false,
+                        requestId: req.requestId,
+                        source: "perfect-flow"
+                    };
                     return;
                 }
                 // Revisar de nuevo con la cuenta elegida; si se retiene, confirmar la evaluación sin cobrar gestión.
@@ -1169,9 +1436,10 @@ export const selectPortalAccount = async (req, res) => {
                             matchRfc: freshEligibility.evidence?.matchRfc ?? null,
                             identityConfirmationMethod: freshProfile.fiscalIdentity?.confirmationSource === "verificamex_sat" ? "verificamex_sat" : freshProfile.fiscalIdentity?.confirmationSource === "customer_self_attestation" && freshEligibility.evidence?.matchRfc == null ? "customer_rfc_self_attestation" : null
                         },
+                        withdrawalIdentityPldSessionId: currentSession.pendingPldAccount?.identitySessionId || currentSession.withdrawalIdentityPldSessionId || null,
                         approvedAt: new Date()
                     },
-                    $unset: { pendingPldAccount: 1 }
+                    $unset: { pendingPldAccount: 1, pendingNameReview: 1 }
                 }, {
                     new: true,
                     session: mongoSession
@@ -1212,6 +1480,10 @@ export const selectPortalAccount = async (req, res) => {
         if (pendingPldResponse) {
             if (res.locals) res.locals.processResult = pendingPldResponse;
             return res.status(403).json(pendingPldResponse);
+        }
+        if (pendingRfcResponse) {
+            if (res.locals) res.locals.processResult = pendingRfcResponse;
+            return res.status(428).json(pendingRfcResponse);
         }
         if (riskHeld) {
             const held = await WithdrawalSession.findById(session._id).lean();

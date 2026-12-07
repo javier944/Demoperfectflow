@@ -10,10 +10,18 @@ import "../../src/models/MerchantAction.js";
 import "../../src/models/BankAccountControl.js";
 import "../../src/models/WithdrawalProfile.js";
 import "../../src/models/AccountVerification.js";
+import "../../src/models/IdentityCorrection.js";
+import "../../src/models/WithdrawalIdentityCheck.js";
+import "../../src/models/PldAudit.js";
+import "../../src/models/FiscalRfcValidation.js";
+import "../../src/models/MerchantProductPolicy.js";
+import "../../src/models/IdentityVerificationSession.js";
+import "../../src/models/StandaloneLivenessSession.js";
 // Doble de persistencia para pruebas sin conexión. NO simula un servidor MongoDB
 // ni demuestra aislamiento real, índices físicos o durabilidad de transacciones.
 import mongoose from "mongoose";
 import MerchantRiskPolicy from "../../src/models/MerchantRiskPolicy.js";
+import StandaloneIdentityServicePolicy from "../../src/models/StandaloneIdentityServicePolicy.js";
 import WithdrawalTransaction from "../../src/models/WithdrawalTransaction.js";
 import WithdrawalRiskLock from "../../src/models/WithdrawalRiskLock.js";
 import RiskAlert from "../../src/models/RiskAlert.js";
@@ -48,6 +56,7 @@ const match = (record, filter) =>
         ) {
             return Object.entries(value).every(([operator, operand]) => {
                 if (operator === "$in") return operand.some((item) => equal(current, item));
+                if (operator === "$nin") return !operand.some((item) => equal(current, item));
                 if (operator === "$ne") return !equal(current, operand);
                 if (operator === "$gt") return current > operand;
                 if (operator === "$gte") return current >= operand;
@@ -85,8 +94,18 @@ const set = (object, path, value, filter = null) => {
     for (const part of parts) target = target[part] ||= {};
     target[last] = copy(value);
 };
+const unsetPath = (object, path) => {
+    const parts = path.split(".");
+    const last = parts.pop();
+    let target = object;
+    for (const part of parts) {
+        if (!target || typeof target !== "object") return;
+        target = target[part];
+    }
+    if (target && typeof target === "object") delete target[last];
+};
 const update = (record, values, inserted, filter = null) => {
-    for (const key of Object.keys(values.$unset || {})) delete record[key];
+    for (const key of Object.keys(values.$unset || {})) unsetPath(record, key);
     for (const [key, value] of Object.entries(values.$set || {})) set(record, key, value, filter);
     if (inserted)
         for (const [key, value] of Object.entries(values.$setOnInsert || {}))
@@ -99,6 +118,7 @@ const update = (record, values, inserted, filter = null) => {
 export const installMemoryDatabase = (models) => {
     // Las sesiones nuevas tienen historial y coordinación. El doble los registra explícitamente.
     models = models.slice();
+    if (!models.includes(StandaloneIdentityServicePolicy)) models.push(StandaloneIdentityServicePolicy);
     // Estos modelos participan ahora en consultas de riesgo y auditoría dentro de la misma operación.
     for (const name of [
         "WithdrawalIntentClosure",
@@ -114,6 +134,13 @@ export const installMemoryDatabase = (models) => {
         "BankAccountControl",
         "WithdrawalProfile",
         "AccountVerification",
+        "IdentityCorrection",
+        "WithdrawalIdentityCheck",
+        "PldAudit",
+        "FiscalRfcValidation",
+        "MerchantProductPolicy",
+        "IdentityVerificationSession",
+        "StandaloneLivenessSession",
         "ProcessEvent",
     ]) {
         const Model = mongoose.models[name];
@@ -193,7 +220,7 @@ export const installMemoryDatabase = (models) => {
             store().set(String(saved._id), saved);
             return hydrate(saved);
         };
-        const query = (executor) => {
+        const query = (executor, { single = false } = {}) => {
             let lean = false;
             let limit = Infinity;
             let skip = 0;
@@ -238,7 +265,8 @@ export const installMemoryDatabase = (models) => {
                                     }
                                     return 0;
                                 });
-                            value = value.slice(skip, skip + limit);
+                            if (single) value = value[0] || null;
+                            else value = value.slice(skip, skip + limit);
                         }
                         if (lean) value = copy(value);
                         return resolve(value);
@@ -333,10 +361,10 @@ export const installMemoryDatabase = (models) => {
         patch(Model, "findOne", (filter) =>
             query(async () => {
                 throwInjected(Model, "findOne");
-                return hydrate(
-                    Array.from(store().values()).find((item) => match(item, filter || {})),
-                );
-            }),
+                return Array.from(store().values())
+                    .filter((item) => match(item, filter || {}))
+                    .map(hydrate);
+            }, { single: true }),
         );
         patch(Model, "findById", (id) =>
             Model.findOne({

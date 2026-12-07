@@ -3,6 +3,7 @@ import ProviderBillingAttempt from "../models/ProviderBillingAttempt.js";
 import AccountVerification from "../models/AccountVerification.js";
 import { readBankProviderPolicy } from "./bankProviderPolicy.service.js";
 import { bankProviderOrder, pickBankProviderPolicy } from "../utils/bankProviderPolicy.js";
+import { isHistoricalNonProductionBank } from "../config/realEvidence.js";
 import { assertStpSubmissionEnvironment } from "../utils/bankProviderConfiguration.js";
 import { assertStpProviderConfigured, validateStpSubmission, createStpClabeValidation } from "./stpClabeValidation.service.js";
 import { assertVerificamexConfigured, createVerificamexValidation } from "./verificamex.service.js";
@@ -42,7 +43,8 @@ export const validateClabeSubmission = (clabe, context, policy) => {
 /** Expone procedencia sin confundir proveedor contactado, evidencia recibida y decisión de PerfectFlow. */
 export const bankProviderAttribution = verification => ({
     bankProvider: verification.bankProvider || null,
-    evidenceProvider: verification.bankEvidenceConfirmed === true ? verification.bankProvider || null : null,
+    evidenceProvider: verification.bankEvidenceConfirmed === true && !isHistoricalNonProductionBank(verification) ? verification.bankProvider || null : null,
+    ...(isHistoricalNonProductionBank(verification) ? { historicalNonProduction: true } : {}),
     decisionEngine: "perfectflow",
     providerPolicyVersion: verification.providerPolicy?.version ?? null,
     primaryProvider: verification.providerPolicy?.primaryProvider || null,

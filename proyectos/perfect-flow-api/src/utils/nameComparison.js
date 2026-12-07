@@ -1,12 +1,12 @@
 /**
- * Motor de comparación de identidad V3.
+ * Motor de comparación de identidad V3.1.
  *
  * Esta función es pura: no consulta bancos, no escribe en MongoDB y no cobra.
  * Solo una coincidencia íntegra y sin contradicciones se considera `match`.
  * Iniciales, apodos, uniones de palabras, variantes fonéticas y erratas
  * ofrecen pistas para revisión, pero NUNCA aprueban un retiro por sí solas.
   */
-export const NAME_MATCH_VERSION = "3.0";
+export const NAME_MATCH_VERSION = "3.1";
 const PARTICLES = new Set(["DE", "DEL", "LA", "LAS", "LOS", "Y", "DA", "DAS", "DO", "DOS", "VAN", "VON", "DER", "DI", "DU", "LE", "EL", "SAN", "SANTA"]);
 const TITLES = new Set(["SR", "SRA", "SRTA", "DR", "DRA", "LIC", "ING", "PROF"]);
 const SUFFIXES = new Set(["JR", "JUNIOR", "SR", "II", "III", "IV"]);
@@ -37,7 +37,8 @@ export const normalizeName = value => {
  * Separa y clasifica las palabras del nombre para su comparación.
   */
 const parseName = value => {
-    const original = typeof value === "string" ? value.trim() : "";
+    const raw = typeof value === "string" ? value : "";
+    const original = raw.trim();
     const base = {
         original,
         normalized: "",
@@ -51,13 +52,13 @@ const parseName = value => {
             error: "missing_name"
         };
     }
-    if (Array.from(original).length > 180) {
+    if (Array.from(raw).length > 180) {
         return {
             ...base,
             error: "invalid_name_length"
         };
     }
-    if (/[\p{Cc}\p{Cf}]/u.test(original)) {
+    if (/[\p{Cc}\p{Cf}]/u.test(raw)) {
         return {
             ...base,
             error: "invisible_or_control_characters"
@@ -156,6 +157,12 @@ const editDistance = (first, second, maximum = 2) => {
     return table[first.length][second.length];
 };
 
+/** Una única errata entre palabras completas nunca equivale a identidad confirmada. */
+const minorWordDifference = (first, second) =>
+    typeof first === "string" && typeof second === "string" &&
+    /^[A-Z]{4,180}$/.test(first) && /^[A-Z]{4,180}$/.test(second) &&
+    !SUFFIXES.has(first) && !SUFFIXES.has(second) && editDistance(first, second, 1) === 1;
+
 // Variantes habituales de transcripción en español. Solo sugieren revisión.
 
 /**
@@ -219,6 +226,21 @@ const collectPairs = (left, right) => {
             remainingLeft.splice(i, 1);
             remainingRight.splice(j, 1);
         }
+    }
+    // Un apellido corto con una letra omitida puede tener el resto del nombre
+    // completo y exacto. Registrar una posible errata, pero únicamente para REVIEW.
+    // No ampliar esta regla a iniciales, varias diferencias o componentes ausentes.
+    if (remainingLeft.length === 1 && remainingRight.length === 1 &&
+        pairs.every(pair => pair.category === "exact") &&
+        new Set(pairs.map(pair => pair.expected)).size >= 2 &&
+        minorWordDifference(remainingLeft[0].word, remainingRight[0].word)) {
+        pairs.push({
+            expected: remainingLeft[0].word,
+            received: remainingRight[0].word,
+            category: "spelling"
+        });
+        remainingLeft.splice(0, 1);
+        remainingRight.splice(0, 1);
     }
     return {
         pairs,
@@ -382,4 +404,33 @@ export const compareNames = (expectedName, receivedName, options = {}) => {
             surnameMatches
         } : {})
     };
+};
+
+
+/**
+ * Señal estricta para corroboración de una errata: debe derivarse de compareNames
+ * ejecutado en el servidor sobre los datos actuales. No autoriza movimientos,
+ * no cambia el KYC y nunca supone coincidencia de los demás identificadores.
+ */
+export const isMinorNameDifference = comparison => {
+    if (comparison?.algorithmVersion !== NAME_MATCH_VERSION || comparison.decision !== "review" ||
+        comparison.reason !== "possible_spelling_difference" || comparison.match !== false ||
+        !Array.isArray(comparison.approximateMatches) || comparison.approximateMatches.length !== 1 ||
+        !Array.isArray(comparison.matchedTokens) || comparison.matchedTokens.length < 2 ||
+        new Set(comparison.matchedTokens).size !== comparison.matchedTokens.length ||
+        !Array.isArray(comparison.missingTokens) || comparison.missingTokens.length !== 0 ||
+        !Array.isArray(comparison.unexpectedTokens) || comparison.unexpectedTokens.length !== 0 ||
+        !Array.isArray(comparison.joinedTokens) || comparison.joinedTokens.length !== 0 ||
+        !Array.isArray(comparison.warnings) || comparison.warnings.includes("possible_name_suffix")) return false;
+    const [difference] = comparison.approximateMatches;
+    if (difference?.category !== "spelling" || !minorWordDifference(difference.expected, difference.received)) return false;
+    // Exigir exactamente las palabras completas descritas por la comparación y
+    // descartar ambigüedad de repeticiones. Conserva el orden flexible heredado.
+    const expected = parseName(comparison.expectedName);
+    const received = parseName(comparison.receivedName);
+    if (expected.error || received.error) return false;
+    const sameWords = (actual, wanted) => actual.length === wanted.length &&
+        new Set(actual).size === actual.length && [...actual].sort().join("|") === [...wanted].sort().join("|");
+    return sameWords(expected.words, [...comparison.matchedTokens, difference.expected]) &&
+        sameWords(received.words, [...comparison.matchedTokens, difference.received]);
 };

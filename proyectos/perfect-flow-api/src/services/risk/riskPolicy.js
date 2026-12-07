@@ -1,4 +1,6 @@
 import { normalizePldPrivacyNotice } from "../pldDeclarations.service.js";
+import { DEFAULT_IDENTITY_MATCH_MODE, normalizeIdentityMatchMode } from "./identityMatchPolicy.js";
+import { defaultWithdrawalIdentityPolicy, normalizeWithdrawalIdentityPolicy } from "./withdrawalIdentityPolicy.js";
 import { normalizeRiskOperator, riskOperators, riskComparisons } from "./riskOperators.js";
 import { emptyRiskRules, riskRuleCatalog } from "./riskRuleCatalog.js";
 /** Devuelve una configuración nueva. El comercio activa el análisis explícitamente en Backoffice. */
@@ -18,6 +20,8 @@ export const defaultRiskPolicy = () => {
         pldWithdrawalNumber: 1,
         pldAccumulatedAmount: 0,
         pldPrivacyNoticeVersion: "",
+        ...defaultWithdrawalIdentityPolicy(),
+        identityMatchMode: DEFAULT_IDENTITY_MATCH_MODE,
         minimumAmount: 1000,
         ratioMedium: 3,
         ratioHigh: 10,
@@ -163,6 +167,8 @@ export const validateRiskPolicy = body => {
     result.pldWithdrawalNumber = number;
     result.pldAccumulatedAmount = accumulated;
     Object.assign(result, normalizePldPrivacyNotice(body));
+    Object.assign(result, normalizeWithdrawalIdentityPolicy(body));
+    result.identityMatchMode = normalizeIdentityMatchMode(body.identityMatchMode);
     const limits = {
         periodDays: [1, 90],
         minimumAmount: [0.01, 100000000],

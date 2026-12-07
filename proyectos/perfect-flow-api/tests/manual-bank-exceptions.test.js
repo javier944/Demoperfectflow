@@ -18,14 +18,14 @@ beforeEach(() => memory.clear());
 async function fixture(overrides = {}) {
     const profile = await Profile.create({
         clientId: "manual-tenant", websiteUsernameId: "user", customerName: "JAVIER ANTONIO BENITEZ ISLAS",
-        webSiteKycStatus: "verified", kycProvider: "sandbox", kycReferenceId: "kyc-user",
+        webSiteKycStatus: "verified", kycProvider: "verified-provider-fixture", kycReferenceId: "kyc-user",
         fiscalIdentity: { nombres: "JAVIER ANTONIO", apellidoPaterno: "BENITEZ", apellidoMaterno: "ISLAS",
             fechaNacimiento: "1987-08-27", rfc: "BEIJ870827PMA", suppliedRfc: "BEIJ870827PMA", rfcSource: "kyc_provider" }, accounts: []
     });
     const verification = await Verification.create({
         clientId: profile.clientId, websiteUsernameId: profile.websiteUsernameId,
         customerName: profile.customerName, expectedBeneficiaryName: profile.customerName,
-        source: "manual", clabe, bankProvider: "stp", bankEvidenceConfirmed: true,
+        source: "manual", clabe, bankProvider: "verificamex", bankEvidenceConfirmed: true,
         status: "rejected", verifiedBeneficiaryName: "ROSA MARIA SOTO PEREZ", taxId: "SOPR900101ABC",
         trackingCode: "manual-bank-track", bankDataMatchesClabe: true,
         nameMatchStatus: "no_match", nameMatchReason: "conflicting_name_parts", ...overrides

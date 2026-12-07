@@ -257,7 +257,7 @@ class DashboardRiskAlerts {
             const action = alert.evaluation?.action;
             const titles = rules.map(rule => rule.label || rule.name).filter(Boolean);
             const reasons = rules.map(rule => rule.explanation).filter(Boolean);
-            const operation = alert.operationType === "identity" ? "Identidad PLD" : alert.operationType === "registration" ? "Registro de usuario" : alert.operationType === "deposit" ? "Depósito" : "Retiro";
+            const operation = alert.noticeType === "withdrawal_identity_review" ? "Identidad en retiro" : alert.operationType === "identity" ? "Identidad PLD" : alert.operationType === "registration" ? "Registro de usuario" : alert.operationType === "deposit" ? "Depósito" : "Retiro";
             const title = titles.join(" · ") || (alert.noticeType === "first_deposit" ? "Primer depósito" : operation);
             const reason = reasons.join(" · ") || alert.message || alert.evaluation?.customerMessage || "Motivo no informado.";
             const status = alert.state === "resolved" ? "Atendida" : ["review", "reject"].includes(action)

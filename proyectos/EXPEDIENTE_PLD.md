@@ -308,3 +308,29 @@ La consulta fiscal se realiza cuando el RFC requiere corrección o existe una co
 ### Facturación de la consulta fiscal SAT
 
 El sexto concepto comercial es `fiscal_rfc_validation`, independiente de `rfc_calculation` e identidad PLD. Al recibir datos fiscales válidos como respuesta del proveedor, se registra un evento por consulta (también si el RFC resulta inválido), en la misma transacción que la evidencia. Fallos técnicos, reintentos de la misma sesión y reutilización de evidencia no generan otro cargo. Enterprise > Empresas > Procesadores y tarifas permite configurar su precio de venta en USD por comercio; no se aplica una tarifa por defecto ni se cobran consultas históricas retroactivamente.
+
+### Integración AWS: estado de calidad y evidencias (03/12/2026)
+
+El flujo operativo se conserva en Verificamex. Amazon Textract y Rekognition tienen adaptadores backend, pero no la captura de Face Liveness integrada en el navegador. No se activa una nueva sesión AWS real por presencia de credenciales ni se pide al titular subir documentos para una sesión no completable. El portal permite consultar el estado sin repetir captura. Biometría sin comprobaciones oficiales INE/CURP no acredita expediente completo. Los fotogramas de auditoría AWS no son video. La facturación distingue Verificamex y AWS sin habilitar doble cargo por sesión. La tecnología no sustituye las obligaciones del casino.
+
+### Captura AWS y expediente (04/12/2026)
+
+El portal ya integra el componente oficial Face Liveness. El flujo híbrido usa AWS para OCR/biometría y Verificamex para Lista Nominal/RENAPO. Se archivan evidencias recibidas cifradas (frente, reverso, referencia, auditoría y comprobaciones oficiales). AWS no entrega video completo; no se acredita este archivo ni se afirma cumplimiento integral por existir fotogramas. Si se requiere video completo, conservar el flujo integral Verificamex. Demo local permite la prueba manual; cliente 2 permanece deshabilitado hasta validar la cámara y evidencia real. El consentimiento de la sesión precede la captura; no se comparte imagen o biometría sin consentimiento. El navegador no recibe claves permanentes, las credenciales de transmisión sólo se mantienen en memoria.
+
+Decisión del propietario 04/12/2026: el flujo híbrido conservará las imágenes de referencia y auditoría AWS, sin repetir la prueba de vida ni comprar una segunda validación de Verificamex para video. El expediente identifica la ausencia de video completo.
+
+
+
+## Servicios unitarios fuera de PLD
+
+Perfect Flow también puede prestar OCR frontal, OCR reverso, comparación facial, prueba de vida independiente, Lista Nominal INE, CURP RENAPO y consulta fiscal RFC personal sin activar el expediente PLD de retiros. Se habilitan individualmente por comercio en Enterprise y tienen eventos comerciales unitarios propios. Cada operación queda aislada del expediente y de las decisiones de retiro. Una lectura OCR no comprueba vigencia, una comparación de fotos no prueba presencia en vivo y una validación biométrica aislada no acredita cumplimiento PLD. Las obligaciones del casino siguen siendo las que correspondan a su actividad y a su cliente.
+
+La integración conserva el flujo integral de retiro y las reglas de expediente existentes. Los resultados unitarios no se utilizan automáticamente para aprobar expedientes o retiros. El sistema sólo permite respaldo ante una no-entrega confirmada; una discrepancia de identidad o respuesta incierta requiere seguimiento sin duplicar llamadas.
+
+El portal de prueba de vida independiente abre una captura oficial AWS en navegador móvil, con consentimiento explícito y sin exigir INE. La cámara se abre en contexto seguro. No existe ruta que permita sustituir la prueba de vida por fotografías cargadas.
+
+## Comprobación adicional de identidad del retiro
+
+Esta configuración es independiente del expediente PLD y se administra por comercio en Backoffice → Reglas de riesgo. No sustituye el expediente completo ni cambia su definición. Si ambos flujos están activos, se ejecuta primero el PLD exigible; una captura integral vigente con evidencia compatible puede cubrir los controles adicionales. Si la vigencia es 0, debe corresponder al mismo retiro; no se reutiliza una captura anterior de otra sesión. El resultado de OCR no es una validación de Lista Nominal y la presencia en vivo no acredita por sí sola que el rostro coincida con el documento.
+
+La verificación adicional mantiene un registro `WithdrawalIdentityCheck` cifrado para documentos, referencias de operaciones de identidad, referencia de prueba de vida y huellas ligadas a comercio, usuario, sesión, perfil, cuenta y política. No modifica el expediente, no publica los documentos ni claves en el navegador/alertas y conserva la trazabilidad de facturación mediante las referencias existentes. Las discrepancias o indisponibilidad de un proveedor no se interpretan como verificación exitosa. No se autoriza el retiro por un clic ni por un resultado enviado por el navegador.

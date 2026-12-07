@@ -12,6 +12,7 @@ import { rejectPaymentIdentityFields } from "../middlewares/paymentIdentity.auth
  */
 import { Router } from "express";
 import { getCapabilities, createWithdrawalSession, getWithdrawalSession, getCustomerKycStatus, getAccountVerificationSession } from "../controllers/integration.controller.js";
+import { evaluateStandaloneRisk } from "../controllers/standaloneRisk.controller.js";
 import { createAccountVerificationSession } from "../controllers/accountVerificationPortal.controller.js";
 import { clientApiKey } from "../middlewares/clientApiKey.js";
 import { requireBackofficeOperator } from "../middlewares/requireBackofficeOperator.js";
@@ -37,6 +38,7 @@ router.post("/pld/profile", clientApiKey, requireKycCustomer, savePldProfile);
 router.post("/pld/declarations", clientApiKey, requireKycCustomer, savePldDeclarations);
 router.get("/pld/status/:websiteUsernameId", clientApiKey, getPldStatus);
 router.get("/capabilities", clientApiKey, getCapabilities);
+router.post("/risk-evaluations", clientApiKey, evaluateStandaloneRisk);
 // El laboratorio consulta la política vigente del comercio configurado.
 router.get("/demo-lab/risk/policy", clientApiKey, readDemoRiskPolicy);
 router.post("/demo-lab/risk/preview", clientApiKey, previewDemoRisk);

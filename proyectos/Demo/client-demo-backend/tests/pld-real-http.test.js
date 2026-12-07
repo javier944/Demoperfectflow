@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -26,8 +26,9 @@ test("El Demo ya no expone formularios PLD: el comercio abre solamente la sesion
     const base = "http://127.0.0.1:" + server.address().port + "/client-api/kyc/real/";
     const send = (route, body) => demoFetch(base + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, websiteUsernameId: "other-player", clientId: "2" }) });
     assert.equal((await demoFetch(base + "expedient")).status, 404);
-    for (const route of ["session", "rfc", "profile", "declarations", "documents"]) {
+    for (const route of ["rfc", "profile", "declarations", "documents"]) {
         assert.equal((await send(route, { biometricConsent: true })).status, 404);
     }
+    assert.equal((await send("session", { biometricConsent: true })).status, 403);
     assert.equal(requests.length, 0);
 });

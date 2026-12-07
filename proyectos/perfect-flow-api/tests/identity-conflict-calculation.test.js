@@ -20,7 +20,7 @@ const fiscal = {
 const body = {
     ...profileContactFixture, ...fiscal, websiteUsernameId: "demo-1001", customerName: "jugador en linea",
     rfc: null, webSiteKycStatus: "verified",
-    kycProvider: "sandbox", kycReferenceId: "sandbox-demo-1001"
+    kycProvider: "verified-provider-fixture", kycReferenceId: "provider-reference-1001"
 };
 before(async () => {
     const app = (await import("../src/app.js")).default;
@@ -107,7 +107,7 @@ test("dos identidades KYC simultáneas no se aprueban para el mismo usuario", as
 test("actualizar KYC no invalida un depósito registrado con el nombre inicial", async () => {
     const headers = { "Content-Type": "application/json", "X-Client-Id": "1", "X-API-Key": "test-kyc-key" };
     const deposit = { websiteUsernameId: "deposit-before-kyc", customerName: "jugador en linea",
-        transactionId: "before-kyc", paymentProcessor: "test", amount: 100, currency: "MXN",
+        transactionId: "before-kyc", paymentProcessor: "configured-processor", amount: 100, currency: "MXN",
         beneficiaryName: "JAVIER ANTONIO BENITEZ ISLAS", clabe: "014180140430065410", rfc: null, email: null, confirmedData: false };
     const register = () => fetch(base + "/api/v1/deposits", { method: "POST", headers, body: JSON.stringify(deposit) });
     assert.equal((await register()).status, 201);

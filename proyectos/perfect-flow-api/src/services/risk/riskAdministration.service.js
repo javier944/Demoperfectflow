@@ -9,6 +9,7 @@ import WithdrawalTransaction from "../../models/WithdrawalTransaction.js";
 import WithdrawalSession from "../../models/WithdrawalSession.js";
 import RiskAlert from "../../models/RiskAlert.js";
 import { validateRiskPolicy, moneyToCents } from "./riskPolicy.js";
+import { defaultWithdrawalIdentityPolicy, requireWithdrawalIdentityAvailability } from "./withdrawalIdentityPolicy.js";
 import { getRiskPolicy, prepareRiskLock, acquireRiskLock } from "./withdrawalRisk.service.js";
 
 /** Guarda la configuración con control de versión; Enterprise consulta la misma política que ejecuta la API. */
@@ -16,10 +17,11 @@ export const saveRiskPolicy = async (clientId, body, operator, actor = {}) => {
     const supplied = Object.assign({}, body.settings);
     const current = (await getRiskPolicy(clientId)).settings;
     if (supplied.currency === undefined) supplied.currency = current.currency;
-    for (const field of ["pldEnabled", "pldWithdrawalNumber", "pldAccumulatedAmount", "pldPrivacyNoticeVersion"]) {
+    for (const field of ["pldEnabled", "pldWithdrawalNumber", "pldAccumulatedAmount", "pldPrivacyNoticeVersion", "identityMatchMode", ...Object.keys(defaultWithdrawalIdentityPolicy())]) {
         if (supplied[field] === undefined && current[field] !== undefined) supplied[field] = current[field];
     }
     const settings = validateRiskPolicy(supplied);
+    await requireWithdrawalIdentityAvailability(clientId, settings);
     if (!Number.isInteger(body.version) || body.version < 0) {
         const error = new Error("Envía la versión de configuración consultada.");
         error.status = 400;

@@ -1,4 +1,6 @@
-import { previewScenarioRisk, readScenarioRiskPolicy } from "../controllers/scenarioLab.controller.js";
+import { realKyc } from "../controllers/realKyc.controller.js";
+import { demoIdentityServices } from "../controllers/demoStandaloneIdentity.controller.js";
+import { previewScenarioDeposit, previewScenarioRisk, readScenarioRiskPolicy } from "../controllers/scenarioLab.controller.js";
 import { resetDemoCustomer } from "../controllers/demoReset.controller.js";
 import { readDemoLabReset, resetAllDemoTests } from "../controllers/demoLabReset.controller.js";
 import { confirmSimulatedIdentity, getPaymentProfile, registerDemoProfile } from "../controllers/demoIdentity.controller.js";
@@ -29,9 +31,23 @@ router.get("/demo-lab/public/reset", requireCurrentDemoContext, resetPublicLab);
 router.post("/demo-lab/public/reset", requireCurrentDemoContext, resetPublicLab);
 router.use(requireDemoPortalRequest, requireDemoPortalSession);
 router.use(requireCurrentDemoContext);
+// KYC íntegro real antes de trazabilidad; no guardar enlaces privados ni documentos.
+router.get("/kyc/real/consent", realKyc.consent);
+router.post("/kyc/real/session", realKyc.create);
+router.get("/kyc/real/session/:sessionId", realKyc.status);
 router.post("/demo-lab/customer/reset", requireDirectDemoReset, resetDemoCustomer);
 router.get("/demo-lab/reset", requireDirectDemoReset, readDemoLabReset);
 router.post("/demo-lab/reset", requireDirectDemoReset, resetAllDemoTests);
+// Operaciones independientes y sesiones compuestas de identidad sin trazas de contenido OCR, biometría ni enlaces privados.
+router.post("/identity-services/liveness/session", demoIdentityServices.createLiveness);
+router.get("/identity-services/liveness/session/:sessionId", demoIdentityServices.liveness);
+router.get("/identity-services/operations/:operationId", demoIdentityServices.operation);
+router.post("/identity-services/:serviceId", demoIdentityServices.ocr);
+router.post("/identity-sessions", demoIdentityServices.createIdentitySession);
+router.get("/identity-sessions/:sessionId", demoIdentityServices.getIdentitySession);
+router.post("/identity-sessions/:sessionId/steps/:serviceId", demoIdentityServices.runIdentitySessionStep);
+router.post("/identity-sessions/:sessionId/close", demoIdentityServices.closeIdentitySession);
+router.post("/risk-evaluations", demoIdentityServices.evaluateRisk);
 router.use(captureDemoTrace);
 router.get("/traceability", getDemoTraceability);
 router.get("/accounts/verification-session/:sessionId", getManualSessionTrace);
@@ -42,6 +58,7 @@ router.post("/deposits/unconfirmed", registerUnconfirmedDeposit);
 router.get("/monitor/events", getProcessEvents);
 router.get("/capabilities", getCapabilities);
 // Solo pruebas de riesgo: consulta la configuración vigente de Backoffice.
+router.post("/demo-lab/deposit/preview", previewScenarioDeposit);
 router.get("/demo-lab/risk/policy", readScenarioRiskPolicy);
 router.post("/demo-lab/risk/preview", previewScenarioRisk);
 router.get("/demo/config", getDemoProcessorConfig);

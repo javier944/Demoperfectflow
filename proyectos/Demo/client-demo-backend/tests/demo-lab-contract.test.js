@@ -103,7 +103,7 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
         assert.equal(approved.status, 201);
         assert.equal((await approved.json()).status, "verified");
         assert.equal(requests.at(-1).body.websiteUsernameId, scenario.websiteUsernameId);
-        assert.equal(requests.at(-1).body.kycProvider, "demo_simulation");
+        assert.equal(requests.at(-1).body.kycProvider, "merchant_kyc");
         assert.notEqual(requests.at(-1).body.nombres, "AJENO");
     }
 
@@ -223,8 +223,8 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
             registrationDeviceMac: capture.registrationDeviceMac,
             ...fiscal,
             webSiteKycStatus: "verified",
-            kycProvider: "demo_simulation",
-            kycReferenceId: "demo_simulation-" + capture.websiteUsernameId,
+            kycProvider: "merchant_kyc",
+            kycReferenceId: "KYC-verified-" + capture.websiteUsernameId,
         },
     });
 

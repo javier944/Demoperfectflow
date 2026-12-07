@@ -260,6 +260,63 @@ const withdrawalProfileSchema = new Schema({
             default: null
         }
     },
+    // Versión de identidad y custodia cifrada de CURP autoritativa (nunca en texto plano).
+    identityVersion: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    curpEncrypted: {
+        type: String,
+        default: null,
+        select: false
+    },
+    curpDigest: {
+        type: String,
+        default: null,
+        select: false
+    },
+    curpReferenceId: {
+        type: String,
+        default: null
+    },
+    curpVerifiedAt: {
+        type: Date,
+        default: null
+    },
+    lastIdentityCorrectionId: {
+        type: String,
+        default: null
+    },
+    lastIdentityCorrectedAt: {
+        type: Date,
+        default: null
+    },
+    lastIdentityReplacement: {
+        correctionId: { type: String, default: null },
+        triggerEventType: { type: String, default: null },
+        triggerOperationId: { type: String, default: null },
+        replacedFields: { type: [String], default: [] },
+        rfcBefore: { type: String, default: null },
+        rfcAfter: { type: String, default: null },
+        replacedDate: { type: String, default: null },
+        replacedTime: { type: String, default: null },
+        replacedAtUtc: { type: String, default: null }
+    },
+    identityReplacementHistory: {
+        type: [{
+            correctionId: { type: String, required: true },
+            triggerEventType: { type: String, default: null },
+            triggerOperationId: { type: String, default: null },
+            replacedFields: { type: [String], default: [] },
+            rfcBefore: { type: String, default: null },
+            rfcAfter: { type: String, default: null },
+            replacedDate: { type: String, default: null },
+            replacedTime: { type: String, default: null },
+            replacedAtUtc: { type: String, default: null }
+        }],
+        default: []
+    },
     accounts: {
         type: [accountSchema],
         default: []

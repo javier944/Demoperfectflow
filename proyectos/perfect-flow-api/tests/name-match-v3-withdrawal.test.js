@@ -1,3 +1,4 @@
+import MerchantRiskPolicy from "../src/models/MerchantRiskPolicy.js";
 import FiscalRfcValidation from "../src/models/FiscalRfcValidation.js";
 import ProviderBillingAttempt from "../src/models/ProviderBillingAttempt.js";
 import AccountValidationRetry from "../src/models/AccountValidationRetry.js";
@@ -67,6 +68,7 @@ let server;
 let root;
 let request;
 const models = [
+    MerchantRiskPolicy,
     FiscalRfcValidation,
     ProviderBillingAttempt,
     AccountValidationRetry,
@@ -105,8 +107,8 @@ const makeProfile = (overrides) =>
                 websiteUsernameId: "1001",
                 customerName: name,
                 webSiteKycStatus: "verified",
-                kycProvider: "sandbox",
-                kycReferenceId: "sandbox-1001",
+                kycProvider: "verified-provider-fixture",
+                kycReferenceId: "provider-reference-1001",
                 fiscalIdentity: fiscal,
                 accounts: [],
             },
@@ -334,6 +336,48 @@ test("titular incompatible no se convierte en aprobado y se informa en popup", a
     assert.equal(popup.body.reviews[0].status, "rejected");
     assert.equal(await Billing.countDocuments({}), 0);
 });
+test("ISAS/ISLAS presenta sólo la revisión actual y no el rechazo anterior de la misma CLABE", async () => {
+    const registered = "JAVIER ANTONIO BENITEZ ISAS";
+    await makeProfile({ customerName: registered, fiscalIdentity: { ...fiscal, apellidoMaterno: "ISAS" } });
+    await makeDeposit();
+    await makeVerification({ transactionId: "historical-reject", status: "rejected",
+        nameMatchReason: "conflicting_name_parts", createdAt: new Date(Date.now() - 60000) });
+    await makeVerification({ status: "review", nameMatchStatus: "review", nameMatchReason: "possible_spelling_difference", taxId: null });
+    const started = await request("/api/v1/withdrawals/session", "POST", {
+        websiteUsernameId: "1001", customerName: registered
+    });
+    assert.equal(started.status, 201, JSON.stringify(started.body));
+    const popup = await request(`/withdrawal-api/${started.body.sessionId}/state`);
+    assert.equal(popup.body.scenario, "identity_review");
+    assert.equal(popup.body.canWithdraw, false);
+    assert.equal(popup.body.reviews.length, 1);
+    assert.equal(popup.body.reviews[0].status, "review");
+    assert.equal(popup.body.reviews[0].reason, "possible_spelling_difference");
+    assert.equal(await Billing.countDocuments({}), 0);
+});
+
+for (const contradiction of [
+    { fields: { decisionSource: "backoffice" }, reason: "ACCOUNT_REJECTED_BY_REVIEW" },
+    { fields: { taxId: "SOPR900101ABC" }, reason: "BANK_RFC_KYC_MISMATCH" },
+    { fields: { bankDataMatchesClabe: false }, reason: "BANK_ACCOUNT_DATA_CONFLICT" }
+]) {
+    test("la diferencia ortográfica no oculta la causa real: " + contradiction.reason, async () => {
+        const registered = "JAVIER ANTONIO BENITEZ ISAS";
+        await makeProfile({ customerName: registered, fiscalIdentity: { ...fiscal, apellidoMaterno: "ISAS" } });
+        await makeDeposit();
+        await makeVerification({ status: "rejected", nameMatchStatus: "review", nameMatchReason: "possible_spelling_difference",
+            taxId: null, ...contradiction.fields });
+        const started = await request("/api/v1/withdrawals/session", "POST", {
+            websiteUsernameId: "1001", customerName: registered
+        });
+        assert.equal(started.status, 201);
+        const popup = await request(`/withdrawal-api/${started.body.sessionId}/state`);
+        assert.equal(popup.body.scenario, "identity_review");
+        assert.equal(popup.body.canWithdraw, false);
+        assert.equal(popup.body.reviews[0].status, "rejected");
+        assert.equal(popup.body.reviews[0].reason, contradiction.reason);
+    });
+}
 test("se conserva bloqueo explícito de cuenta aunque nombre coincida", async () => {
     await makeProfile({
         accounts: [

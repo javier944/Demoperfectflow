@@ -9,11 +9,11 @@ import MerchantBackofficeProvisioning from "./MerchantBackofficeProvisioning.js"
 import MerchantBackofficeSecret from "./MerchantBackofficeSecret.js";
 import LegacyBillingClosing from "./LegacyBillingClosing.js";
 import BillingRate from "./BillingRate.js";
-import ProviderCostRate from "./ProviderCostRate.js";
 import BillingRateChange from "./BillingRateChange.js";
 import BillingClosing from "./BillingClosing.js";
 import BillingClosingEvent from "./BillingClosingEvent.js";
 import BillingMonthlyJob from "./BillingMonthlyJob.js";
+import BillingProviderRate from "./BillingProviderRate.js";
 
 // Inicializar únicamente modelos administrativos; las conexiones de lectura no crean índices.
 export const adminModels = [
@@ -28,9 +28,9 @@ export const adminModels = [
     MerchantBackofficeSecret,
     LegacyBillingClosing,
     BillingRate,
-    ProviderCostRate,
     BillingRateChange,
     BillingClosing,
     BillingClosingEvent,
     BillingMonthlyJob,
+    BillingProviderRate,
 ];

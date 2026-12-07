@@ -170,7 +170,8 @@ export default class DepositFlow {
             errorCategory === "time_out" ||
             ["BANK_VALIDATION_TIMEOUT_5M", "BANK_VALIDATION_TIMEOUT_10M", "PROVIDER_ERROR"].includes(errorCode);
         if (recorded) {
-            const bankStatus = pendingBankStatuses.has(status) ? "Validación bancaria pendiente. " :
+            const bankStatus = status === "review" && !failed && !errorTerminal && !validation?.reconciliationRequired && !result?.reconciliationRequired ? "Cuenta en revisión. " :
+                pendingBankStatuses.has(status) ? "Validación bancaria pendiente. " :
                 errorTerminal || failed || validation?.reconciliationRequired || result?.reconciliationRequired ? "Estado bancario por revisar. " :
                 "Resultado bancario: ";
             this.showDepositReceipt(bankStatus + describeProviderMessage(message));
@@ -189,8 +190,12 @@ export default class DepositFlow {
             this.progressParts.verify.hidden = !this.onVerification || !this.progressParts.trackingCode;
         }
         if (this.progressParts?.withdraw) {
-            this.progressParts.withdraw.hidden = !this.onWithdrawal || !recorded || status !== "verified" ||
-                failed || errorTerminal || Boolean(validation?.reconciliationRequired || result?.reconciliationRequired);
+            const review = status === "review" && validation?.success === true && validation?.canWithdraw === false &&
+                (validation?.code === "ACCOUNT_IDENTITY_REVIEW" || validation?.bankEvidenceConfirmed === true) && validation?.simulation !== true;
+            this.progressParts.withdraw.textContent = review ? "Continuar a revisión del retiro" : "Continuar al retiro";
+            this.progressParts.withdraw.hidden = !this.onWithdrawal || !recorded || (status !== "verified" && !review) ||
+                failed || errorTerminal || Boolean(validation?.reconciliationRequired || result?.reconciliationRequired) ||
+                ["validation_reconciliation_required", "validation_uncertain", "validation_error"].includes(result?.operationStage);
         }
         if (this.progressParts?.retry) {
             this.progressParts.retry.hidden = !(validation?.retryAllowed === true &&

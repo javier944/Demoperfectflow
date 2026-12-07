@@ -41,12 +41,12 @@ const fiscal = Object.assign({}, customer, {
     fechaNacimiento: "1990-05-15",
     rfc: "GALA900515ABC",
     webSiteKycStatus: "verified",
-    kycProvider: "test-provider",
-    kycReferenceId: "test-reference",
+    kycProvider: "verified-provider-fixture",
+    kycReferenceId: "provider-reference-fixture",
 });
 const deposit = Object.assign({}, customer, {
     transactionId: "deposit-1",
-    paymentProcessor: "synthetic",
+    paymentProcessor: "configured-processor",
     amount: 100,
     currency: "MXN",
     beneficiaryName: customer.customerName,
@@ -113,7 +113,7 @@ after(async () => {
     memory.restore();
 });
 const prepare = async () => {
-    await authorizeProcessor("test-a", "synthetic");
+    await authorizeProcessor("test-a", "configured-processor");
     const kyc = await request("/api/v1/rfc/profile", {
         body: fiscal,
     });
@@ -164,7 +164,7 @@ test("falla de consulta de credenciales cierra acceso con 503", async () => {
     assert.equal(response.data.code, "AUTH_SERVICE_UNAVAILABLE");
 });
 test("permiso de otro comercio no permite certificar depósitos", async () => {
-    await authorizeProcessor("test-b", "synthetic");
+    await authorizeProcessor("test-b", "configured-processor");
     const response = await request("/api/v1/deposits", {
         body: deposit,
     });
@@ -172,7 +172,7 @@ test("permiso de otro comercio no permite certificar depósitos", async () => {
     assert.equal(await Deposit.countDocuments({}), 0);
 });
 test("permiso revocado prevalece sobre las antiguas opciones de sandbox", async () => {
-    await authorizeProcessor("test-a", "synthetic");
+    await authorizeProcessor("test-a", "configured-processor");
     await ProcessorAuthorization.updateOne(
         {
             clientId: "test-a",

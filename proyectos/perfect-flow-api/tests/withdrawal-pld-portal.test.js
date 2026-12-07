@@ -23,6 +23,7 @@ import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
 test("El portal PLD fija titular y cuenta, exige etapa vigente y sólo consulta la identidad vinculada", async () => {
     const env = {
         PLD_IDENTITY_ENABLED: "true", PLD_EVIDENCE_KEY: "ab".repeat(32),
+        AWS_LIVENESS_CAPTURE_ENABLED: "false",
         VERIFICAMEX_API_KEY: "fixture-provider-token", VERIFICAMEX_WEBHOOK_URL: "",
         PERFECT_FLOW_INFRASTRUCTURE_SECRET: "fixture-infrastructure".repeat(3)
     };
@@ -119,6 +120,27 @@ test("El portal PLD fija titular y cuenta, exige etapa vigente y sólo consulta 
         assert.equal((await request(portal.portalKey, "session/" + randomUUID())).status, 404);
         assert.equal((await request(another.portalKey, "session/" + id)).status, 404);
         assert.equal((await request(portal.portalKey, "session/" + id)).status, 200);
+        // Las credenciales AWS nunca se entregan para otro retiro ni se activan por solicitud del navegador.
+        assert.equal((await request(another.portalKey, "session/" + id + "/aws-credentials", {})).status, 404);
+        assert.equal((await request(portal.portalKey, "session/" + id + "/aws-credentials", { awsSessionId: "fixture" })).status, 400);
+        await PldIdentitySession.updateOne({ _id: stored._id }, { $set: {
+            providerMode: "aws_verificamex_hybrid", awsWithdrawalSessionId: portal.sessionId,
+            awsPreparationExpiresAt: new Date(Date.now() + 60000), awsLivenessRegion: "us-east-1"
+        } });
+        const guardedCapture = await request(portal.portalKey, "session/" + id + "/aws-credentials", {});
+        assert.equal(guardedCapture.status, 503);
+        assert.equal(guardedCapture.body.code, "AWS_LIVENESS_CAPTURE_UNAVAILABLE");
+        assert.equal(guardedCapture.body.data, null);
+        assert.equal((await request(portal.portalKey, "session/" + id + "/aws-complete",
+            { frontImage: {}, backImage: {}, awsSessionId: "fixture" })).status, 400);
+        // El parser ampliado únicamente se aplica a esta ruta autenticada, no al resto de la API.
+        const image = { mimeType: "image/jpeg", base64: "A".repeat(130000) };
+        const guardedComplete = await request(portal.portalKey, "session/" + id + "/aws-complete",
+            { frontImage: image, backImage: image });
+        assert.equal(guardedComplete.status, 503);
+        assert.equal(guardedComplete.body.code, "AWS_LIVENESS_CAPTURE_UNAVAILABLE");
+        await PldIdentitySession.updateOne({ _id: stored._id }, { $set: { providerMode: "verificamex_v3" },
+            $unset: { awsWithdrawalSessionId: 1, awsPreparationExpiresAt: 1, awsLivenessRegion: 1 } });
         const replay = await request(portal.portalKey, "session", body, "fixture-intent");
         assert.equal(replay.status, 200);
         assert.equal(replay.body.data.sessionId, id);

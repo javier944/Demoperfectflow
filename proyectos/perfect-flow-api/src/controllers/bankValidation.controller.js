@@ -1,9 +1,9 @@
 /** Inicia y consulta la validación bancaria del depósito usando la evidencia aceptada por PerfectFlow. */
 
-import { demoBankValidationMode, recordDemoBankValidation, presentDemoBankValidation } from "../services/demoBankValidation.service.js";
+import { isHistoricalNonProductionBank } from "../config/realEvidence.js";
+import { presentDemoBankValidation } from "../services/demoBankValidation.service.js";
 
 import { createHash } from "node:crypto";
-import { readBankProviderPolicy } from "../services/bankProviderPolicy.service.js";
 import { expireBankValidationIfOverdue, excludeFailedAttemptFromClientBilling } from "../services/bankValidationTimeout.service.js";
 import { NON_BILLABLE_BANK_ERRORS, PROVIDER_ERROR_CODE, bankTimeoutResponse } from "../config/bankValidationDeadline.js";
 import { recordProcessEvent } from "../services/processEvent.service.js";
@@ -19,6 +19,7 @@ import { assessAccount, isAccountReadyForWithdrawal } from "../services/accountE
 import DepositTransaction from "../models/DepositTransaction.js";
 import { ensureWithdrawalProfile } from "../services/withdrawalProfile.service.js";
 import { assertClabeProviderConfigured, validateClabeSubmission, bankProviderAttribution } from "../services/clabeValidation.service.js";
+import { assertCommercialCapabilityEnabled } from "../services/merchantProductPolicy.service.js";
 import { findAccount, getRequestData, verifyRegisteredDeposit, getProviderTrackingCode, latestClabeVerification, reuseDepositVerification } from "../services/depositVerification.service.js";
 /**
  * Guarda el perfil necesario para continuar con la verificación bancaria.
@@ -66,6 +67,7 @@ export const startAccountValidation = async (req, res) => {
             return res.status(422).json(response);
         }
         const clientId = req.perfectFlowClientId;
+        await assertCommercialCapabilityEnabled(clientId, { serviceId: "bank_validation" });
         const deposit = await DepositTransaction.findOne({
             clientId,
             websiteUsernameId: input.websiteUsernameId,
@@ -159,31 +161,6 @@ export const startAccountValidation = async (req, res) => {
             return res.status(linkedVerification.status === "pending" ? 202 : 200).json(response);
         }
 
-        const demoMode = demoBankValidationMode(clientId, input.websiteUsernameId);
-        if (demoMode === "simulation") {
-            if (retryValidation) {
-                const response = {
-                    success: false,
-                    code: "DEMO_BANK_RETRY_NOT_REQUIRED",
-                    message: "Consulta la validación de prueba con su código de seguimiento.",
-                    requestId: req.requestId,
-                    source: "perfect-flow",
-                };
-                res.locals.processResult = response;
-                return res.status(409).json(response);
-            }
-            const verification = await recordDemoBankValidation(deposit, input);
-            const response = {
-                ...presentDemoBankValidation(verification),
-                success: true,
-                code: "DEMO_BANK_VALIDATION",
-                requestId: req.requestId,
-                source: "perfect-flow",
-            };
-            res.locals.processResult = response;
-            return res.status(200).json(response);
-        }
-
         if (retryValidation) {
             previousRetry = deposit.bankVerificationId
                 ? await AccountVerification.findOne({ _id: deposit.bankVerificationId, clientId, websiteUsernameId: input.websiteUsernameId })
@@ -217,20 +194,7 @@ export const startAccountValidation = async (req, res) => {
         }
 
         // Una configuración ausente no es un resultado bancario incierto ni debe bloquear la CLABE.
-        let demoPolicy;
-        if (demoMode === "verificamex") {
-            const current = await readBankProviderPolicy();
-            demoPolicy = {
-                ...current,
-                primaryProvider: "verificamex",
-                fallbackEnabled: false,
-                providers: {
-                    ...current.providers,
-                    verificamex: { ...current.providers.verificamex, enabled: true }
-                }
-            };
-        }
-        const providerPolicy = await assertClabeProviderConfigured(demoPolicy);
+        const providerPolicy = await assertClabeProviderConfigured();
         validateClabeSubmission(input.clabe, { expectedBeneficiaryName: input.customerName }, providerPolicy);
 
         // No hay evidencia previa: reservar en MongoDB antes del envío al proveedor.
@@ -605,7 +569,7 @@ export const getAccountValidation = async (req, res) => {
             }
             return res.status(404).json(response);
         }
-        if (verification.source === DEMO_VALIDATION_SOURCE) {
+        if (isHistoricalNonProductionBank(verification)) {
             const response = {
                 ...presentDemoBankValidation(verification),
                 success: true,

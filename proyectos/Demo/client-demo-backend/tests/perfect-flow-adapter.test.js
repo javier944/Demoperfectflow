@@ -18,7 +18,7 @@ process.env.DEMO_BANK_RFC = "";
 const { createWithdrawalSession, getWithdrawalSession, createAccountVerificationSession } = await import("../src/controllers/demoSession.controller.js");
 const { getSandboxKycStatus } = await import("../src/controllers/demoFiscal.controller.js");
 const { getDemoProcessorConfig } = await import("../src/controllers/demoConfig.controller.js");
-const { simulateNormalizedDeposit } = await import("../src/controllers/demoDeposit.controller.js");
+const { simulateNormalizedDeposit, createDeposit, registerVerifiedDepositAccount, validateUnconfirmedDepositAccount } = await import("../src/controllers/demoDeposit.controller.js");
 const mockResponse = () => ({
     statusCode: 200,
     headers: {},
@@ -432,4 +432,35 @@ test("validación pendiente no habilita retiros y conserva trackingCode", async 
     assert.equal(res.body.trackingCode, "uuid-pendiente");
     assert.equal(res.body.canWithdraw, false);
     assert.equal(res.body.validation.status, "pending");
+});
+
+const directBody = { transactionId: "actual-receipt-fixture", paymentProcessor: "merchant", amount: 50, currency: "MXN", beneficiaryName: "UNIT PERSON", clabe: "002010000000000001", confirmedData: true };
+for (const [handler, destination] of [[createDeposit, "/api/v1/deposits"],[registerVerifiedDepositAccount, "/api/v1/accounts/verified"],[validateUnconfirmedDepositAccount, "/api/v1/accounts/validation"]]) {
+    test("integración directa normalizada conserva datos y referencia: " + destination, async () => {
+        const calls = [];
+        globalThis.fetch = async (url, options) => {
+            calls.push({ path: url.pathname, body: JSON.parse(options.body) });
+            return response(202, { success: true, status: "review", canWithdraw: false, trackingCode: "fixture-reference" });
+        };
+        const output = mockResponse();
+        await handler(request(directBody), output);
+        assert.equal(output.statusCode, 202);
+        assert.equal(output.body.canWithdraw, false);
+        assert.equal(output.body.trackingCode, "fixture-reference");
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].path, destination);
+        assert.equal(calls[0].body.transactionId, directBody.transactionId);
+        assert.equal(calls[0].body.confirmedData, directBody.confirmedData);
+        assert.equal(calls[0].body.websiteUsernameId, "1001");
+    });
+}
+
+test("integración directa conserva rechazo y no llama a otra validación", async () => {
+    const calls = [];
+    globalThis.fetch = async url => { calls.push(url.pathname); return response(409, { success: false, code: "DEPOSIT_DATA_CONFLICT" }); };
+    const output = mockResponse();
+    await createDeposit(request(directBody), output);
+    assert.equal(output.statusCode, 409);
+    assert.equal(output.body.code, "DEPOSIT_DATA_CONFLICT");
+    assert.deepEqual(calls, ["/api/v1/deposits"]);
 });

@@ -14,6 +14,25 @@ const backofficeBridgeCredentialSchema = new mongoose.Schema({
         required: true,
         select: false
     },
+    // Secreto independiente cifrado AES-256-GCM para verificar X-Backoffice-Operator-Assertion por comercio.
+    operatorAssertionSecretEncrypted: {
+        type: String,
+        default: null,
+        select: false
+    },
+    operatorAssertionSecretHash: {
+        type: String,
+        default: null,
+        select: false
+    },
+    operatorAssertionConfigured: {
+        type: Boolean,
+        default: false
+    },
+    operatorAssertionVersion: {
+        type: Number,
+        default: 0
+    },
     active: {
         type: Boolean,
         default: true

@@ -1,6 +1,8 @@
 import IdentityDeviceChoice from "./IdentityDeviceChoice.js";
+import AwsIdentityCapture from "./AwsIdentityCapture.js";
 import PldExpedientFlow from "./PldExpedientFlow.js";
 import PldProfileFlow from "./PldProfileFlow.js";
+import { sessionMessage, sessionErrorMessage } from "../shared/sessionMessage.js";
 
 const activeIdentityStates = ["creating", "open", "verifying"];
 const identityStates = {
@@ -15,7 +17,7 @@ const identityStates = {
 
 /** Identidad y expediente del titular, en la sesión de retiro que abrió Perfect Flow. */
 export default class WithdrawalPldFlow {
-    constructor({ sessionId, container, send = (...args) => fetch(...args), onReady, onReload, progress }) {
+    constructor({ sessionId, container, send = (...args) => fetch(...args), onReady, onReload, progress, awsCaptureOptions = {} }) {
         this.sessionId = sessionId;
         this.container = container;
         this.send = send;
@@ -23,6 +25,7 @@ export default class WithdrawalPldFlow {
         this.onReload = onReload;
         this.progress = progress;
         this.generation = 0;
+        this.awsCaptureOptions = awsCaptureOptions;
     }
 
     element(tag, text = "", className) {
@@ -43,7 +46,13 @@ export default class WithdrawalPldFlow {
         return this.generation === generation && !this.controller?.signal.aborted;
     }
 
+    releaseAwsCapture() {
+        this.awsCapture?.destroy();
+        this.awsCapture = null;
+    }
+
     cancel() {
+        this.releaseAwsCapture();
         this.generation++;
         this.controller?.abort();
         clearTimeout(this.timer);
@@ -63,7 +72,7 @@ export default class WithdrawalPldFlow {
         const response = await this.send(path, { ...options, signal, cache: "no-store" });
         const body = await response.json();
         if (!response.ok || body?.success !== true) {
-            const problem = new Error(body?.message || "No fue posible confirmar la operación.");
+            const problem = new Error(sessionMessage(body?.message) || "No fue posible confirmar la operación.");
             problem.code = body?.code;
             problem.status = response.status;
             throw problem;
@@ -83,11 +92,12 @@ export default class WithdrawalPldFlow {
             const summary = await this.request("expedient");
             if (this.isCurrent(generation)) return await this.showSummary(summary, generation);
         } catch (error) {
-            if (this.isCurrent(generation)) this.showError(error.message, [403, 404, 409, 410].includes(error.status) ? this.onReload : () => this.start(data));
+            if (this.isCurrent(generation)) this.showError(sessionErrorMessage(error), [403, 404, 409, 410].includes(error.status) ? this.onReload : () => this.start(data));
         }
     }
 
     showLoading(message) {
+        this.releaseAwsCapture();
         if (this.progress) {
             this.progress.update({ activeStep: 1, title: message, state: "loading" });
             this.container.replaceChildren();
@@ -99,6 +109,7 @@ export default class WithdrawalPldFlow {
     }
 
     showError(message, action) {
+        this.releaseAwsCapture();
         const panel = this.element("section", "", "pld-flow__panel pld-flow__panel--warning");
         panel.append(this.element("h2", "No se pudo continuar"), this.element("p", message, "help"));
         this.container.replaceChildren(panel, this.button("Consultar nuevamente", action || this.onReload, true));
@@ -129,14 +140,21 @@ export default class WithdrawalPldFlow {
     }
 
     showIdentityAction(message, warning = false, result = null) {
+        this.releaseAwsCapture();
         clearTimeout(this.timer);
         this.captureChoice = this.captureView = null;
         this.busy = false;
         const panel = this.element("section", "", "pld-flow__panel" + (warning ? " pld-flow__panel--warning" : ""));
         panel.append(this.element("span", "IDENTIDAD SEGURA", "pld-flow__eyebrow"),
             this.element("h2", warning ? "Revisa tu verificación" : "Verifica tu identidad"), this.element("p", message, "help"));
-        if (result?.providerStatus === "FINISHED" && result.result === 100) {
-            panel.append(this.element("p", "Verificamex: verificación exitosa (100/100).", "verified-label"));
+        const awsIdentity = ["aws_verificamex_hybrid", "aws_only"].includes(result?.providerMode);
+        if (awsIdentity && ["OFFICIAL_IDENTITY_CHECKS_REQUIRED", "RECONCILIATION_PENDING"].includes(result.reason)) {
+            return this.showIdentityPending(result.reason === "OFFICIAL_IDENTITY_CHECKS_REQUIRED"
+                ? "Recibimos la validación biométrica, pero todavía faltan comprobaciones oficiales de tu identidad. No necesitas repetir la captura. Contacta al comercio para completar la revisión."
+                : "La verificación está pendiente de conciliación. No repitas la captura ni envíes los documentos otra vez. Contacta al comercio si necesitas ayuda.");
+        }
+        if (!awsIdentity && result?.providerStatus === "FINISHED" && result.result === 100) {
+            panel.append(this.element("p", "Comprobación de identidad recibida (100/100).", "verified-label"));
             if (Number.isFinite(result.faceMatch)) panel.append(this.element("p", "Coincidencia facial: " + result.faceMatch.toFixed(2) + "%.", "help"));
             if (result.reason === "PREVIOUS_IDENTITY_CONFLICT") panel.append(this.element("p", "La identidad verificada no coincide con los datos del perfil previo. Contacta al comercio para corregirlos.", "help"));
             else if (result.reason === "IDENTITY_DATA_MISMATCH") panel.append(this.element("p", "Perfect Flow debe revisar la coincidencia y los datos de identidad.", "help"));
@@ -163,7 +181,7 @@ export default class WithdrawalPldFlow {
             const check = this.element("input");
             check.type = "checkbox";
             label.append(check, this.element("span", consent.text));
-            const note = this.element("p", "La captura se realiza con Verificamex. No se inicia hasta que aceptes el consentimiento.", "help");
+            const note = this.element("p", "La captura se realiza dentro de esta misma sesión de retiro con el proveedor configurado por el comercio. No se inicia hasta que aceptes el consentimiento.", "help");
             const actions = this.element("div", "", "pld-flow__actions");
             const back = this.button("Volver", () => this.showIdentityAction("Para tu retiro necesitamos verificar tu INE y prueba de vida."), true);
             const submit = this.button("Iniciar validación", async () => {
@@ -181,7 +199,11 @@ export default class WithdrawalPldFlow {
                 } catch (error) {
                     if (!this.isCurrent(generation)) return;
                     if (error.code === "PLD_PROVIDER_RESPONSE_INVALID" && intent === this.intent) this.intent = null;
-                    this.showIdentityAction(error.message, true);
+                    if (error.code === "AWS_LIVENESS_CAPTURE_UNAVAILABLE") {
+                        this.showIdentityPending("La captura de identidad no está disponible en esta instalación. No se ha iniciado otra verificación. Consulta el estado o contacta al comercio.");
+                        return;
+                    }
+                    this.showIdentityAction(sessionErrorMessage(error), true);
                 }
             });
             submit.disabled = true;
@@ -191,7 +213,7 @@ export default class WithdrawalPldFlow {
             this.container.replaceChildren(panel);
             this.progress?.update({ activeStep: 1, title: "Confirma el consentimiento" });
         } catch (error) {
-            if (this.isCurrent(generation)) this.showIdentityAction(error.message, true);
+            if (this.isCurrent(generation)) this.showIdentityAction(sessionErrorMessage(error), true);
         }
     }
 
@@ -201,18 +223,35 @@ export default class WithdrawalPldFlow {
         clearTimeout(this.timer);
         if (!row?.sessionId || !identityStates[row.status]) return this.showError("No se recibió una sesión de identidad válida.", this.onReload);
         if (!activeIdentityStates.includes(row.status)) {
+            this.releaseAwsCapture();
             this.busy = false;
             this.intent = this.captureView = this.captureChoice = null;
             if (row.verified === true) {
+                if (row.requiresAccountRevalidation === true) {
+                    this.showLoading("Identidad actualizada. Revalidando cuenta y controles vigentes...");
+                    this.onReady(this.clabe);
+                    return;
+                }
                 this.showLoading("Consultando expediente de identidad...");
                 this.request("expedient").then(async summary => {
                     if (this.isCurrent(generation)) return await this.showSummary(summary, generation);
                 }).catch(error => {
-                    if (this.isCurrent(generation)) this.showError(error.message, this.onReload);
+                    if (!this.isCurrent(generation)) return;
+                    if (error.code === "PLD_PORTAL_REVALIDATION_REQUIRED" || error.code === "PLD_PORTAL_ACCOUNT_CHANGED") {
+                        this.showLoading("Identidad actualizada. Revalidando cuenta y controles vigentes...");
+                        this.onReady(error.data?.clabe || this.clabe);
+                        return;
+                    }
+                    this.showError(sessionErrorMessage(error), this.onReload);
                 });
             } else this.showIdentityAction(identityStates[row.status], true, row);
             return;
         }
+
+        if (["aws_verificamex_hybrid", "aws_only"].includes(row.providerMode)) {
+            return this.renderAwsIdentity(row, generation);
+        }
+        this.releaseAwsCapture();
 
         const verificationUrl = row.status === "open" ? IdentityDeviceChoice.validProviderUrl(row.verificationUrl) : null;
         let view = this.captureView;
@@ -248,6 +287,67 @@ export default class WithdrawalPldFlow {
         this.timer = setTimeout(() => this.pollIdentity(row.sessionId, generation), row.status === "open" ? 5000 : 2500);
     }
 
+    /** Renderiza la captura solo cuando el servidor declara que todavía puede iniciarse. */
+    renderAwsIdentity(row, generation) {
+        const liveness = row.awsLiveness;
+        if (row.status === "open" && liveness?.pendingStart === true &&
+            typeof liveness.region === "string" && /^[a-z]{2}-[a-z-]+-\d$/.test(liveness.region)) {
+            if (this.awsCapture?.identitySessionId === row.sessionId && this.awsCapture.active) return;
+            this.releaseAwsCapture();
+            this.captureView = this.captureChoice = null;
+            this.awsCapture = new AwsIdentityCapture({
+                ...this.awsCaptureOptions,
+                identitySessionId: row.sessionId,
+                region: liveness.region,
+                isCurrent: () => this.isCurrent(generation),
+                request: (path, body) => this.post(path, body),
+                onIdentity: result => this.renderIdentity(result, generation),
+                onPending: (message, autoPoll) => this.showAwsWaiting(row.sessionId, generation, message, autoPoll),
+                progress: this.progress
+            });
+            this.awsCapture.render(this.container);
+            return;
+        }
+        // Los intentos abiertos ya iniciados no vuelven a emitir credenciales, incluso al recargar la página.
+        if (row.status === "verifying" || row.status === "creating" || (liveness?.sessionId && liveness.expiresAt)) {
+            return this.showAwsWaiting(row.sessionId, generation, "La verificación sigue pendiente. Consulta el resultado; no vuelvas a enviar los documentos.");
+        }
+        return this.showIdentityPending("La captura de identidad no está disponible en esta instalación. No cargues documentos ni repitas la prueba. Consulta el estado o contacta al comercio.");
+    }
+
+    showAwsWaiting(sessionId, generation, message, autoPoll = true) {
+        if (!this.isCurrent(generation)) return;
+        this.releaseAwsCapture();
+        clearTimeout(this.timer);
+        const panel = this.element("section", "", "pld-flow__panel pld-flow__panel--warning");
+        const status = this.element("p", message, "help");
+        status.setAttribute("role", "status");
+        const check = this.button("Consultar estado", () => this.pollIdentity(sessionId, generation), true);
+        panel.append(this.element("span", "IDENTIDAD SEGURA", "pld-flow__eyebrow"),
+            this.element("h2", "Verificación pendiente"), status, check);
+        this.container.replaceChildren(panel);
+        this.captureView = { sessionId, panel, status, check };
+        this.captureChoice = null;
+        this.progress?.update({ activeStep: 1, title: "Identidad pendiente de confirmación", state: "waiting" });
+        if (autoPoll) this.timer = setTimeout(() => this.pollIdentity(sessionId, generation), 5000);
+    }
+
+    /** Conserva el acceso al expediente cuando la captura no puede iniciarse. */
+    showIdentityPending(message) {
+        this.releaseAwsCapture();
+        clearTimeout(this.timer);
+        this.captureChoice = this.captureView = null;
+        this.busy = false;
+        const panel = this.element("section", "", "pld-flow__panel pld-flow__panel--warning");
+        const status = this.element("p", message, "help");
+        status.setAttribute("role", "status");
+        panel.append(this.element("span", "IDENTIDAD SEGURA", "pld-flow__eyebrow"),
+            this.element("h2", "Verificación pendiente"), status);
+        const generation = this.generation;
+        this.container.replaceChildren(panel, this.button("Consultar estado", () => this.refreshExpedient(generation), true));
+        this.progress?.update({ activeStep: 1, title: "Identidad pendiente de confirmación", state: "waiting" });
+    }
+
     async pollIdentity(sessionId, generation) {
         if (!this.isCurrent(generation) || this.polling) return;
         this.polling = true;
@@ -260,7 +360,7 @@ export default class WithdrawalPldFlow {
             if (!this.isCurrent(generation)) return;
             if ([403, 404, 409, 410].includes(error.status)) {
                 this.captureChoice = this.captureView = null;
-                this.showError(error.message, this.onReload);
+                this.showError(sessionErrorMessage(error), this.onReload);
             } else {
                 if (this.captureView) this.captureView.status.textContent = "No se pudo consultar el resultado. Perfect Flow volverá a comprobarlo.";
                 this.timer = setTimeout(() => this.pollIdentity(sessionId, generation), 10000);
@@ -280,7 +380,7 @@ export default class WithdrawalPldFlow {
             const latest = await this.request("expedient");
             if (this.isCurrent(generation)) await this.showSummary(latest, generation);
         } catch (error) {
-            if (this.isCurrent(generation)) this.showError(error.message, () => this.refreshExpedient(generation));
+            if (this.isCurrent(generation)) this.showError(sessionErrorMessage(error), () => this.refreshExpedient(generation));
         }
     }
 
@@ -310,10 +410,10 @@ export default class WithdrawalPldFlow {
         } catch (error) {
             if (!this.isCurrent(generation)) return;
             const correction = error.status === 422 || error.code === "INVALID_RFC" || error.code === "RFC_IDENTITY_CONFLICT";
-            this.registeredRfcAttempt = { correction, message: error.message };
+            this.registeredRfcAttempt = { correction, message: sessionErrorMessage(error) };
             if (error.code === "RFC_PROVIDER_DEFERRED") return this.refreshExpedient(generation);
-            if (correction) this.showRfc(generation, error.message);
-            else this.showRfcPending(generation, error.message);
+            if (correction) this.showRfc(generation, sessionErrorMessage(error));
+            else this.showRfcPending(generation, sessionErrorMessage(error));
         }
     }
 
@@ -356,11 +456,11 @@ export default class WithdrawalPldFlow {
                 else result.textContent = "El RFC sigue pendiente de validación.";
             } catch (error) {
                 if (error.code === "RFC_PROVIDER_DEFERRED" && this.isCurrent(generation)) {
-                    this.registeredRfcAttempt = { correction: false, message: error.message };
+                    this.registeredRfcAttempt = { correction: false, message: sessionErrorMessage(error) };
                     await this.refreshExpedient(generation);
                     return;
                 }
-                if (this.isCurrent(generation)) result.textContent = error.message;
+                if (this.isCurrent(generation)) result.textContent = sessionErrorMessage(error);
             } finally {
                 submit.disabled = input.disabled = false;
                 if (this.isCurrent(generation) && form.parentNode === this.container) {
@@ -448,7 +548,7 @@ export default class WithdrawalPldFlow {
             if (button.disabled || !this.isCurrent(generation)) return;
             button.disabled = true; this.progress?.update({ activeStep: 1, title: "Guardando domicilio", state: "loading" });
             try { await this.post("domicile", body); if (this.isCurrent(generation)) await this.refreshExpedient(generation); }
-            catch (error) { if (this.isCurrent(generation)) { review.textContent = error.message; this.progress?.update({ activeStep: 1, title: "Confirma tu domicilio" }); } }
+            catch (error) { if (this.isCurrent(generation)) { review.textContent = sessionErrorMessage(error); this.progress?.update({ activeStep: 1, title: "Confirma tu domicilio" }); } }
             finally { button.disabled = false; }
         };
         const showAddress = () => {
@@ -471,7 +571,7 @@ export default class WithdrawalPldFlow {
                     const contentBase64 = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1]); reader.onerror = () => reject(new Error("No fue posible leer el archivo.")); reader.readAsDataURL(selected); });
                     const address = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value.trim()]));
                     submit.disabled = false; await save({ matchesIne: false, address, mimeType: selected.type, contentBase64 }, submit);
-                } catch (error) { review.textContent = error.message; } finally { submit.disabled = false; }
+                } catch (error) { review.textContent = sessionErrorMessage(error); } finally { submit.disabled = false; }
             };
             this.container.replaceChildren(form);
         };
@@ -497,7 +597,7 @@ export default class WithdrawalPldFlow {
                     await this.onReady(this.clabe);
                 } else await this.showSummary(latest, generation);
             } catch (error) {
-                if (this.isCurrent(generation)) this.container.append(this.element("p", error.message, "help"));
+                if (this.isCurrent(generation)) this.container.append(this.element("p", sessionErrorMessage(error), "help"));
             } finally {
                 button.textContent = "Continuar retiro";
                 if (this.isCurrent(generation)) button.disabled = false;

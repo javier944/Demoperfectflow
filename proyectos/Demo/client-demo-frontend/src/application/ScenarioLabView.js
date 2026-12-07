@@ -115,6 +115,7 @@ export default class ScenarioLabView {
             ["identity", "Identidad"],
             ["withdrawal", "Retiro"],
             ["trace", "Seguimiento"],
+            ["services-sessions", "Servicios y sesiones"],
         ];
         for (const [id, title] of items) {
             const button = this.element("button", "scenario-lab__tab", title);
@@ -185,8 +186,8 @@ export default class ScenarioLabView {
         for (const button of this.tabs.children) {
             button.setAttribute("aria-selected", button.dataset.tab === this.tab ? "true" : "false");
         }
-        this.formHeading.textContent = this.tab === "cashier" ? "Elige los datos del cajero" : "Prepara la prueba";
-        this.formButtons.hidden = this.tab === "cashier";
+        this.formHeading.textContent = this.tab === "cashier" ? "Elige los datos del cajero" : this.tab === "services-sessions" ? "Servicios individuales y sesiones compuestas" : "Prepara la prueba";
+        this.formButtons.hidden = this.tab === "cashier" || this.tab === "services-sessions";
         if (!this.busy) this.setNotice("");
         this.batchButton.hidden = this.tab !== "risk-tests";
         this.submitLabel = {
@@ -198,12 +199,298 @@ export default class ScenarioLabView {
         this.setBusy(this.busy);
         switch (this.tab) {
             case "cashier": return this.renderCashier();
+            case "services-sessions": return this.renderServicesAndSessions();
             case "risk-tests": return this.risk.renderTests();
             case "identity": return this.renderIdentity();
             case "withdrawal": return this.renderWithdrawal();
             case "trace": return this.renderTrace();
             default: return;
         }
+    };
+
+    renderServicesAndSessions = async () => {
+        const container = this.element("div", "scenario-lab__capabilities");
+        const status = this.element("p", "scenario-lab__meta", "Consultando capacidades reales de Perfect Flow API para el comercio activo...");
+        const refreshBtn = this.element("button", "scenario-lab__secondary", "Actualizar capacidades");
+        refreshBtn.type = "button";
+        const sessionsBox = this.element("div", "scenario-lab__cap-group");
+        const activeSessionBox = this.element("div", "scenario-lab__cap-group");
+        const servicesBox = this.element("div", "scenario-lab__cap-group");
+        container.append(status, refreshBtn, sessionsBox, activeSessionBox, servicesBox);
+        this.formFields.append(container);
+
+        const customerId = this.demoConfig?.websiteUsernameId || "default";
+        const storageKey = `pf_demo_id_sess_${customerId}`;
+        const formatDateEs = iso => {
+            if (!iso) return "";
+            const d = new Date(iso);
+            if (!Number.isFinite(d.getTime())) return "";
+            const dd = String(d.getDate()).padStart(2, "0");
+            const mm = String(d.getMonth() + 1).padStart(2, "0");
+            const hh = String(d.getHours()).padStart(2, "0");
+            const mi = String(d.getMinutes()).padStart(2, "0");
+            return `${dd}/${mm}/${d.getFullYear()} ${hh}:${mi}`;
+        };
+        const statusLabel = st => ({
+            open: "Abierta", in_progress: "En progreso", completed: "Completada",
+            review: "En revisión", rejected: "No aprobada", expired: "Expirada",
+            closed: "Cerrada", pending: "Pendiente", unavailable: "No disponible", not_applicable: "No aplica"
+        }[st] || st);
+
+        let activeSession = null;
+        let activePortalHost = null;
+        let activePortalFrame = null;
+        let activePortalOrigin = null;
+        let draftIdempotencyKey = `demo-id-sess-${Date.now()}`;
+
+        const renderActiveIdentitySession = session => {
+            activeSession = session;
+            activeSessionBox.replaceChildren();
+            if (!session?.sessionId) return;
+
+            const card = this.element("article", "scenario-lab__cap-card");
+            card.dataset.identitySessionId = session.sessionId;
+            card.append(
+                this.element("h4", "", `Sesión compuesta activa (${statusLabel(session.status)})`),
+                this.element("p", "scenario-lab__meta",
+                    `ID: ${session.sessionId} · Política v${session.policyVersion ?? 0} · Cobro: ${session.billingMode || "per_service"} · Expira: ${formatDateEs(session.expiresAtUtc)} · Sin expediente PLD`),
+                this.element("p", "scenario-lab__meta",
+                    session.nextStep
+                        ? `Siguiente paso: ${session.nextStep.serviceId} (${statusLabel(session.nextStep.status)})`
+                        : "Sin pasos pendientes.")
+            );
+
+            const stepsList = this.element("ul", "scenario-lab__meta");
+            for (const step of session.steps || []) {
+                const li = this.element("li", "", `${step.serviceId}: ${statusLabel(step.status)}${step.reusedFromOperationId ? " (reutilizado)" : ""}`);
+                stepsList.append(li);
+            }
+            card.append(stepsList);
+
+            if (session.outcomeSummary) {
+                card.append(this.element("p", "scenario-lab__meta",
+                    `Resultado final: ${statusLabel(session.outcomeSummary.status || session.status)} · ${session.outcomeSummary.corroborationNote || ""}`));
+            }
+
+            const actions = this.element("div", "scenario-lab__cap-actions");
+            const isOpen = ["open", "in_progress"].includes(session.status);
+
+            if (isOpen && session.portalUrl) {
+                const openPortalBtn = this.element("button", "scenario-lab__secondary", "Abrir flujo en Perfect Flow");
+                openPortalBtn.type = "button";
+                openPortalBtn.addEventListener("click", () => {
+                    if (!activePortalHost) return;
+                    activePortalHost.replaceChildren();
+                    const frame = document.createElement("iframe");
+                    frame.src = session.portalUrl;
+                    frame.title = "Portal de verificación de identidad Perfect Flow";
+                    frame.allow = "camera";
+                    frame.style.width = "100%";
+                    frame.style.minHeight = "600px";
+                    frame.style.border = "1px solid rgba(148, 163, 184, 0.25)";
+                    frame.style.borderRadius = "14px";
+                    frame.style.background = "#0b1220";
+                    activePortalFrame = frame;
+                    try { activePortalOrigin = new URL(session.portalUrl, window.location.origin).origin; } catch { activePortalOrigin = null; }
+                    activePortalHost.append(frame);
+                });
+                actions.append(openPortalBtn);
+            }
+
+            const checkBtn = this.element("button", "scenario-lab__secondary", "Consultar estado");
+            checkBtn.type = "button";
+            checkBtn.addEventListener("click", async () => {
+                checkBtn.disabled = true;
+                try {
+                    const fetched = await this.api.call(`/client-api/identity-sessions/${encodeURIComponent(session.sessionId)}`, { method: "GET" });
+                    if (fetched?.data) {
+                        renderActiveIdentitySession(fetched.data);
+                        this.setNotice(`Estado actualizado: ${statusLabel(fetched.data.status)}.`);
+                    }
+                } catch (err) {
+                    this.setNotice(err.message || "No fue posible consultar el estado de la sesión.");
+                } finally {
+                    checkBtn.disabled = false;
+                }
+            });
+            actions.append(checkBtn);
+
+            if (isOpen) {
+                const closeBtn = this.element("button", "scenario-lab__secondary", "Cerrar sesión");
+                closeBtn.type = "button";
+                closeBtn.addEventListener("click", async () => {
+                    closeBtn.disabled = true;
+                    try {
+                        const closed = await this.api.call(`/client-api/identity-sessions/${encodeURIComponent(session.sessionId)}/close`, { method: "POST", body: {} });
+                        if (closed?.data) {
+                            try { sessionStorage.removeItem(storageKey); } catch { /* noop */ }
+                            renderActiveIdentitySession(closed.data);
+                            this.setNotice(`Sesión cerrada: ${statusLabel(closed.data.status)}.`);
+                        }
+                    } catch (err) {
+                        this.setNotice(err.message || "No fue posible cerrar la sesión.");
+                    } finally {
+                        closeBtn.disabled = false;
+                    }
+                });
+                actions.append(closeBtn);
+            } else {
+                const resetBtn = this.element("button", "scenario-lab__secondary", "Preparar nueva sesión");
+                resetBtn.type = "button";
+                resetBtn.addEventListener("click", () => {
+                    try { sessionStorage.removeItem(storageKey); } catch { /* noop */ }
+                    draftIdempotencyKey = `demo-id-sess-${Date.now()}`;
+                    renderActiveIdentitySession(null);
+                });
+                actions.append(resetBtn);
+            }
+
+            activePortalHost = this.element("div", "scenario-lab__portal-host");
+            card.append(actions, activePortalHost);
+            activeSessionBox.append(card);
+        };
+
+        // Escucha notificaciones del portal Perfect Flow y reconsulta siempre la API autoritativa.
+        if (this._identitySessionMsgHandler) {
+            window.removeEventListener("message", this._identitySessionMsgHandler);
+        }
+        this._identitySessionMsgHandler = async event => {
+            if (!activePortalOrigin || event.origin !== activePortalOrigin) return;
+            if (!activePortalFrame || event.source !== activePortalFrame.contentWindow) return;
+            const msg = event?.data;
+            if (msg?.source !== "perfect-flow-identity-session" || !activeSession || msg.sessionId !== activeSession.sessionId) return;
+            try {
+                const fetched = await this.api.call(`/client-api/identity-sessions/${encodeURIComponent(activeSession.sessionId)}`, { method: "GET" });
+                if (fetched?.data) {
+                    renderActiveIdentitySession(fetched.data);
+                    this.setNotice(`Resultado confirmado desde Perfect Flow: ${statusLabel(fetched.data.status)}.`);
+                }
+            } catch { /* conserva el estado anterior */ }
+        };
+        window.addEventListener("message", this._identitySessionMsgHandler);
+
+        const loadCaps = async () => {
+            refreshBtn.disabled = true;
+            status.textContent = "Consultando capacidades reales de Perfect Flow API...";
+            sessionsBox.replaceChildren();
+            servicesBox.replaceChildren();
+            try {
+                const res = await this.api.call("/client-api/capabilities", { method: "GET" });
+                const data = res?.data || res || {};
+                if (data.success !== true || data.capabilitiesStatus !== "available") {
+                    throw new Error(data.message || "No fue posible confirmar las capacidades del comercio.");
+                }
+                status.textContent = `Política comercial versión ${data.commercialPolicyVersion ?? 0} · Los servicios deshabilitados o sin cobertura no se simulan ni se presentan como utilizables.`;
+                sessionsBox.append(this.element("h4", "", "Sesiones compuestas"));
+                for (const sess of data.sessions || []) {
+                    const card = this.element("article", "scenario-lab__cap-card");
+                    const usable = sess.contracted !== false && sess.enabled === true && sess.coverageStatus !== "incomplete";
+                    const badge = !sess.enabled
+                        ? "Deshabilitada / no contratada"
+                        : sess.coverageStatus === "incomplete"
+                            ? "Cobertura incompleta (no utilizable)"
+                            : `Habilitada (${sess.coverageStatus || "complete"})`;
+                    card.append(
+                        this.element("strong", "", `${sess.label} — ${badge}`),
+                        this.element("p", "scenario-lab__meta", `Obligatorios: ${(sess.requiredServices || []).join(", ") || "ninguno"} · ${sess.createsPldExpedient ? "Crea expediente PLD" : "Sin expediente PLD automático"}`)
+                    );
+                    if (Array.isArray(sess.warnings) && sess.warnings.length > 0) {
+                        card.append(this.element("p", "scenario-lab__meta", `Advertencias: ${sess.warnings.join(" | ")}`));
+                    }
+
+                    if (sess.id === "identity_verification") {
+                        const enabledIds = Array.isArray(sess.requiredServices) ? sess.requiredServices : [];
+                        const selectedSet = new Set(enabledIds);
+                        if (enabledIds.length > 0) {
+                            const picker = this.element("div", "scenario-lab__cap-picker");
+                            for (const sid of enabledIds) {
+                                const lbl = document.createElement("label");
+                                const chk = document.createElement("input");
+                                chk.type = "checkbox";
+                                chk.checked = true;
+                                chk.disabled = !usable;
+                                chk.addEventListener("change", () => {
+                                    if (chk.checked) selectedSet.add(sid);
+                                    else selectedSet.delete(sid);
+                                    draftIdempotencyKey = `demo-id-sess-${Date.now()}`;
+                                });
+                                lbl.append(chk, ` ${sid}`);
+                                picker.append(lbl);
+                            }
+                            card.append(picker);
+                        }
+                        const btn = this.element("button", "scenario-lab__secondary", "Crear y abrir sesión compuesta de identidad");
+                        btn.type = "button";
+                        btn.disabled = !usable;
+                        btn.addEventListener("click", async () => {
+                            const chosen = [...selectedSet];
+                            if (chosen.length === 0) {
+                                this.setNotice("Selecciona al menos un servicio habilitado para iniciar la sesión.");
+                                return;
+                            }
+                            btn.disabled = true;
+                            try {
+                                const created = await this.api.call("/client-api/identity-sessions", {
+                                    method: "POST",
+                                    headers: { "Idempotency-Key": draftIdempotencyKey },
+                                    body: { requiredServices: chosen }
+                                });
+                                if (created?.data?.sessionId) {
+                                    try { sessionStorage.setItem(storageKey, created.data.sessionId); } catch { /* noop */ }
+                                    renderActiveIdentitySession(created.data);
+                                    this.setNotice(`Sesión compuesta creada: ${created.data.sessionId} (${statusLabel(created.data.status)}).`);
+                                } else {
+                                    this.setNotice(created?.message || "Respuesta recibida de Perfect Flow.");
+                                }
+                            } catch (err) {
+                                this.setNotice(err.message || "No fue posible crear la sesión compuesta.");
+                            } finally {
+                                btn.disabled = !usable;
+                            }
+                        });
+                        card.append(btn);
+                    } else if (sess.id === "account_verification") {
+                        const btn = this.element("button", "scenario-lab__secondary", "Probar verificación de cuenta");
+                        btn.type = "button";
+                        btn.disabled = !usable;
+                        btn.addEventListener("click", () => { this.tab = "cashier"; this.renderTab(); });
+                        card.append(btn);
+                    } else if (sess.id === "withdrawal" || sess.id === "pld_expedient") {
+                        const btn = this.element("button", "scenario-lab__secondary", sess.id === "pld_expedient" ? "Probar flujo PLD en retiro" : "Probar sesión de retiro");
+                        btn.type = "button";
+                        btn.disabled = !usable;
+                        btn.addEventListener("click", () => { this.tab = "withdrawal"; this.renderTab(); });
+                        card.append(btn);
+                    }
+                    sessionsBox.append(card);
+                }
+                servicesBox.append(this.element("h4", "", "Servicios individuales"));
+                for (const svc of data.services || []) {
+                    servicesBox.append(this.element("p", "scenario-lab__meta",
+                        `${svc.label}: ${svc.integrated === false ? "Integración pendiente" : svc.enabled ? `Habilitado (${svc.observedStatus || "local"})` : "No habilitado"}`));
+                }
+
+                // Reanudar automáticamente una sesión compuesta previamente abierta al recargar la página.
+                let persistedId = null;
+                try { persistedId = sessionStorage.getItem(storageKey); } catch { /* noop */ }
+                if (persistedId) {
+                    try {
+                        const resumed = await this.api.call(`/client-api/identity-sessions/${encodeURIComponent(persistedId)}`, { method: "GET" });
+                        if (resumed?.data?.sessionId) {
+                            renderActiveIdentitySession(resumed.data);
+                        }
+                    } catch {
+                        try { sessionStorage.removeItem(storageKey); } catch { /* noop */ }
+                    }
+                }
+            } catch (error) {
+                status.textContent = error.message || "No fue posible consultar capacidades. No se simulan servicios.";
+            } finally {
+                refreshBtn.disabled = false;
+            }
+        };
+        refreshBtn.addEventListener("click", () => void loadCaps());
+        await loadCaps();
     };
 
     renderScenarioContext = () => {
@@ -220,12 +507,12 @@ export default class ScenarioLabView {
         this.scenarioSubmitButton = null;
         const scenarios = this.demoConfig.scenarios || [];
         const currentPreset = this.demoConfig.scenarioPresetId || this.demoConfig.scenarioId;
-        const selected = this.field(this.formFields, "cashierScenario", "¿Qué confirma tu procesador?", {
+        const selected = this.field(this.formFields, "cashierScenario", "Modo de operación", {
             value: currentPreset,
-            items: scenarios.map(({ id, label, confirmedData }) => ({
+            items: scenarios.map(({ id, label, confirmedData, exampleConfirmedData }) => ({
                 value: id,
-                label: typeof confirmedData === "boolean"
-                    ? confirmedData ? "Confirma los datos bancarios" : "No confirma los datos bancarios"
+                label: typeof (exampleConfirmedData ?? confirmedData) === "boolean"
+                    ? (exampleConfirmedData ?? confirmedData) ? "Confirma los datos bancarios" : "No confirma los datos bancarios"
                     : label,
             })),
         });
@@ -237,7 +524,12 @@ export default class ScenarioLabView {
         }
         selected.addEventListener("change", () => this.changeScenario(selected));
 
-        const data = this.demoConfig.scenarioDefaults || this.demoConfig;
+        const defaults = this.demoConfig.scenarioDefaults || this.demoConfig;
+        const data = this.demoConfig.profileConfigured === false ? { ...defaults,
+            websiteUsernameId: defaults.websiteUsernameId || "pf-lab-bank-validation",
+            customerName: defaults.customerName || "DANIEL RIVERA MORALES",
+            email: defaults.email || "jugador.demo@example.test", phone: defaults.phone || "+12025550123"
+        } : defaults;
         if (this.saveScenario && currentPreset) {
             const section = this.element("fieldset", "scenario-lab__group scenario-lab__capture");
             section.append(this.element("legend", "scenario-lab__group-title",
@@ -247,8 +539,8 @@ export default class ScenarioLabView {
             this.formFields.append(section);
             captured.addEventListener("input", () => { this.scenarioFieldsDirty = true; });
             this.field(captured, "websiteUsernameId", "ID del cliente en el comercio", {
-                value: data.websiteUsernameId, readOnly: true,
-                title: "El cliente se conserva para mantener el historial.", autocomplete: "off",
+                value: data.websiteUsernameId, required: true, readOnly: Boolean(this.demoConfig.websiteUsernameId),
+                title: "Identificador del cliente de prueba; una vez registrado se conserva su historial.", autocomplete: "off",
             });
             this.field(captured, "customerName", "Nombre completo del cliente", {
                 value: data.customerName, required: true, maxLength: 200, autocomplete: "off",
@@ -297,7 +589,7 @@ export default class ScenarioLabView {
             if (this.busy) return;
             if (this.scenarioSubmitButton && (!this.demoConfig.customScenario || this.scenarioFieldsDirty) &&
                 !this.form.reportValidity()) return;
-            if (this.scenarioFieldsDirty) {
+            if (this.scenarioFieldsDirty || this.demoConfig.profileConfigured === false) {
                 if (!await this.applyCapturedScenario()) return;
             }
             this.popup.close();
@@ -484,7 +776,7 @@ export default class ScenarioLabView {
         const scope = result.original?.data;
         if (!result.ok || result.original?.code !== "DEMO_LAB_RESET_SCOPE" || !scope?.scopeToken ||
             !Array.isArray(scope.websiteUsernameIds)) {
-            status.textContent = result.original?.message || "No se pudo consultar el alcance del borrado.";
+            status.textContent = describeProviderMessage(result.original?.message) || "No se pudo consultar el alcance del borrado.";
             return;
         }
         scopeToken = scope.scopeToken;
@@ -716,6 +1008,7 @@ export default class ScenarioLabView {
     };
 
     describeOperation = (path, method) => {
+        if (path?.includes("/demo-lab/deposit/preview")) return "Consultamos un ejemplo de depósito; no se registra una operación.";
         if (path?.includes("/deposits/")) return "Registramos el depósito y enviamos la evidencia bancaria a PerfectFlow.";
         if (path?.includes("/risk/")) return "Consultamos las reglas vigentes con los datos de la prueba.";
         if (path?.endsWith("/withdrawals/session") && method === "POST") return "Pedimos abrir la sesión de retiro de este cliente.";

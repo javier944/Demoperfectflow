@@ -18,10 +18,20 @@ const schema = new Schema({
     },
     jwtSecret: encryptedSecretSchema,
     bridgeSecret: encryptedSecretSchema,
+    operatorAssertionSecret: encryptedSecretSchema,
     reportingSecretHash: String,
     bridgeStatus: {
         type: String,
         enum: ["pending_activation", "active", "revoked"]
+    },
+    operatorAssertionStatus: {
+        type: String,
+        enum: ["not_configured", "pending_activation", "active", "revoked"],
+        default: "not_configured"
+    },
+    operatorAssertionVersion: {
+        type: Number,
+        default: 0
     },
     updatedBy: String,
     updatedAt: Date,

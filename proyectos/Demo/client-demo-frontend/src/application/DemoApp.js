@@ -280,7 +280,7 @@ export default class DemoApp {
                 config = await this.api.getDemoConfig(savedScenario || undefined);
             } catch (error) {
                 if (!savedScenario) throw error;
-                config = await this.api.getDemoConfig(savedProfile || undefined);
+                try { config = await this.api.getDemoConfig(savedProfile || undefined); } catch { config = await this.api.getDemoConfig(null); }
             }
         } catch (error) {
             this.processor.update(null, "error");
@@ -298,7 +298,7 @@ export default class DemoApp {
             this.setManualVerificationAllowed(state === "ready" && data?.alreadyVerified === true, state);
         };
         this.kyc.onProfileRefresh = () => void this.kyc.prepare();
-        this.kyc.onResult = (data, operation = "kyc/simulation/complete") => this.rememberScenarioResult(operation, data);
+        this.kyc.onResult = (data) => this.rememberScenarioResult("kyc/simulation/complete", data);
         this.withdrawal = new WithdrawalFlow({
             CLIENT_API_URL: this.CLIENT_API_URL,
             api: this.api,

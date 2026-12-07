@@ -4,7 +4,7 @@ import { expireBankValidationIfOverdue } from "../services/bankValidationTimeout
 import WithdrawalTransaction from "../models/WithdrawalTransaction.js";
 import { createRiskWithdrawalSession } from "../services/risk/withdrawalRisk.service.js";
 import { DEMO_VALIDATION_SOURCE } from "../config/verificationPolicy.js";
-import { DEMO_VALIDATION_MESSAGE } from "../services/demoBankValidation.service.js";
+import { hasNonProductionKyc, isHistoricalNonProductionBank } from "../config/realEvidence.js";
 import { getLinkedVerification } from "../services/accountVerificationPortal.service.js";
 import { recoverManualSessionAttempt } from "../services/manualAttemptRecovery.service.js";
 import crypto from "crypto";
@@ -19,6 +19,9 @@ import { ensureWithdrawalProfile } from "../services/withdrawalProfile.service.j
 import { publicBaseUrl } from "../utils/publicUrl.js";
 import { SESSION_MINUTES, isExpired } from "../services/integration.service.js";
 import { requireWithdrawalPld } from "../services/withdrawalPld.service.js";
+import { requireWithdrawalIdentity } from "../services/withdrawalIdentity.service.js";
+import { readSessionCompositionOverview } from "../services/sessionCatalog.service.js";
+import { assertCommercialCapabilityEnabled } from "../services/merchantProductPolicy.service.js";
 /**
  * Crea la sesión de retiro con el contexto del cliente y las comprobaciones existentes.
   */
@@ -28,16 +31,17 @@ export const createWithdrawalSession = async (req, res) => {
         // debe crear una sesión inaccesible ni confiar en el encabezado Host.
         const portalBaseUrl = publicBaseUrl(req);
         const clientId = req.perfectFlowClientId;
+        await assertCommercialCapabilityEnabled(clientId, { sessionId: "withdrawal" });
         const {
             websiteUsernameId,
             customerName
         } = req.perfectFlowCustomer;
         const approvedProfile = req.customerProfile || (await ensureWithdrawalProfile(clientId, websiteUsernameId, customerName));
-        if (!getKycName(approvedProfile)) {
+        if (!getKycName(approvedProfile) || !approvedProfile?.kycProvider?.trim?.() || hasNonProductionKyc(approvedProfile)) {
             const response = {
                 success: false,
                 code: "KYC_REQUIRED",
-                message: "Para proteger tu cuenta, primero necesitamos verificar tu identidad. Completa la verificación para continuar.",
+                message: "Para proteger tu cuenta, primero necesitamos una verificación real de identidad. Completa la verificación para continuar.",
                 requestId: req.requestId,
                 source: "perfect-flow"
             };
@@ -102,7 +106,7 @@ export const createWithdrawalSession = async (req, res) => {
         const response = {
             code: error.code || "WITHDRAWAL_SESSION_CREATE_ERROR",
             message: error.status ? error.message : "No fue posible iniciar la verificación del retiro.",
-            ...(error.code === "PLD_WITHDRAWAL_REQUIRED" ? { data: error.details, canWithdraw: false } : {}),
+            ...(["PLD_WITHDRAWAL_REQUIRED", "WITHDRAWAL_IDENTITY_REQUIRED"].includes(error.code) ? { data: error.details, canWithdraw: false } : {}),
             success: false,
             requestId: req.requestId,
             source: "perfect-flow"
@@ -176,9 +180,13 @@ export const getWithdrawalSession = async (req, res) => {
             websiteUsernameId: session.websiteUsernameId
         });
         if (session.status === "approved") {
-            try { await requireWithdrawalPld(session.clientId, session.websiteUsernameId, profile, session); }
+            try {
+                await requireWithdrawalPld(session.clientId, session.websiteUsernameId, profile, session);
+                const account = profile?.accounts?.find(item => item.clabe === session.selectedAccount?.clabe);
+                await requireWithdrawalIdentity(session, profile, account);
+            }
             catch (error) {
-                if (error.code !== "PLD_WITHDRAWAL_REQUIRED") throw error;
+                if (!["PLD_WITHDRAWAL_REQUIRED", "WITHDRAWAL_IDENTITY_REQUIRED"].includes(error.code)) throw error;
                 const response = { success: false, code: error.code, message: error.message, data: error.details,
                     canWithdraw: false, requestId: req.requestId, source: "perfect-flow" };
                 if (res.locals) res.locals.processResult = response;
@@ -296,15 +304,20 @@ export const getCustomerKycStatus = async (req, res) => {
         const profile = await WithdrawalProfile.findOne({
             clientId: req.perfectFlowClientId,
             websiteUsernameId
-        }).select("webSiteKycStatus fiscalIdentity kycReferenceId").lean();
+        }).select("webSiteKycStatus fiscalIdentity kycReferenceId kycProvider").lean();
+        const historical = hasNonProductionKyc(profile);
+        const alreadyVerified = !historical && profile?.webSiteKycStatus === "verified" &&
+            Boolean(profile?.kycProvider?.trim?.() && getKycName(profile));
         const response = {
             success: true,
             websiteUsernameId,
-            webSiteKycStatus: profile?.webSiteKycStatus ?? "not_verified",
-            alreadyVerified: profile?.webSiteKycStatus === "verified",
-            message: profile?.webSiteKycStatus === "verified" ? "Tu identidad ya está verificada." : "Primero completa la verificación de identidad con el comercio. Si necesitas ayuda, contacta a Cuidado al Cliente.",
+            webSiteKycStatus: alreadyVerified ? "verified" :
+                historical || profile?.webSiteKycStatus === "verified" ? "not_verified" : profile?.webSiteKycStatus ?? "not_verified",
+            alreadyVerified,
+            ...(historical ? { identityReverificationRequired: true } : {}),
+            message: alreadyVerified ? "Tu identidad ya está verificada." : "Primero completa una verificación real de identidad con el comercio. Si necesitas ayuda, contacta a Cuidado al Cliente.",
             // Solo Perfect Flow entrega el nombre KYC; el comercio no lo inventa.
-            customerName: getKycName(profile) || null,
+            customerName: alreadyVerified ? getKycName(profile) : null,
             code: "OK",
             requestId: req.requestId,
             source: "perfect-flow"
@@ -447,18 +460,20 @@ export const getAccountVerificationSession = async (req, res) => {
         });
         const account = profile?.accounts?.find(item => item.clabe === session.clabe);
         const eligibility = await assessAccount(profile, account);
+        const historicalBank = isHistoricalNonProductionBank(verification);
         const response = {
             sessionId: session.sessionId,
             websiteUsernameId: session.websiteUsernameId,
-            status,
+            status: historicalBank ? "review" : status,
             clabe: session.clabe,
-            canWithdraw: !session.linkedVerificationId && status === "verified" && isAccountReadyForWithdrawal(eligibility),
+            canWithdraw: !historicalBank && !session.linkedVerificationId && status === "verified" && isAccountReadyForWithdrawal(eligibility),
             requiresIdentityConfirmation: eligibility.evidence?.requiresIdentityConfirmation === true,
             providerBillingAttemptId: session.providerBillingAttemptId || null,
             trackingCode: session.trackingCode || null,
             ...(session.linkedVerificationId ? { readOnly: true } : {}),
             ...bankTimeoutResponse(verification?.errorCode || session.lastErrorCode),
-            ...(verification?.source === DEMO_VALIDATION_SOURCE ? { simulation: true, billable: false } : {}),
+            ...(historicalBank ? { historicalNonProductionEvidence: true, billable: false,
+                ...(verification?.source === DEMO_VALIDATION_SOURCE ? { simulation: true } : {}) } : {}),
             reconciliationRequired: verification?.reconciliationRequired === true || session.reconciliationRequired === true,
             lastError: session.lastErrorCode || verification?.errorCode ? {
                 code: verification?.errorCode || session.lastErrorCode,
@@ -477,7 +492,7 @@ export const getAccountVerificationSession = async (req, res) => {
             completedDate: session.completedDate,
             completedTime: session.completedTime,
             expiresAt: session.expiresAt,
-            message: verification?.source === DEMO_VALIDATION_SOURCE ? DEMO_VALIDATION_MESSAGE : session.lastErrorMessage || verification?.errorMessage || (status === "verified" ? "Verificación bancaria finalizada." : "Consulta bancaria en proceso o revisión."),
+            message: historicalBank ? "La evidencia histórica no acredita una cuenta bancaria real. Solicita una nueva comprobación con un proveedor habilitado." : session.lastErrorMessage || verification?.errorMessage || (status === "verified" ? "Verificación bancaria finalizada." : "Consulta bancaria en proceso o revisión."),
             success: true,
             code: "OK",
             requestId: req.requestId,
@@ -507,8 +522,29 @@ export const getAccountVerificationSession = async (req, res) => {
 };
 
 /** Catálogo de las capacidades reales habilitadas por esta versión; validar no ejecuta el pago. */
-export const getCapabilities = (req, res) => {
+export const getCapabilities = async (req, res) => {
+    let composition = null;
+    if (req.perfectFlowClientId) {
+        try {
+            composition = await readSessionCompositionOverview(req.perfectFlowClientId);
+        } catch (error) {
+            console.error("CAPABILITIES_READ_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+            const errResponse = {
+                success: false,
+                code: "CAPABILITIES_UNAVAILABLE",
+                capabilitiesStatus: "unknown",
+                services: null,
+                sessions: null,
+                message: "No fue posible consultar la configuración vigente de servicios y sesiones del comercio.",
+                requestId: req.requestId,
+                source: "perfect-flow"
+            };
+            if (res.locals) res.locals.processResult = errResponse;
+            return res.status(503).json(errResponse);
+        }
+    }
     const response = {
+        capabilitiesStatus: composition ? "available" : "unknown",
         withdrawalMethods: [{
             id: "bank_transfer",
             label: "Transferencia bancaria",
@@ -516,6 +552,16 @@ export const getCapabilities = (req, res) => {
         }],
         paymentExecution: "merchant_backend",
         profileEndpoint: "/api/v1/accounts/profile",
+        ...(composition ? {
+            commercialPolicyVersion: composition.commercialPolicyVersion,
+            services: composition.individualServices.map(({ id, label, category, kind, endpoint, integrated, contracted, enabled, configured, observedStatus, dependencies, notes }) => ({
+                id, label, category, kind, endpoint, integrated, contracted, enabled, configured, observedStatus, dependencies, notes
+            })),
+            sessions: composition.sessions.map(({ id, label, endpoint, statusEndpoint, stepEndpoint, closeEndpoint, livenessEndpoint, policyVersion, contracted, enabled, configured, coverageStatus, requiresDeposit, requiresWithdrawal, createsPldExpedient, independentFromPld, requiredServices, conditionalServices, warnings, notes }) => ({
+                id, label, endpoint, statusEndpoint, ...(stepEndpoint ? { stepEndpoint } : {}), ...(closeEndpoint ? { closeEndpoint } : {}), ...(livenessEndpoint ? { livenessEndpoint } : {}),
+                policyVersion, contracted, enabled, configured, coverageStatus, requiresDeposit, requiresWithdrawal, createsPldExpedient, independentFromPld, requiredServices, conditionalServices, warnings, notes
+            }))
+        } : {}),
         message: "PerfectFlow comprueba la identidad y la cuenta; el backend del comercio ejecuta y confirma el retiro.",
         success: true,
         code: "OK",

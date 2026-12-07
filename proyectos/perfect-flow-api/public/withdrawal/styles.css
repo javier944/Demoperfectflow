@@ -1,15 +1,16 @@
 @import "../shared/loading.css";
+@import "../shared/documentCapture.css";
 
 .withdrawal-review {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-    gap: 12px;
+    gap: 11px;
     margin-top: 14px;
     padding: clamp(14px, 4vw, 18px);
-    border-radius: 16px;
+    border-radius: 15px;
     border: 1px solid var(--portal-warning-line);
-    background: var(--portal-warning-bg);
+    background: linear-gradient(110deg, var(--portal-warning-bg), transparent 68%), var(--portal-navy);
     color: var(--portal-warning);
 }
 
@@ -26,7 +27,7 @@
 .withdrawal-review__copy p {
     margin-top: 6px;
     font-size: 0.875rem;
-    color: #fde68a;
+    color: var(--portal-muted);
 }
 
 #pendingWithdrawalReview {
@@ -56,19 +57,20 @@
 .pld-flow__panel,
 .identity-device-choice {
     display: grid;
-    gap: 12px;
+    gap: 11px;
     min-width: 0;
-    padding: clamp(14px, 3.5vw, 20px);
-    border: 1px solid var(--portal-surface-line);
-    border-radius: 18px;
-    background: linear-gradient(180deg, rgba(32, 45, 72, 0.65) 0%, var(--portal-surface) 100%);
+    padding: clamp(15px, 3.6vw, 20px);
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(36, 51, 79, .38), transparent 68%), var(--portal-panel);
     color: var(--portal-ink);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .pld-flow__panel--warning {
-    border-color: var(--portal-warning-line);
-    background: var(--portal-warning-bg);
+    border-color: rgba(249, 207, 117, .24);
+    background: linear-gradient(145deg, rgba(249, 207, 117, .055), transparent 60%), var(--portal-panel);
+    box-shadow: inset 0 2px 0 rgba(249, 207, 117, .44);
 }
 
 .pld-flow__eyebrow,
@@ -78,6 +80,34 @@
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+}
+
+.pld-flow__eyebrow {
+    justify-self: start;
+    align-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 4px 9px;
+    border: 1px solid rgba(243, 139, 192, .25);
+    border-radius: 999px;
+    background: rgba(180, 32, 104, .11);
+    font-size: .67rem;
+    line-height: 1.2;
+    letter-spacing: .075em;
+}
+
+.pld-flow__panel--warning > .pld-flow__eyebrow {
+    color: var(--portal-warning);
+    border-color: rgba(249, 207, 117, .25);
+    background: var(--portal-warning-bg);
+}
+
+.portal .pld-flow__panel > h2 {
+    font-size: clamp(17px, 4.1vw, 20px);
+    line-height: 1.25;
+    text-wrap: balance;
+    color: var(--portal-text);
 }
 
 .pld-flow__player {
@@ -198,4 +228,212 @@
     .identity-device-choice__capture iframe {
         height: clamp(480px, 85svh, 720px);
     }
+}
+
+/* Preparación de documentos y contenedor de la captura oficial. No se modifican los desafíos visuales de AWS. */
+.aws-liveness__documents {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+.aws-liveness__document {
+    padding: 12px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 12px;
+    background: var(--portal-navy);
+}
+
+.aws-liveness__detector {
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 14px;
+}
+
+.aws-liveness__detector button::after {
+    content: none;
+}
+
+.aws-liveness__detector .amplify-button {
+    width: auto;
+    min-width: 0;
+    transform: none;
+    filter: none;
+}
+
+@media (max-width: 420px) {
+    .aws-liveness__document { padding: 10px; }
+}
+/* Dar espacio al SDK dentro de la misma sesión, sin cambiar el marco de su desafío. */
+.portal:has(.aws-liveness__detector) {
+    width: min(100%, 720px);
+}
+
+@media (max-width: 480px) {
+    .portal:has(.aws-liveness__detector) {
+        padding: 10px;
+        border-radius: 16px;
+    }
+    .aws-liveness:has(.aws-liveness__detector) {
+        padding: 6px;
+    }
+}
+/* Conserva el lenguaje visual de la sesión de Perfect Flow en la captura adicional. */
+.withdrawal-identity-check {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.withdrawal-identity-check__steps {
+    display: grid;
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid rgba(148, 163, 184, .16);
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, .1);
+}
+.withdrawal-identity-check__step {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) minmax(92px, 42%);
+    align-items: center;
+    gap: 9px;
+    padding: 10px;
+    background: var(--portal-navy);
+    font-size: .84rem;
+    min-width: 0;
+}
+.withdrawal-identity-check__marker {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(174, 190, 213, .2);
+    border-radius: 50%;
+    background: rgba(174, 190, 213, .08);
+    color: var(--portal-ink-soft);
+    font-weight: 800;
+    font-size: .92rem;
+    line-height: 1;
+}
+/* El indicador reutiliza el patrón horizontal de Perfect Flow, no una segunda animación. */
+.withdrawal-identity-check__loader {
+    width: 100%;
+    box-sizing: border-box;
+    padding: clamp(12px, 4vw, 20px);
+    min-height: 108px;
+    text-align: center;
+    scroll-margin: 16px;
+    color: var(--portal-ink);
+}
+.withdrawal-identity-check__loader::before {
+    color: #ff92c7;
+}
+.withdrawal-identity-check__loader strong {
+    font-size: 0.9rem;
+    line-height: 1.3;
+}
+.withdrawal-identity-check__loader span {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--portal-ink-soft);
+}
+.withdrawal-identity-check__step-service {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    color: var(--portal-ink);
+    font-weight: 650;
+}
+.withdrawal-identity-check__step-label {
+    display: block;
+    text-align: center;
+    justify-self: end;
+    max-width: 100%;
+    padding: 5px 7px;
+    border: 1px solid rgba(174, 190, 213, .17);
+    border-radius: 8px;
+    background: rgba(174, 190, 213, .08);
+    color: var(--portal-muted);
+    font-size: .72rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    line-height: 1.27;
+}
+.withdrawal-identity-check__step[data-state="processing"] .withdrawal-identity-check__marker,
+.withdrawal-identity-check__step[data-state="processing"] .withdrawal-identity-check__step-label {
+    color: var(--portal-accent);
+    border-color: rgba(243, 139, 192, .25);
+    background: rgba(180, 32, 104, .12);
+}
+.withdrawal-identity-check__step[data-state="received"] .withdrawal-identity-check__marker,
+.withdrawal-identity-check__step[data-state="received"] .withdrawal-identity-check__step-label,
+.withdrawal-identity-check__step[data-state="unavailable"] .withdrawal-identity-check__marker,
+.withdrawal-identity-check__step[data-state="unavailable"] .withdrawal-identity-check__step-label {
+    color: var(--portal-warning);
+    border-color: rgba(249, 207, 117, .24);
+    background: var(--portal-warning-bg);
+}
+.withdrawal-identity-check__step[data-state="complete"] .withdrawal-identity-check__marker,
+.withdrawal-identity-check__step[data-state="complete"] .withdrawal-identity-check__step-label {
+    color: var(--portal-success);
+    border-color: var(--portal-success-line);
+    background: var(--portal-success-bg);
+}
+.withdrawal-identity-check__status-note {
+    padding: 9px 11px;
+    border-inline-start: 2px solid rgba(125, 217, 239, .48);
+    border-radius: 0 8px 8px 0;
+    color: var(--portal-muted);
+    background: rgba(125, 217, 239, .05);
+    font-size: .8rem;
+    line-height: 1.45;
+}
+.withdrawal-identity-check__consent {
+    line-height: 1.5;
+    align-items: start;
+}
+@media (max-width: 360px) {
+    .withdrawal-identity-check__step {
+        grid-template-columns: 24px minmax(0, 1fr) minmax(85px, 41%);
+        font-size: .81rem;
+        gap: 7px;
+        padding: 9px 8px;
+    }
+    .withdrawal-identity-check__marker { width: 24px; height: 24px; }
+    .withdrawal-identity-check__step-label { font-size: .7rem; padding: 5px 6px; }
+}
+
+/* Datos OCR visibles únicamente en la sesión autorizada, sin implicar aprobación. */
+.withdrawal-identity-check__readings {
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid rgba(147, 164, 189, .28);
+    border-radius: 16px;
+    background: rgba(15, 25, 42, .45);
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+.withdrawal-identity-check__readings h3,
+.withdrawal-identity-check__readings-side { margin: 0 0 .5rem; }
+.withdrawal-identity-check__readings-note { margin: 0 0 .85rem; opacity: .88; font-size: .9rem; }
+.withdrawal-identity-check__readings-side { margin-top: .8rem; font-size: .85rem; color: #f39cce; }
+.withdrawal-identity-check__readings-list { margin: 0; display: grid; gap: .35rem; }
+.withdrawal-identity-check__readings-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: .5rem;
+    padding: .55rem 0;
+    border-bottom: 1px solid rgba(147, 164, 189, .18);
+}
+.withdrawal-identity-check__readings-row dt { font-size: .85rem; opacity: .88; }
+.withdrawal-identity-check__readings-row dd { margin: 0; font-weight: 600; text-align: right; }
+@media (max-width: 380px) {
+    .withdrawal-identity-check__readings { padding: .75rem; }
+    .withdrawal-identity-check__readings-row { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+    .withdrawal-identity-check__readings-row dd { text-align: left; }
 }

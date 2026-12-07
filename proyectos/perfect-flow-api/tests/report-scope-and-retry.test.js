@@ -49,7 +49,7 @@ test("Reintentar el mismo retiro recupera la sesión y conserva cero cargos", as
     await seedMerchant("retry", "test-only-key");
     const customer = {websiteUsernameId:"demo-1", customerName:"ANA MARIA GARCIA LOPEZ"};
     await Profile.create(Object.assign({}, customer, {clientId:"retry", webSiteKycStatus:"verified",
-        kycReferenceId:"demo-kyc", fiscalIdentity:{nombres:"ANA MARIA", apellidoPaterno:"GARCIA",
+        kycProvider:"verified-provider-fixture",kycReferenceId:"provider-reference-fixture", fiscalIdentity:{nombres:"ANA MARIA", apellidoPaterno:"GARCIA",
         apellidoMaterno:"LOPEZ", fechaNacimiento:"1990-05-15", rfc:"GALA900515ABC"}}));
     const sendWithdrawal = async amount => {
         const response = await fetch(base + "/api/v1/withdrawals/session", {

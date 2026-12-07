@@ -293,22 +293,25 @@ export const registerVerifiedAccount = async (req, res) => {
                 }
             }
             const account = findAccount(profile, input.clabe);
-            const eligible = account ? await assessAccount(profile, account) : {
+            const eligible = existing.status === "verified" && account ? await assessAccount(profile, account) : {
                 eligible: false
             };
             const response = {
                 status: existing.status,
-                alreadyVerified: true,
+                alreadyVerified: existing.status === "verified",
+                alreadyEvaluated: true,
                 nameMatch: existing.nameMatch,
                 nameMatchStatus: existing.nameMatchStatus,
+                nameMatchReason: existing.nameMatchReason,
+                nameMatchScore: existing.nameMatchScore,
                 canWithdraw: isAccountReadyForWithdrawal(eligible),
                 requiresIdentityConfirmation: eligible.evidence?.requiresIdentityConfirmation === true,
                 billable: false,
                 accountVerificationId: String(existing._id),
                 clabe: existing.clabe,
-                message: "La cuenta ya tiene una evaluación registrada.",
+                message: existing.status === "review" ? statusMessage("review") : "La cuenta ya tiene una evaluación registrada.",
                 success: true,
-                code: "OK",
+                code: existing.status === "review" ? "ACCOUNT_IDENTITY_REVIEW" : "OK",
                 requestId: req.requestId,
                 source: "perfect-flow"
             };
@@ -350,7 +353,7 @@ export const registerVerifiedAccount = async (req, res) => {
         verification.matchRfc = fiscalMatch.matchRfc;
         verification.matchRfcReason = fiscalMatch.reason;
         verification.rfcEvidence = describeRfcEvidence(profile, fiscalMatch, verification);
-        if (fiscalMatch.matchRfc === false && verification.status === "verified") {
+        if (fiscalMatch.matchRfc === false && verification.status !== "rejected") {
             status = "rejected";
             verification.status = "rejected";
             verification.errorMessage = "El RFC bancario no coincide con el KYC.";
@@ -404,15 +407,15 @@ export const registerVerifiedAccount = async (req, res) => {
             accountVerificationId: String(verification._id),
             clabe: verification.clabe,
             message: statusMessage(status),
-            success: status === "verified",
-            code: status === "verified" ? "OK" : "REQUEST_ERROR",
+            success: status === "verified" || status === "review",
+            code: status === "review" ? "ACCOUNT_IDENTITY_REVIEW" : status === "verified" ? "OK" : "REQUEST_ERROR",
             requestId: req.requestId,
             source: "perfect-flow"
         };
         if (res.locals) {
             res.locals.processResult = response;
         }
-        return res.status(status === "verified" ? 201 : 422).json(response);
+        return res.status(status === "verified" ? 201 : status === "review" ? 202 : 422).json(response);
     } catch (error) {
         if (error.status) {
             const response = {

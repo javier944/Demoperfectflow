@@ -1,4 +1,4 @@
-/** Matriz de consumos STP: factura al aplicar el resultado definitivo de una orden aceptada. */
+/** Consumos reales: Verificamex definitivo factura una sola vez; STP sandbox histórico no genera cargos. */
 import test, { before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
@@ -15,17 +15,18 @@ before(() => {
 });
 beforeEach(() => memory.clear());
 after(() => memory.restore());
+for (const bankProvider of ["stp", "verificamex"])
 for (const source of ["manual", "external_validation", "withdrawal"])
     for (const accepted of [false, true])
         for (const replay of [false, true])
-            test(`STP origen=${source}; aceptada=${accepted}; repetida=${replay}`, async () => {
+            test(`${bankProvider} origen=${source}; aceptada=${accepted}; repetida=${replay}`, async () => {
                 const attempt = {
                     id: "attempt",
                     clientId: "merchant",
                     websiteUsernameId: "user",
                     clabe: "014180140430065410",
                     source,
-                    bankProvider: "stp",
+                    bankProvider,
                     orderAccepted: accepted,
                     providerResponded: true,
                     billingState: accepted ? "pending" : "not_billable",
@@ -43,7 +44,7 @@ for (const source of ["manual", "external_validation", "withdrawal"])
                 await recordProviderCharge(attempt);
                 if (replay) await recordProviderCharge(attempt);
                 const rows = await Billing.find({});
-                assert.equal(rows.length, accepted ? 1 : 0);
+                assert.equal(rows.length, bankProvider === "verificamex" && accepted ? 1 : 0);
                 if (rows.length) {
                     assert.equal(
                         rows[0].eventType,
@@ -74,7 +75,7 @@ test("Un rastreo en otro comercio no reutiliza su cargo", async () => {
             date: "2026-11-16",
             time: "12:00:00",
             source: "manual",
-            bankProvider: "stp",
+            bankProvider: "verificamex",
             orderAccepted: true,
             providerResponded: true,
             billingState: "pending",
@@ -84,35 +85,29 @@ test("Un rastreo en otro comercio no reutiliza su cargo", async () => {
         }));
     assert.equal(await Billing.countDocuments({}), 2);
 });
-test("Metadatos sin aceptación comprobada no producen consumo", async () => {
+test("Metadatos persistidos sin aceptación comprobada o evidencia real no producen consumo", async () => {
+    let index = 0;
     for (const value of [
-        { providerResponded: true },
-        { bankProvider: "stp", providerResponded: true, orderAccepted: false },
-        { bankProvider: "stp", providerResponded: false, orderAccepted: true },
-        {
-            bankProvider: "stp",
-            providerResponded: true,
-            orderAccepted: true,
-            billingState: "uncertain",
-        },
-    ])
-        await recordProviderCharge(
-            Object.assign(
-                {
-                    id: "x",
-                    clientId: "one",
-                    websiteUsernameId: "user",
-                    source: "manual",
-                    trackingCode: "PFTEST",
-                },
-                value,
-            ),
-        );
+        { bankProvider: "verificamex", providerResponded: true },
+        { bankProvider: "verificamex", providerResponded: true, orderAccepted: false },
+        { bankProvider: "verificamex", providerResponded: false, orderAccepted: true },
+        { bankProvider: "verificamex", providerResponded: true, orderAccepted: true, billingState: "uncertain" },
+        { bankProvider: "verificamex", providerResponded: true, orderAccepted: true, providerEvidenceAppliedAt: null },
+        { bankProvider: "stp", providerResponded: true, orderAccepted: true }
+    ]) {
+        const attempt = await Attempt.create({
+            id: "meta-" + index, clientId: "one", websiteUsernameId: "user",
+            source: "manual", trackingCode: "PFTEST" + index++, clabe: "014180140430065410",
+            date: "2026-11-16", time: "12:00:00", billingState: "pending",
+            status: "completed", activeClaim: false, providerEvidenceAppliedAt: new Date(), ...value
+        });
+        await recordProviderCharge(attempt);
+    }
     assert.equal(await Billing.countDocuments({}), 0);
 });
 
 test("un intento aceptado pero inexistente en la base no fabrica un cargo", async () => {
     await recordProviderCharge({ id: "deleted", clientId: "one", websiteUsernameId: "user",
-        source: "manual", bankProvider: "stp", orderAccepted: true, providerResponded: true, billingState: "pending" });
+        source: "manual", bankProvider: "verificamex", orderAccepted: true, providerResponded: true, billingState: "pending" });
     assert.equal(await Billing.countDocuments({}), 0);
 });

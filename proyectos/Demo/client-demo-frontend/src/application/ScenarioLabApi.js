@@ -75,4 +75,32 @@ export default class ScenarioLabApi {
             clearTimeout(timer);
         }
     };
+
+    /**
+     * Devuelve la respuesta original necesaria para abrir o consultar sesiones.
+     * Comparte el transporte autenticado, el contexto y la idempotencia de request.
+     * No reintenta solicitudes ni transforma errores en resultados exitosos.
+     */
+    call = async (path, { method = "GET", body, headers = {}, timeoutMs } = {}) => {
+        const prefix = "/client-api/";
+        if (typeof path !== "string" || !path.startsWith(prefix) ||
+            !/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(path.slice(prefix.length))) {
+            throw new Error("La ruta debe pertenecer a la API del Demo.");
+        }
+        const idempotencyKey = new Headers(headers).get("Idempotency-Key");
+        const result = await this.request({
+            path: path.slice(prefix.length),
+            method, body, idempotencyKey, timeoutMs,
+        });
+        const data = result.original;
+        if (!result.ok || !data || typeof data !== "object" || Array.isArray(data)) {
+            const error = new Error(result.transportError || result.response?.message ||
+                "No fue posible confirmar la respuesta de Perfect Flow.");
+            error.httpStatus = result.httpStatus;
+            error.code = result.response?.code;
+            error.requestId = result.requestId;
+            throw error;
+        }
+        return data;
+    };
 }

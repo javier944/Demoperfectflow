@@ -374,7 +374,7 @@ export const buildWithdrawalsFilters = (query = {}) => {
 /** Filtros de facturación; solo admite los campos visibles en este bloque. */
 export const buildBillingFilters = (query = {}) => {
     const conditions = merchantConditions(query);
-    // Solo los cuatro conceptos comerciales vigentes contribuyen a este reporte.
+    // Solo los conceptos comerciales vigentes contribuyen a este reporte.
     conditions.push({
         eventType: {
             $in: [
@@ -383,7 +383,16 @@ export const buildBillingFilters = (query = {}) => {
                 "manual_bank_account_verification",
                 "withdrawal_management",
                 "pld_identity_verification",
+                "pld_identity_verification_aws",
                 "fiscal_rfc_validation",
+                "identity_ocr_front",
+                "identity_ocr_back",
+                "identity_face_comparison",
+                "identity_face_liveness",
+                "identity_ine_nominal",
+                "identity_curp_renapo",
+                "identity_fiscal_rfc_validation",
+                "identity_verification_session",
             ]
         }
     });

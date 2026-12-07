@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Perfect Flow | Verificación de identidad</title>
+    <link rel="icon" type="image/png" href="/portal-assets/favicon.png" />
+    <link rel="stylesheet" href="/portal-assets/styles.css" />
+    <link rel="stylesheet" href="/portal-assets/documentCapture.css" />
+    <link rel="stylesheet" href="/portal-assets/loading.css" />
+    <link rel="stylesheet" href="/identity-session-assets/styles.css" />
+</head>
+<body>
+    <main class="portal id-session-portal" data-pf-session="identity-session">
+        <header class="session-header">
+            <img class="session-header__logo" src="/portal-assets/perfect-flow-wordmark.png" alt="Perfect Flow" width="720" height="192" />
+            <button id="closeSessionBtn" class="id-session-close" type="button" hidden>Cerrar sesión</button>
+        </header>
+
+        <p class="id-session-eyebrow">VERIFICACIÓN DE IDENTIDAD</p>
+        <h1 class="id-session-title">Sesión de verificación</h1>
+
+        <section id="sessionMeta" class="id-session-meta" hidden>
+            <div class="id-session-meta__row">
+                <span id="statusBadge" class="id-session-badge">Consultando</span>
+                <span id="progressText" class="id-session-meta__text"></span>
+            </div>
+            <p id="expiryText" class="id-session-meta__sub"></p>
+        </section>
+
+        <section id="loadingPanel" class="pf-loading-card id-session-loading" aria-live="polite" data-pf-loading="true">
+            <span class="pf-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <p id="loadingMessage">Consultando tu sesión de verificación...</p>
+        </section>
+
+        <div id="alertBanner" class="id-session-alert" role="alert" hidden></div>
+
+        <section id="stepsPanel" class="id-session-steps" hidden aria-label="Pasos de verificación">
+            <ol id="stepsList" class="id-session-steps__list"></ol>
+        </section>
+
+        <section id="activeStepPanel" class="id-session-card" hidden aria-live="polite">
+            <h2 id="stepTitle" class="id-session-card__title"></h2>
+            <p id="stepDescription" class="id-session-card__desc"></p>
+            <div id="stepCaptureHost" class="id-session-capture"></div>
+            <div id="stepFieldsHost" class="id-session-fields"></div>
+            <label id="consentWrap" class="id-session-consent">
+                <input id="stepConsent" type="checkbox" />
+                <span>Autorizo el procesamiento de mis datos e imágenes para completar esta verificación de identidad conforme al aviso de privacidad del comercio.</span>
+            </label>
+            <div class="id-session-actions">
+                <button id="submitStepBtn" class="primary-button" type="button" disabled>Continuar</button>
+                <button id="refreshStateBtn" class="secondary-button" type="button">Actualizar estado</button>
+            </div>
+        </section>
+
+        <section id="outcomePanel" class="id-session-card id-session-outcome" hidden aria-live="polite">
+            <h2 id="outcomeTitle" class="id-session-card__title"></h2>
+            <p id="outcomeMessage" class="id-session-card__desc"></p>
+            <p id="outcomeNote" class="id-session-meta__sub"></p>
+            <ul id="outcomeEvidences" class="id-session-evidences"></ul>
+        </section>
+
+        <footer class="portal-brand">POWERED BY PERFECTFLOW</footer>
+    </main>
+    <script type="module" src="/identity-session-assets/index.js"></script>
+</body>
+</html>

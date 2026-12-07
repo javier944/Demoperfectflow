@@ -6,6 +6,7 @@ import { mexicoDates } from "../utils/MexicoDateFormatter.js";
 import PldEvidenceView from "../application/PldEvidenceView.js";
 import PldDossierView from "../application/PldDossierView.js";
 import PldManagementView from "../application/PldManagementView.js";
+import IdentityCorrectionsView from "../application/IdentityCorrectionsView.js";
 
 const IDENTITY_STATES = {
     creating: "Creando",
@@ -370,6 +371,14 @@ export const renderPage = async ({ mainContent, setTitle, session }) => {
     const link = element("a", "button button--secondary", "Volver a clientes PLD");
     link.href = "risk-rules.html#clientes-pld";
     customerList.append(search, link);
+
+    const canManageCorrections = ["admin", "superadmin"].includes(session.currentUser?.role);
+    new IdentityCorrectionsView({
+        apiUrl: API_URL,
+        headers: authHeaders,
+        canManage: canManageCorrections
+    }).render(mainContent);
+
     if (input.value.trim()) await showExpedient(input.value.trim());
 };
 

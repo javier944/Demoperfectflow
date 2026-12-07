@@ -16,7 +16,7 @@ const bounded = (value, field, maximum = 200, optional = false) => {
 
 /** La dirección procede de una evidencia del titular vigente, no del body del comercio. */
 export function verifiedIneAddress(row, identity, profile, now = new Date()) {
-    if (!row?.providerId || row.status !== "verified" || row.evidenceStatus !== "complete" ||
+    if (!row?.providerId || row.status !== "verified" || row.providerMode === "aws_only" || row.evidenceStatus !== "complete" ||
         !profile || profile.webSiteKycStatus !== "verified" || profile.kycReferenceId !== row.providerId ||
         !identity || !Number.isFinite(identity.expiryYear) || identity.expiryYear < now.getUTCFullYear() ||
         compareNames(identity.legalName, profile.customerName).decision !== "match" ||
@@ -63,7 +63,7 @@ export async function preparePldProfile(owner, input, mongoSession) {
     for (const key of ["phone", "email", "occupation", "countryOfBirth"])
         if (input[key] === undefined) input[key] = profile?.[key] || previous?.[key];
     const row = dossier?.identitySessionId ? await read(PldIdentitySession.findOne({ ...filter,
-        sessionId: dossier.identitySessionId, status: "verified" }).select("+identity")) : null;
+        sessionId: dossier.identitySessionId, status: "verified", providerMode: { $ne: "aws_only" } }).select("+identity")) : null;
     const identity = row?.identity ? decryptJson(row.identity, evidenceContext(row, "identity")) : null;
     const identityCurrent = Boolean(row?.providerId && row.providerId === profile?.kycReferenceId && profile.webSiteKycStatus === "verified" && identity &&
         Number.isFinite(Number(identity.expiryYear)) && Number(identity.expiryYear) >= new Date().getUTCFullYear() &&

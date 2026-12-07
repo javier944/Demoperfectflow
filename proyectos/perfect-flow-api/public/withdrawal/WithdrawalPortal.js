@@ -1,9 +1,11 @@
 import { mergeFields } from "../shared/recordFields.js";
 import { sessionBankName, sessionMessage } from "../shared/sessionMessage.js";
-import { accountIssue } from "../shared/accountMessages.js";
+import { accountIssue, accountStatus } from "../shared/accountMessages.js";
 import { SessionProgress } from "../shared/SessionProgress.js";
 import WithdrawalPldFlow from "./WithdrawalPldFlow.js";
+import WithdrawalIdentityCheckFlow from "./WithdrawalIdentityCheckFlow.js";
 import SessionCompletion from "../shared/SessionCompletion.js";
+
 /** WithdrawalPortal: conserva el estado de esta pantalla y vincula sus eventos una sola vez. */
 export default class WithdrawalPortal {
     // PERFECT FLOW
@@ -254,6 +256,7 @@ export default class WithdrawalPortal {
         }
         if (this.ended) return;
         if (result.scenario === "identity_required") {
+            this.identityCheckFlow?.cancel();
             this.pldFlow?.cancel();
             if (result.code === "RFC_PROVIDER_DEFERRED") return this.showDeferredFiscal(result.message);
             if (result.deferredRfc === true) return this.validateSavedFiscalRfc(account);
@@ -482,9 +485,6 @@ export default class WithdrawalPortal {
             const account = accounts[Number(select.value)];
             if (this.ended || useButton.disabled || !account) return;
             useButton.disabled = true;
-            if (account.requiresIdentityConfirmation) {
-                return this.renderIdentityForm(account);
-            }
             select.disabled = true;
             anotherButton.disabled = true;
             return this.continueSelectedAccount(account);
@@ -534,18 +534,68 @@ export default class WithdrawalPortal {
      * Presenta la identidad que requiere revisión sin aprobarla desde el navegador.
      */
     renderIdentityReview = (data) => {
-        this.showMessage({ message: "Para cuidar tu dinero, solo puedes retirar a una cuenta a tu nombre." });
-        for (const item of data.reviews || []) {
+        const reviews = data.reviews || [];
+        const pendingReview = reviews.some(item => item.status === "review");
+        this.showMessage({ message: pendingReview
+            ? "Una cuenta en revisión no está rechazada. El comercio necesita confirmar los datos antes de autorizar el retiro."
+            : "Para cuidar tu dinero, solo puedes retirar a una cuenta a tu nombre." });
+        for (const item of reviews) {
             const card = document.createElement("div");
             card.className = "card";
             card.append(
                 this.createText(`CLABE •••• ${item.clabeLast4 || "????"}`),
+                this.createText(accountStatus(item.status)),
                 this.createText(accountIssue(item), "help"),
             );
+            if (item.canCollectIdentityEvidence === true && item.reviewVerificationId) {
+                const reviewButton = document.createElement("button");
+                reviewButton.type = "button";
+                reviewButton.textContent = "Confirmar identidad para revisión";
+                const note = this.createText("Usaremos las comprobaciones disponibles en esta misma sesión. El retiro requiere confirmación del comercio si la diferencia no se resuelve automáticamente.", "help");
+                reviewButton.addEventListener("click", async () => {
+                    if (this.ended || this.accountSelectionPending) return;
+                    this.accountSelectionPending = true;
+                    reviewButton.disabled = true;
+                    try {
+                        const result = await this.request(`/withdrawal-api/${this.sessionId}/name-review/start`, {
+                            method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ verificationId: item.reviewVerificationId })
+                        });
+                        if (this.ended) return;
+                        if (result.scenario === "identity_check_required") this.render(result);
+                        else this.showMessage(result);
+                    } finally {
+                        this.accountSelectionPending = false;
+                        reviewButton.disabled = false;
+                    }
+                });
+                card.append(note, reviewButton);
+            }
             this.content.append(card);
         }
+        if (pendingReview) {
+            const refreshReview = document.createElement("button");
+            refreshReview.type = "button";
+            refreshReview.textContent = "Consultar revisión";
+            if (reviews.some(item => item.canCollectIdentityEvidence === true && item.reviewVerificationId)) {
+                refreshReview.className = "secondary-button";
+            }
+            refreshReview.addEventListener("click", async () => {
+                if (this.ended || this.accountSelectionPending) return;
+                this.accountSelectionPending = refreshReview.disabled = true;
+                try {
+                    const state = await this.getState();
+                    if (!this.ended) this.render(state);
+                } finally {
+                    this.accountSelectionPending = refreshReview.disabled = false;
+                }
+            });
+            this.content.append(refreshReview);
+        }
         const anotherButton = document.createElement("button");
-        anotherButton.textContent = "Validar una cuenta a mi nombre";
+        anotherButton.type = "button";
+        anotherButton.textContent = pendingReview ? "Validar otra cuenta (opcional)" : "Validar una cuenta a mi nombre";
+        if (pendingReview) anotherButton.className = "secondary-button";
         anotherButton.addEventListener("click", () =>
             this.renderClabe(
                 {
@@ -555,6 +605,21 @@ export default class WithdrawalPortal {
             ),
         );
         this.content.append(anotherButton);
+    };
+
+    /** Verificación adicional, sin salir de la sesión de la cuenta elegida. */
+    renderIdentityCheck = (data) => {
+        this.cancelRefresh();
+        this.showMessage(data);
+        if (!this.identityCheckFlow) this.identityCheckFlow = new WithdrawalIdentityCheckFlow({
+            sessionId: this.sessionId,
+            container: this.content,
+            send: this.send,
+            progress: this.progress,
+            onReady: clabe => this.continueSelectedAccount({ clabe }),
+            onReload: async () => { if (!this.ended) this.render(await this.getState()); }
+        });
+        return this.identityCheckFlow.start(data);
     };
 
     /** El expediente se completa dentro del portal, con la cuenta ya seleccionada. */
@@ -579,6 +644,7 @@ export default class WithdrawalPortal {
         if (this.ended) return;
         this.cancelRefresh();
         if (data.scenario !== "pld_required") this.pldFlow?.cancel();
+        if (data.scenario !== "identity_check_required") this.identityCheckFlow?.cancel();
         const pendingReview = data.scenario === "customer_service" && data.status === "review";
         this.pendingWithdrawalReview.hidden = !pendingReview;
         this.message.hidden = pendingReview;
@@ -595,6 +661,7 @@ export default class WithdrawalPortal {
             this.refreshTimer = window.setTimeout(this.checkWithdrawalReview, 5000);
             return;
         }
+        if (data.scenario === "identity_check_required") return this.renderIdentityCheck(data);
         if (data.scenario === "pld_required") return this.renderPld(data);
         if (data.scenario === "request_clabe") {
             return this.renderClabe(data);
@@ -613,7 +680,10 @@ export default class WithdrawalPortal {
             return this.renderAccounts(data);
         }
         if (data.scenario === "identity_review") {
-            this.progress.update({ activeStep: 1, title: "Tu cuenta requiere revisión", state: "waiting" });
+            const pendingReview = (data.reviews || []).some(item => item.status === "review");
+            this.progress.update({ activeStep: 1,
+                title: pendingReview ? "Tu cuenta requiere revisión" : "Tu cuenta no está disponible para retirar",
+                state: pendingReview ? "waiting" : "error" });
             return this.renderIdentityReview(data);
         }
         if (data.scenario === "approved") {
@@ -643,6 +713,7 @@ export default class WithdrawalPortal {
             this.ended = true;
             this.cancelRefresh();
             this.pldFlow?.cancel();
+            this.identityCheckFlow?.cancel();
             void this.send("/withdrawal-api/" + encodeURIComponent(this.sessionId) + "/close", {
                 method: "POST", keepalive: true,
             }).catch(() => {});

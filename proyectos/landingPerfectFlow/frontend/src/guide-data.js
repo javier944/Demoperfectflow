@@ -29,11 +29,11 @@ const bankSessionExamples = [
         "endpointId": "cuenta-consultar",
         "request": null,
         "response": {
-            "bankProvider": "stp",
+            "bankProvider": "verificamex",
             "evidenceProvider": null,
             "decisionEngine": "perfectflow",
             "providerPolicyVersion": 0,
-            "primaryProvider": "stp",
+            "primaryProvider": "verificamex",
             "fallbackUsed": false,
             "trackingCode": "ejemplo-trackingCode",
             "validationStartedAt": "2026-10-31T17:40:00.000Z",

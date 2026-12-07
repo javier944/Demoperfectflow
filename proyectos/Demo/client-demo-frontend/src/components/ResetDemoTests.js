@@ -1,3 +1,5 @@
+import { describeProviderMessage } from "../utils/describeProviderMessage.js";
+
 export function renderResetConfirmation(dialog, message, titleText = "Borrado confirmado", onClose = () => dialog.close()) {
     const check = document.createElement("span");
     check.className = "identity-success__check";
@@ -7,7 +9,7 @@ export function renderResetConfirmation(dialog, message, titleText = "Borrado co
     const title = document.createElement("h3");
     title.textContent = titleText;
     const detail = document.createElement("p");
-    detail.textContent = message;
+    detail.textContent = describeProviderMessage(message);
 
     const accept = document.createElement("button");
     accept.type = "button";
@@ -116,7 +118,7 @@ export default class ResetDemoTests {
                 });
                 const outcome = result.original;
                 if (!result.ok && ["DEMO_LAB_RESET_DISABLED", "DEMO_RESET_BANK_VALIDATION_PROTECTED"].includes(outcome?.code)) {
-                    status.textContent = "No se borraron datos. " + (outcome.message || "PerfectFlow bloqueó el reinicio general.");
+                    status.textContent = "No se borraron datos. " + (describeProviderMessage(outcome.message) || "PerfectFlow bloqueó el reinicio general.");
                     return;
                 }
                 if (!result.ok || outcome?.success !== true || outcome.code !== "DEMO_LAB_RESET") {
@@ -152,7 +154,7 @@ export default class ResetDemoTests {
                 const newOpener = lab?.querySelector(".scenario-lab__reset-all-trigger");
                 if (newOpener) newOpener.disabled = true;
             } catch (error) {
-                status.textContent = error.message;
+                status.textContent = describeProviderMessage(error.message);
             } finally {
                 this.busy = false;
                 confirm.disabled = false;
@@ -177,7 +179,7 @@ export default class ResetDemoTests {
         const scope = result.original?.data;
         if (!result.ok || result.original?.code !== "DEMO_LAB_RESET_SCOPE" || !scope?.scopeToken ||
             scope.scope !== "registered_test_users" || !Array.isArray(scope.websiteUsernameIds)) {
-            status.textContent = result.original?.message || "No se pudo consultar el alcance del borrado.";
+            status.textContent = describeProviderMessage(result.original?.message) || "No se pudo consultar el alcance del borrado.";
             return;
         }
         scopeToken = scope.scopeToken;

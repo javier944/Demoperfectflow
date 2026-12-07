@@ -1,3 +1,5 @@
+import { sessionErrorMessage } from "../shared/sessionMessage.js";
+
 const fundsQuestion = "¿Los recursos que utilizas para jugar te pertenecen y actúas por cuenta propia?";
 const ownerQuestion = "¿Conoces a un beneficiario controlador distinto de ti?";
 const accuracyStatement = "Confirmo que mis datos son verdaderos.";
@@ -124,7 +126,7 @@ export default class PldExpedientFlow {
                 if (!this.isCurrent()) return;
                 await this.submitDeclarations(declaration);
             } catch (error) {
-                if (this.isCurrent()) result.textContent = error.message;
+                if (this.isCurrent()) result.textContent = sessionErrorMessage(error);
             } finally {
                 controls.forEach((control, index) => { control.disabled = previous[index]; });
             }

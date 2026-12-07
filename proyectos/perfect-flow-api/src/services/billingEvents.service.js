@@ -22,7 +22,7 @@ export const recordBillingEvent = async (values, mongoSession = null) => {
                 createdDate: date,
                 createdTime: time,
                 quantity: 1,
-                status: "billable"
+                status: values.status || "billable"
             }
         }, Object.assign({}, {
             upsert: true,

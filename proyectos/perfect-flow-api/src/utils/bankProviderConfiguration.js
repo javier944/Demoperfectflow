@@ -3,12 +3,12 @@ import { BANK_PROVIDERS } from "./bankProviderPolicy.js";
 const value = input => typeof input === "string" ? input.trim() : "";
 
 // El código STP instalado sólo contiene direcciones sandbox para registrar nuevas órdenes.
-export const stpEnvironmentSupported = (env = process.env) => env.NODE_ENV !== "production";
+export const stpEnvironmentSupported = () => false;
 
 /** Bloquea únicamente una orden nueva, no la conciliación del historial. */
 export const assertStpSubmissionEnvironment = (env = process.env) => {
     if (stpEnvironmentSupported(env)) return;
-    const error = new Error("STP no está disponible para nuevas órdenes en producción mientras use direcciones de pruebas.");
+    const error = new Error("STP sólo tiene un conector de pruebas; no se permite enviar órdenes nuevas ni usarlas como evidencia real.");
     error.status = 503;
     error.code = "STP_PRODUCTION_UNSUPPORTED";
     error.providerResponded = false;
@@ -54,6 +54,6 @@ export const validateBankProviderActivation = (policy, config = getBankProviderC
         !bankProviderConfigured(provider, config)).map(provider =>
         provider === "stp"
             ? config.stpEnvironmentSupported === false
-                ? "STP no puede habilitarse en producción mientras el conector use direcciones de pruebas."
+                ? "STP no puede habilitarse mientras el conector use direcciones de pruebas."
                 : "STP requiere configuración local completa y su interruptor de entorno activo."
             : "Verificamex requiere su credencial configurada en el entorno de esta API.");

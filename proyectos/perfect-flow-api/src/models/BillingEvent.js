@@ -94,6 +94,7 @@ const billingEventSchema = new Schema({
         type: Number,
         default: null
     },
+    providerExecution: { type: Schema.Types.Mixed, default: undefined },
     verificationSource: {
         type: String,
         default: null

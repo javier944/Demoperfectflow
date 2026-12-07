@@ -140,6 +140,187 @@
                         </div>
                     </section>
                     
+                    <section class="report-page provider-costs hidden" id="providerCostReport" aria-labelledby="providerCostTitle">
+                        <header class="provider-costs__header">
+                            <div>
+                                <span class="provider-costs__eyebrow">Control financiero · Uso exclusivo de Enterprise</span>
+                                <h2 id="providerCostTitle" class="provider-costs__title">Costos internos por proveedor</h2>
+                                <p class="provider-costs__subtitle">Consulta cuánto cuesta cada servicio y el consumo estimado del comercio. Utiliza la empresa y las fechas de los filtros superiores.</p>
+                            </div>
+                            <div class="provider-costs__header-actions"><button class="button button--primary" id="providerCostSearch" type="button">Consultar costos internos</button><button class="button button--secondary" id="providerCostMonth" type="button">Consultar este mes</button></div>
+                        </header>
+                        <p class="provider-costs__status" id="providerCostStatus" role="status" aria-live="polite">Selecciona empresa y período.</p>
+                        <div class="provider-costs__content hidden" id="providerCostDetail">
+                            <section class="provider-costs__panel" aria-labelledby="providerFlowTitle">
+                                <div class="provider-costs__panel-heading">
+                                    <div>
+                                        <h3 id="providerFlowTitle">Costo por evento de Perfect Flow</h3>
+                                        <p>Costos externos unitarios por flujo. Se consideran los servicios de los proveedores que intervienen en cada alternativa.</p>
+                                    </div>
+                                    <span class="provider-costs__badge provider-costs__badge--reference">Referencias orientativas</span>
+                                </div>
+                                <div class="report__table-container provider-costs__table-container" role="region" aria-label="Costos por evento" tabindex="0">
+                                    <table class="report__table provider-costs__table provider-costs__table--flows" aria-labelledby="providerFlowTitle">
+                                        <thead><tr><th scope="col">Evento</th><th scope="col">Proveedor / flujo</th><th scope="col">Referencia USD</th><th scope="col">Referencia MXN</th><th scope="col">Tarifa registrada USD</th><th scope="col">Equivalente MXN</th></tr></thead>
+                                        <tbody id="providerCostFlows"></tbody>
+                                    </table>
+                                </div>
+                                <p class="provider-costs__footnote">Los escenarios no se suman entre sí. Son costos de proveedor, no precios de venta ni cargos conciliados.</p>
+                            </section>
+
+                            <section class="provider-costs__panel" aria-labelledby="providerRateTitle">
+                                <div class="provider-costs__panel-heading">
+                                    <div>
+                                        <h3 id="providerRateTitle">Tarifario unitario de proveedores</h3>
+                                        <p>Importes de referencia y tarifas internas vigentes para esta empresa, incluso cuando no hay consumo en el período.</p>
+                                    </div>
+                                    <span id="providerRateCount" class="provider-costs__badge provider-costs__badge--reference"></span>
+                                </div>
+                                <div class="provider-costs__exchange" id="providerRateExchange"></div>
+                                <div class="report__table-container provider-costs__table-container" role="region" aria-label="Tarifario unitario de proveedores" tabindex="0">
+                                    <table class="report__table provider-costs__table provider-costs__table--rates" aria-labelledby="providerRateTitle">
+                                        <thead><tr><th scope="col">Proveedor</th><th scope="col">Servicio</th><th scope="col">Referencia USD</th><th scope="col">Referencia MXN</th><th scope="col">Registrada USD<br/><small>Equivalente MXN</small></th><th scope="col">Estado / vigencia</th><th scope="col" class="hidden" id="providerRateActionHeader">Acción</th></tr></thead>
+                                        <tbody id="providerRateCatalog"></tbody>
+                                    </table>
+                                </div>
+                                <p class="provider-costs__footnote">Referencias: Verificamex, paquete de identidad de 20 tokens, consulta SAT de 5 y Lista Nominal / RENAPO de 3 cada uno; AWS, Textract por página, CompareFaces y Face Liveness. STP requiere tarifa contractual. No incluyen impuestos ni descuentos contractuales y no se activan automáticamente. Consulte <a href="https://verificamex.com/precios/verificacion-identidad" target="_blank" rel="noopener noreferrer">precios de Verificamex</a>, <a href="https://aws.amazon.com/textract/pricing/" target="_blank" rel="noopener noreferrer">Textract</a> y <a href="https://aws.amazon.com/rekognition/pricing/" target="_blank" rel="noopener noreferrer">Rekognition</a>.</p>
+                                <div id="providerReferenceActions" class="provider-costs__actions hidden">
+                                    <button class="button button--secondary" type="button" id="providerApplyReferences" aria-expanded="false" aria-controls="providerReferenceConfirmation" disabled>Aplicar referencias sin tarifa</button>
+                                    <span class="provider-costs__hint" id="providerReferenceHint"></span>
+                                </div>
+                                <form id="providerReferenceConfirmation" class="provider-costs__confirmation hidden">
+                                    <h4>Confirmar registro de referencias</h4>
+                                    <p id="providerReferenceScope"></p>
+                                    <p>Se registrarán estimaciones desde su nueva vigencia. No se reemplazan tarifas existentes, ni se modifica lo que debe el cliente.</p>
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerReferenceReason">Motivo del registro</label>
+                                        <textarea class="filter__input" id="providerReferenceReason" rows="2" minlength="10" maxlength="500" placeholder="Ej. Referencias públicas revisadas para estimaciones internas" required></textarea>
+                                    </div>
+                                    <div class="provider-costs__actions">
+                                        <button class="button button--primary" type="submit" id="providerReferenceConfirm">Confirmar y registrar</button>
+                                        <button class="button button--secondary" type="button" id="providerReferenceCancel">Cancelar</button>
+                                    </div>
+                                </form>
+                                <p class="provider-costs__notification hidden" id="providerReferenceStatus" role="status" aria-live="polite"></p>
+                            </section>
+
+                            <form id="providerRateForm" class="provider-costs__panel provider-costs__form hidden" aria-labelledby="providerRateFormTitle">
+                                <div class="provider-costs__panel-heading">
+                                    <div>
+                                        <h3 id="providerRateFormTitle">Configurar tarifa interna</h3>
+                                        <p>Solo administradores. Registra la tarifa confirmada o usa una referencia como estimación explícita.</p>
+                                    </div>
+                                </div>
+                                <div class="provider-costs__fields">
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerRateService">Proveedor y servicio</label>
+                                        <select class="filter__input" id="providerRateService" required></select>
+                                    </div>
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerRateCost">Costo unitario (USD)</label>
+                                        <div class="provider-costs__input-with-action">
+                                            <input class="filter__input" id="providerRateCost" inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,6})?" type="text" placeholder="0.000000" required autocomplete="off" aria-describedby="providerRateNote" />
+                                            <button class="button button--secondary" type="button" id="providerUseReference" disabled>Usar referencia</button>
+                                        </div>
+                                    </div>
+                                    <label class="provider-costs__switch" for="providerRateActive">
+                                        <input id="providerRateActive" type="checkbox" />
+                                        <span><strong>Tarifa estimable</strong><small>Permite estimar costos desde su vigencia.</small></span>
+                                    </label>
+                                    <div class="provider-costs__field provider-costs__field--wide">
+                                        <label class="filter__label" for="providerRateReason">Motivo del cambio</label>
+                                        <textarea class="filter__input" id="providerRateReason" rows="2" minlength="10" maxlength="500" required autocomplete="off" placeholder="Ej. Precio confirmado con el proveedor"></textarea>
+                                    </div>
+                                </div>
+                                <p class="provider-costs__notification" id="providerRateNote" role="status" aria-live="polite"></p>
+                                <div class="provider-costs__actions"><button class="button button--primary" id="providerRateSave" type="submit" disabled>Guardar tarifa interna</button></div>
+                            </form>
+
+                            <section class="provider-costs__panel" aria-labelledby="providerConsumptionTitle">
+                                <div class="provider-costs__panel-heading">
+                                    <div>
+                                        <h3 id="providerConsumptionTitle">Consumo del período</h3>
+                                        <p>Estimaciones calculadas a partir de los pasos ejecutados y las tarifas aplicables en cada fecha.</p>
+                                    </div>
+                                    <span class="provider-costs__badge" id="providerCostActivity"></span>
+                                </div>
+                                <div class="provider-costs__fields" id="providerCostExtraFilters">
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerCostFilterProvider">Proveedor</label>
+                                        <select class="filter__input" id="providerCostFilterProvider">
+                                            <option value="">Todos los proveedores</option>
+                                            <option value="aws">Amazon AWS</option>
+                                            <option value="verificamex">Verificamex</option>
+                                            <option value="stp">STP</option>
+                                            <option value="perfectflow">Perfect Flow (interno)</option>
+                                        </select>
+                                    </div>
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerCostFilterService">Servicio técnico</label>
+                                        <select class="filter__input" id="providerCostFilterService">
+                                            <option value="">Todos los servicios</option>
+                                            <option value="bank_validation">Verificación bancaria</option>
+                                            <option value="ine_ocr_front">OCR frontal INE</option>
+                                            <option value="ine_ocr_back">OCR reverso INE</option>
+                                            <option value="face_comparison">Comparación facial</option>
+                                            <option value="face_liveness">Prueba de vida</option>
+                                            <option value="ine_nominal">INE Lista Nominal</option>
+                                            <option value="curp_renapo">CURP RENAPO</option>
+                                            <option value="fiscal_rfc_validation">Validación SAT RFC</option>
+                                            <option value="identity_integral">Identidad integral</option>
+                                        </select>
+                                    </div>
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerCostFilterEngine">Motor OCR</label>
+                                        <select class="filter__input" id="providerCostFilterEngine">
+                                            <option value="">Todos los motores</option>
+                                            <option value="textract">AWS Textract</option>
+                                            <option value="bedrock">AWS Bedrock (tokens)</option>
+                                        </select>
+                                    </div>
+                                    <div class="provider-costs__field">
+                                        <label class="filter__label" for="providerCostFilterStatus">Estado del intento</label>
+                                        <select class="filter__input" id="providerCostFilterStatus">
+                                            <option value="">Todos los estados</option>
+                                            <option value="accepted">Aceptado</option>
+                                            <option value="not_sent">No enviado</option>
+                                            <option value="failed">Fallido</option>
+                                            <option value="uncertain">Incierto</option>
+                                        </select>
+                                    </div>
+                                    <div class="provider-costs__actions">
+                                        <button class="button button--secondary" type="button" id="providerCostExportCsv" disabled>Exportar CSV filtrado</button>
+                                    </div>
+                                </div>
+                                <div class="provider-costs__kpis" id="providerCostSummary"></div>
+                                <div id="providerCostCharts" class="provider-costs__charts"></div>
+                                <p class="provider-costs__empty hidden" id="providerCostEmpty">No se registraron operaciones en el período consultado. Las tarifas de referencia se pueden consultar arriba.</p>
+                                <details class="provider-costs__criteria">
+                                    <summary>Criterios de la estimación</summary>
+                                    <p id="providerCostNote"></p>
+                                </details>
+                                <h4>Consumo por proveedor y servicio</h4>
+                                <div class="report__table-container provider-costs__table-container" role="region" aria-label="Consumo por proveedor y servicio" tabindex="0">
+                                    <table class="report__table provider-costs__table" aria-label="Desglose de proveedores">
+                                        <thead><tr><th scope="col">Proveedor</th><th scope="col">Servicio</th><th scope="col">Aceptados</th><th scope="col">No enviados</th><th scope="col">Sin confirmar</th><th scope="col">Sin tarifa</th><th scope="col">Costo USD</th><th scope="col">Ref. orientativa USD</th></tr></thead>
+                                        <tbody id="providerCostGroups"></tbody>
+                                    </table>
+                                </div>
+                                <h4>Detalle por operación</h4>
+                                <div class="report__table-container provider-costs__table-container" role="region" aria-label="Detalle por operación" tabindex="0">
+                                    <table class="report__table provider-costs__table provider-costs__table--operations" aria-label="Costos internos por operación">
+                                        <thead><tr><th scope="col">Fecha</th><th scope="col">Evento</th><th scope="col">Referencia</th><th scope="col">Proveedor ejecutado</th><th scope="col">Respaldo</th><th scope="col">Venta USD</th><th scope="col">Costo USD</th><th scope="col">Ref. orientativa USD</th><th scope="col">Margen USD</th><th scope="col">Evidencia / estado</th></tr></thead>
+                                        <tbody id="providerCostRows"></tbody>
+                                    </table>
+                                </div>
+                                <div class="report__pagination">
+                                    <button class="button button--secondary" id="providerCostPrevious" type="button" disabled>Anterior</button>
+                                    <span class="report__count" id="providerCostPage"></span>
+                                    <button class="button button--secondary" id="providerCostNext" type="button" disabled>Siguiente</button>
+                                </div>
+                            </section>
+                        </div>
+                    </section>
                 </main>
             </div>
         </div>

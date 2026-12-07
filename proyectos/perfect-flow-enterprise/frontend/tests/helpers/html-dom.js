@@ -54,6 +54,12 @@ class DomNode {
     matches(selector){return css.is(this,selector,{adapter});}
     closest(selector){let item=this;while(item){if(item.nodeType===1&&item.matches(selector))return item;item=item.parent;}return null;}
     appendChild(child){if(typeof child==="string")child=new DomNode("#text",{},child);child.remove();child.parent=this;this.children.push(child);return child;}
+    insertBefore(child,reference){
+        if(reference===null)return this.appendChild(child);
+        if(!this.children.includes(reference))throw new Error("Reference is not a child");
+        if(child===reference)return child;
+        child.remove();child.parent=this;this.children.splice(this.children.indexOf(reference),0,child);return child;
+    }
     append(...items){items.forEach(item=>this.appendChild(item));}
     prepend(...items){for(let item of [...items].reverse()){if(typeof item==="string")item=new DomNode("#text",{},item);item.remove();item.parent=this;this.children.unshift(item);}}
     replaceChildren(...items){this.children.forEach(child=>child.parent=null);this.children=[];this.append(...items);}

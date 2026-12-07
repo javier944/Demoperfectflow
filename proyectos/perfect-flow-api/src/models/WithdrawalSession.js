@@ -129,12 +129,28 @@ const withdrawalSessionSchema = new Schema({
             default: null
         },
         fingerprint: String,
+        identityVersion: {
+            type: Number,
+            default: null
+        },
         attempts: {
             type: Number,
             default: 0
         }
     },
     // Cuenta seleccionada antes del expediente. No autoriza ni crea un movimiento financiero.
+    // Persiste sólo la referencia interna reutilizada, aun cuando se quite la selección pendiente.
+    withdrawalIdentityPldSessionId: { type: String, default: null },
+    // Selección para recopilar evidencia nominal. Nunca es una selección autorizada.
+    pendingNameReview: {
+        type: new Schema({
+            verificationId: { type: String, required: true },
+            clabe: { type: String, required: true },
+            profileFingerprint: { type: String, required: true },
+            requestedAt: { type: Date, required: true }
+        }, { _id: false }),
+        default: null
+    },
     pendingPldAccount: {
         type: new Schema({
             clabe: { type: String, required: true },
@@ -142,7 +158,9 @@ const withdrawalSessionSchema = new Schema({
             identityFingerprint: { type: String, required: true },
             confirmationFingerprint: String,
             requestedAt: { type: Date, required: true },
-            identitySessionId: String
+            identitySessionId: String,
+            requiresRevalidation: { type: Boolean, default: false },
+            identityVersion: { type: Number, default: null }
         }, { _id: false }),
         default: null
     },

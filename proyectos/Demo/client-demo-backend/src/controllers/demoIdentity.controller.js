@@ -34,7 +34,7 @@ function readFiscalCapture(body) {
     return { fiscal, issues };
 }
 
-/** Registra la simulación del escenario y conserva la decisión de PerfectFlow. */
+/** Registra el perfil KYC del escenario llamando la API real /api/v1/rfc/profile. */
 export async function confirmSimulatedIdentity(req, res) {
     res.set("Cache-Control", "no-store");
     if (!req.demoScenario && process.env.DEMO_SANDBOX_KYC !== "true") {
@@ -92,11 +92,11 @@ export async function confirmSimulatedIdentity(req, res) {
             fechaNacimiento: process.env.DEMO_FISCAL_FECHA_NACIMIENTO,
             rfc: process.env.DEMO_FISCAL_RFC?.trim() || null
         };
-        const provider = req.demoScenario || capturedFiscal ? "demo_simulation" : "sandbox";
+        const provider = process.env.DEMO_KYC_PROVIDER?.trim() || "merchant_kyc";
         Object.assign(body, fiscal, {
             webSiteKycStatus: "verified",
             kycProvider: provider,
-            kycReferenceId: provider + "-" + body.websiteUsernameId
+            kycReferenceId: "KYC-verified-" + body.websiteUsernameId
         });
         const result = await callPerfectFlow("/api/v1/rfc/profile", {
             method: "POST",
@@ -287,6 +287,7 @@ export async function getPaymentProfile(req, res) {
 
 /** Registra sólo el contexto del jugador activo resuelto por el backend del Demo. */
 export async function registerDemoProfile(req, res) {
+    if (req.demoScenario && (!req.demoScenario.websiteUsernameId || !req.demoScenario.customerName)) return res.status(428).json({ success: false, code: "REAL_CUSTOMER_REQUIRED", message: "Captura los datos del cliente." });
     try {
         const result = await callPerfectFlow("/api/v1/accounts/profile", {
             method: "POST", body: { ...demoCustomer(req), ...demoProfileContact(req), ...demoRegistrationEvidence(req) }

@@ -247,6 +247,7 @@ const calculateClientBillingForSource = async ({
             date: 1,
             time: 1,
             eventType: 1,
+            referenceType: 1,
             referenceId: 1,
             accountVerificationId: 1,
             status: 1,
@@ -289,6 +290,26 @@ const calculateClientBillingForSource = async ({
     }).lean();
     const ratesByKey = new Map(rates.map(rate => [`${rate.clientId}:${rate.eventType}`, rate]));
     const reservations = new Map(stored.map(row => [`${row.clientId}:${row.eventId}`, row]));
+    // Un cambio de proveedor no convierte la misma sesión de identidad en dos servicios.
+    // Consulta también referencias facturables fuera de este filtro (inclusive las facturadas antes),
+    // para no valorar un segundo registro histórico como otro consumo. No altera cierres existentes.
+    const pldTypes = ["pld_identity_verification", "pld_identity_verification_aws"];
+    const pldSessions = rows.filter(row => row.referenceType === "pld_identity_session" &&
+        row.referenceId && pldTypes.includes(row.eventType));
+    const identitySessionCounts = new Map();
+    if (pldSessions.length) {
+        const identityEvents = reportModel(BillingEvent).find({
+            clientId: { $in: [...new Set(pldSessions.map(row => row.clientId))] },
+            eventType: { $in: pldTypes },
+            referenceType: "pld_identity_session",
+            referenceId: { $in: [...new Set(pldSessions.map(row => row.referenceId))] },
+            status: "billable"
+        }, { clientId: 1, referenceId: 1 }, { batchSize: 500, maxTimeMS: 60000 }).lean();
+        for await (const row of identityEvents) {
+            const key = JSON.stringify([row.clientId, row.referenceId]);
+            identitySessionCounts.set(key, (identitySessionCounts.get(key) || 0) + 1);
+        }
+    }
     const priced = [];
     for (const event of rows) {
         const saved = reservations.get(`${event.clientId}:${event._id}`);
@@ -300,7 +321,13 @@ const calculateClientBillingForSource = async ({
             active: true,
             currency: "USD"
         } : ratesByKey.get(`${event.clientId}:${event.eventType}`);
-        const row = priceBillingEvent(event, rate);
+        const duplicateIdentity = !saved && event.referenceType === "pld_identity_session" &&
+            pldTypes.includes(event.eventType) &&
+            identitySessionCounts.get(JSON.stringify([event.clientId, event.referenceId])) > 1;
+        const row = priceBillingEvent(event, duplicateIdentity ? null : rate);
+        if (duplicateIdentity) {
+            row.pricingIssue = "DUPLICATED_PLD_BILLING_SESSION";
+        }
         if (saved) {
             row.closingId = saved.closingId;
             row.amountCents = saved.amountCents;
@@ -413,6 +440,12 @@ const createClosingForSource = async ({
         endDate: period.endDate,
         billableOnly: true
     });
+    if (calculation.rows.some(row => row.pricingIssue === "DUPLICATED_PLD_BILLING_SESSION")) {
+        const duplicateIdentityBillingError = new Error("Una sesión de identidad tiene registros comerciales duplicados. Revisa la incidencia antes de cerrar.");
+        duplicateIdentityBillingError.status = 409;
+        duplicateIdentityBillingError.code = "DUPLICATED_PLD_BILLING_SESSION";
+        throw duplicateIdentityBillingError;
+    }
     if (calculation.totals.unpricedEvents) {
         const billingNotConfirmedError = new Error("Hay eventos sin tarifa USD válida. Configura sus precios antes de cerrar.");
         billingNotConfirmedError.status = 422;

@@ -21,7 +21,8 @@ import AccountVerificationSession from "../models/AccountVerificationSession.js"
 import DepositTransaction from "../models/DepositTransaction.js";
 import WithdrawalProfile from "../models/WithdrawalProfile.js";
 import { getDateTimeParts } from "../utils/dateTime.js";
-import { compareNames, NAME_MATCH_VERSION } from "../utils/nameComparison.js";
+import { compareNames, NAME_MATCH_VERSION, isMinorNameDifference } from "../utils/nameComparison.js";
+import { readIdentityMatchMode, readNameCorroborationSatEvidence, evaluateMinorNameCorroboration, trustedNameBankEvidence, hasNameIdentityConflict } from "./nameIdentityCorroboration.service.js";
 import { extractDepositAccount } from "../utils/paymentData.js";
 import { getTrustedDepositEvidence } from "../utils/depositEvidence.js";
 import { areTaxIdsCompatible, getKycName } from "./accountEligibility.service.js";
@@ -42,15 +43,28 @@ const isClabe = value => {
 /**
  * Comprueba si las reglas actuales permiten reevaluar un resultado negativo.
   */
-const canReevaluateNegative = verification => {
+const canReevaluateNegative = (verification, evaluated, profile, deposit, authorized) => {
     if (verification.status === "review") {
         return true;
     }
     if (verification.status === "verified") {
         return true;
     }
-    // Un rechazo confirmado, salvo que faltara KYC, se conserva.
-    return verification.status === "rejected" && ["missing_name", "missing_meaningful_name"].includes(verification.nameMatchReason);
+    if (verification.status !== "rejected") return false;
+    if (["backoffice", "manual"].includes(verification.decisionSource) || verification.manuallyAuthorized === true ||
+        (verification.decisionHistory || []).some(item => item.status === "rejected")) return false;
+    // Mantener la migración histórica cuando el único problema era ausencia de KYC.
+    if (["missing_name", "missing_meaningful_name"].includes(verification.nameMatchReason)) return true;
+    // Una errata recién reconocida sólo cambia rechazo nominal histórico a review, jamás a verified.
+    if (evaluated?.status !== "review" || !isMinorNameDifference(evaluated.comparison) ||
+        !["conflicting_name_parts", "possible_spelling_difference"].includes(verification.nameMatchReason) ||
+        ![null, undefined, "BANK_NAME_MISMATCH", "NO_TRUSTED_RFC", "BANK_RFC_BASE_MATCH",
+            "BANK_RFC_KYC_PROVIDER_MATCH", "KYC_PROVIDER_RFC_MATCH", "CALCULATED_RFC_CUSTOMER_CONFIRMED",
+            "SAT_RFC_VERIFIED_NO_BANK_RFC"].includes(verification.matchRfcReason)) return false;
+    const oldRejections = (verification.matchEvaluationHistory || []).filter(item => item.resultStatus === "rejected");
+    if (oldRejections.some(item => !["conflicting_name_parts", "possible_spelling_difference", "missing_name", "missing_meaningful_name"].includes(item.evidenceReason))) return false;
+    const bank = trustedNameBankEvidence(profile, verification, deposit, authorized);
+    return Boolean(bank && !hasNameIdentityConflict(profile, verification, bank));
 };
 
 // El lector común soporta tanto los payloads históricos como el nuevo body
@@ -85,7 +99,7 @@ const buildAccount = (verification, now) => {
  * Evalúa una sola evidencia. Mantener esta función pequeña y exportada permite
  * probar todas las decisiones sin una base de datos ni un servicio externo.
   */
-export const evaluateStoredVerification = (profile, verification, deposit = null, authorizedOverride = null) => {
+export const evaluateStoredVerification = (profile, verification, deposit = null, authorizedOverride = null, identityPolicy = {}) => {
     const validManualResolution = hasManualBankAuthorization(verification);
     const trustedName = getKycName(profile);
     const bankName = String(verification.verifiedBeneficiaryName ?? "").trim();
@@ -121,6 +135,8 @@ export const evaluateStoredVerification = (profile, verification, deposit = null
             reason: comparison.reason
         };
     }
+    let processorEvidence = null;
+    let providerHolderReview = false;
     if (verification.source === "payment_processor") {
         const extracted = deposit ? extractDepositAccount(deposit) : null;
         const evidence = paymentEvidence(deposit, authorizedOverride);
@@ -141,25 +157,43 @@ export const evaluateStoredVerification = (profile, verification, deposit = null
         }
         // El depósito informado por el comercio requiere evidencia de confianza:
         // metadatos originales o certificación autorizada del backend del comercio.
-        if (providerToBank.decision !== "match" || (providerToKyc.decision === "review" && !validManualResolution)) {
+        if (providerToBank.decision !== "match") {
             return {
                 ...base,
                 reason: "PROVIDER_IDENTITY_REVIEW"
             };
         }
+        processorEvidence = evidence;
+        providerHolderReview = providerToKyc.decision === "review" && !validManualResolution;
     } else if (!String(verification.trackingCode ?? "").trim()) {
         return {
             ...base,
             reason: "BANK_TRACKING_REQUIRED"
         };
     }
+    let nameReconciliation = null;
+    if (!validManualResolution && isMinorNameDifference(comparison)) {
+        const bank = trustedNameBankEvidence(profile, verification, deposit, authorizedOverride);
+        if (hasNameIdentityConflict(profile, verification, bank)) return {
+            ...base, status: "rejected", reason: "TAX_ID_MISMATCH"
+        };
+        const evaluated = evaluateMinorNameCorroboration(profile, verification, {
+            ...identityPolicy, deposit, processorAuthorized: authorizedOverride, comparison
+        });
+        const fiscal = compareBankRfc(profile, null, verification, processorEvidence?.taxId ?? null);
+        if (evaluated.verified && fiscal.matchRfc === true && fiscal.corroboratedFullRfc === true) nameReconciliation = evaluated;
+    }
+    if (providerHolderReview && !nameReconciliation && !isMinorNameDifference(comparison)) return {
+        ...base, reason: "PROVIDER_IDENTITY_REVIEW"
+    };
     const policyStatus = nameDecisionToStatus(comparison);
-    const status = validManualResolution ? "verified" : policyStatus;
+    const status = validManualResolution || nameReconciliation ? "verified" : policyStatus;
     return {
         comparison,
         status,
-        reason: validManualResolution ? "AUTHORIZED_REVIEW_BY_BACKOFFICE" : comparison.reason,
-        eligible: status === "verified"
+        reason: validManualResolution ? "AUTHORIZED_REVIEW_BY_BACKOFFICE" : nameReconciliation?.reason || comparison.reason,
+        eligible: status === "verified",
+        ...(nameReconciliation ? { nameReconciliation } : {})
     };
 };
 
@@ -181,6 +215,7 @@ const fingerprintOf = (verification, profile, evaluated, deposit, authorizedOver
         processorAuthorized: authorizedOverride,
         outcome: evaluated.status,
         reason: evaluated.reason,
+        nameReconciliation: evaluated.nameReconciliation || null,
         decisionSource: verification.decisionSource,
         manuallyAuthorized: verification.manuallyAuthorized,
         authorizedBy: verification.authorizedBy
@@ -306,12 +341,14 @@ export const recoverStoredDepositVerifications = async ({
 export const reevaluateWithdrawalNames = async ({
     clientId,
     websiteUsernameId,
-    profile: providedProfile
+    profile: providedProfile,
+    session: externalSession = null
 }) => {
-    const profile = providedProfile || (await WithdrawalProfile.findOne({
+    const withSession = query => (externalSession ? query.session(externalSession) : query);
+    const profile = providedProfile || (await withSession(WithdrawalProfile.findOne({
         clientId,
         websiteUsernameId
-    }));
+    })));
     if (!profile) {
         return {
             checked: 0,
@@ -323,12 +360,12 @@ export const reevaluateWithdrawalNames = async ({
             updated: 0
         };
     }
-    const recovered = await recoverStoredDepositVerifications({
+    const recovered = externalSession ? 0 : await recoverStoredDepositVerifications({
         clientId,
         websiteUsernameId,
         profile
     });
-    const verifications = await AccountVerification.find({
+    const verifications = await withSession(AccountVerification.find({
         clientId,
         websiteUsernameId,
         source: { $ne: DEMO_VALIDATION_SOURCE },
@@ -336,8 +373,8 @@ export const reevaluateWithdrawalNames = async ({
             $in: ["verified", "review", "rejected", "pending"]
         }
     }).sort({
-        createdAt: -1
-    });
+        createdAt: -1, _id: -1
+    }));
 
     // Prevalece la verificación más reciente de cada CLABE. Una evidencia más
     // antigua no debe reabrir una cuenta que acaba de resultar rechazada.
@@ -360,6 +397,7 @@ export const reevaluateWithdrawalNames = async ({
     const dirty = [];
     const changedStatuses = [];
     let profileChanged = false;
+    let identityPolicy = null;
     for (const verification of latestByClabe.values()) {
         counts.checked++;
         const account = (profile.accounts || []).find(item => item.clabe === verification.clabe);
@@ -374,20 +412,24 @@ export const reevaluateWithdrawalNames = async ({
             }
             continue;
         }
-        const deposit = verification.source === "payment_processor" && String(verification.transactionId ?? "").trim() ? await DepositTransaction.findOne({
+        const deposit = verification.source === "payment_processor" && String(verification.transactionId ?? "").trim() ? await withSession(DepositTransaction.findOne({
             clientId,
             websiteUsernameId,
             transactionId: verification.transactionId
-        }) : null;
+        })) : null;
         const authorized = deposit?.confirmedData === true ? await isProcessorAuthorized({
             clientId: deposit.clientId,
             paymentProcessor: deposit.paymentProcessor
         }) : null;
-        const evaluated = evaluateStoredVerification(profile, verification, deposit, authorized);
+        if (isMinorNameDifference(compareNames(getKycName(profile), verification.verifiedBeneficiaryName)) && !identityPolicy) {
+            const mode = await readIdentityMatchMode(clientId);
+            identityPolicy = { mode, satEvidence: mode === "strict" ? null : await readNameCorroborationSatEvidence(profile, undefined, externalSession) };
+        }
+        const evaluated = evaluateStoredVerification(profile, verification, deposit, authorized, identityPolicy || {});
 
         // Las decisiones manuales no se degradan/actualizan a escondidas; se
         // revalida la evidencia en assessAccount al seleccionar la cuenta.
-        const lockedDecision = verification.decisionSource === "backoffice" || !canReevaluateNegative(verification);
+        const lockedDecision = verification.decisionSource === "backoffice" || !canReevaluateNegative(verification, evaluated, profile, deposit, authorized);
         const decisionStatus = lockedDecision ? verification.status : evaluated.status;
         counts[decisionStatus] = (counts[decisionStatus] || 0) + 1;
         if (lockedDecision) {
@@ -406,14 +448,15 @@ export const reevaluateWithdrawalNames = async ({
                 unexpectedTokens: evaluated.comparison.unexpectedTokens,
                 approximateMatches: evaluated.comparison.approximateMatches,
                 joinedTokens: evaluated.comparison.joinedTokens,
-                warnings: evaluated.comparison.warnings
+                warnings: evaluated.comparison.warnings,
+                ...(evaluated.nameReconciliation && !lockedDecision ? { nameReconciliation: evaluated.nameReconciliation } : {})
             };
             const fiscal = compareBankRfc(profile, account || {
                 taxId: verification.taxId
-            }, verification);
+            }, verification, paymentEvidence(deposit, authorized)?.taxId || null);
             verification.matchRfc = fiscal.matchRfc;
             verification.matchRfcReason = fiscal.reason;
-            verification.rfcEvidence = describeRfcEvidence(profile, fiscal, verification);
+            verification.rfcEvidence = describeRfcEvidence(profile, fiscal, verification, paymentEvidence(deposit, authorized)?.taxId || null);
             verification.matchAlgorithmVersion = NAME_MATCH_VERSION;
             verification.matchEvaluationHash = digest;
             verification.matchLastEvaluatedAt = new Date();
@@ -439,7 +482,7 @@ export const reevaluateWithdrawalNames = async ({
             dirty.push(verification);
             counts.updated++;
         }
-        const mayEnable = decisionStatus === "verified" && evaluated.eligible && (!lockedDecision || verification.status === "verified") && account?.withdrawalBlocked !== true;
+        const mayEnable = decisionStatus === "verified" && evaluated.eligible && (!lockedDecision || verification.status === "verified") && account?.withdrawalBlocked !== true && profile.withdrawalBlocked !== true && profile.requiresCustomerService !== true;
         if (mayEnable) {
             if (!account) {
                 profile.accounts.push(buildAccount(verification, now));
@@ -467,7 +510,7 @@ export const reevaluateWithdrawalNames = async ({
         }
     }
     if (dirty.length || profileChanged) {
-        await inTransaction(async session => {
+        const persistChanges = async session => {
             for (const verification of dirty) {
                 await verification.save({
                     session
@@ -501,7 +544,12 @@ export const reevaluateWithdrawalNames = async ({
                     session
                 });
             }
-        });
+        };
+        if (externalSession) {
+            await persistChanges(externalSession);
+        } else {
+            await inTransaction(persistChanges);
+        }
     }
     return {
         ...counts,

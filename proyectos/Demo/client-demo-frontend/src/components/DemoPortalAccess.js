@@ -1,3 +1,5 @@
+import { describeProviderMessage } from "../utils/describeProviderMessage.js";
+
 // El servidor decide cuándo aceptar otra solicitud; este tiempo solo informa al usuario.
 function retryAfterMs(value) {
     if (value && /^\d+$/.test(value)) {
@@ -49,7 +51,7 @@ export default class DemoPortalAccess {
 
     showAccessError(error, status, submit) {
         if (error.httpStatus !== 429) {
-            status.textContent = error.message;
+            status.textContent = describeProviderMessage(error.message);
             submit.disabled = false;
             return;
         }

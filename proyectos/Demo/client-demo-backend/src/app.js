@@ -24,6 +24,8 @@ app.use(cors({
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Idempotency-Key", "X-Demo-Context", "X-Demo-Scenario", "X-Demo-Portal", "X-Demo-Device-Id", "Authorization"]
 }));
+// Las fotos de OCR son como máximo 2 MB antes de Base64; el resto de las rutas conserva su límite.
+app.use("/client-api/identity-services", express.json({ limit: "3mb", inflate: false }));
 app.use(express.json({ limit: "100kb" }));
 // Los fallos del lector JSON se resuelven antes de entrar a las operaciones del demo.
 app.use((error, req, res, next) => {

@@ -82,7 +82,8 @@ export const applyStpEvidence = async trackingCode => {
         verification.bankProvider = "stp";
         verification.providerBillingAttemptId = billing?.id || verification.providerBillingAttemptId;
         verification.bankDataMatchesClabe = evidence.clabe === verification.clabe;
-        verification.bankEvidenceConfirmed = !returned && verification.bankDataMatchesClabe;
+        // El CEP del conector de pruebas se archiva como historial, nunca como titularidad real.
+        verification.bankEvidenceConfirmed = false;
         verification.verifiedBeneficiaryName = evidence.nombreCep;
         verification.taxId = evidence.rfcCep;
         verification.reconciliationRequired = false;
@@ -95,7 +96,7 @@ export const applyStpEvidence = async trackingCode => {
         verification.matchRfc = fiscal.matchRfc;
         verification.matchRfcReason = fiscal.reason;
         verification.rfcEvidence = describeRfcEvidence(profile, fiscal, verification);
-        verification.status = returned ? "error" : !kycName ? "review" : comparison.decision === "no_match" || fiscal.matchRfc === false ? "rejected" : comparison.decision === "review" ? "review" : "verified";
+        verification.status = returned ? "error" : "review";
         verification.completedDate = now.date;
         verification.completedTime = now.time;
         if (verification.status === "verified") {
@@ -157,6 +158,8 @@ export const applyStpEvidence = async trackingCode => {
             $set: {
                 activeClaim: false,
                 status: "completed",
+                providerEvidenceAppliedAt: billing.providerEvidenceAppliedAt || new Date(),
+                billingState: billing.billingState === "registered" ? "registered" : "not_billable",
                 verificationId: verification._id
             }
         }, {

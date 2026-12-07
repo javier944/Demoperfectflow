@@ -14,7 +14,7 @@ export default class DemoInstallationView {
 
     render = async () => {
         this.mainContent.replaceChildren();
-        this.setTitle("Demo", "Instalación independiente de demostración, exclusiva del cliente 1.");
+        this.setTitle("Demo", "Instalación independiente del cliente 1 con operaciones reales.");
 
         const section = element("section", "users__card");
         const status = element("p", "infoText", "Consultando cliente 1...");

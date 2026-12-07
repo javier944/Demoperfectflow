@@ -1,0 +1,613 @@
+/* Captura documental en cámara: componente reutilizable de los portales Perfect Flow. */
+.document-capture {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.document-capture__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    gap: 8px;
+}
+
+.document-capture__step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 9px;
+    border-radius: 10px;
+    border: 1px solid var(--portal-surface-line);
+    color: var(--portal-muted);
+    background: var(--portal-navy);
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.document-capture__step[data-state="current"] {
+    color: var(--portal-ink);
+    border-color: var(--portal-accent);
+}
+
+.document-capture__step[data-state="complete"] {
+    border-color: var(--portal-success-line);
+    color: var(--portal-success);
+}
+
+.document-capture__step-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-weight: 700;
+}
+
+.document-capture__stage {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.document-capture__title {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--portal-ink);
+}
+
+.document-capture__viewport {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 405px);
+    justify-self: center;
+    min-width: 0;
+    aspect-ratio: 3 / 4;
+    border: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #05070a;
+}
+
+/* Presenta todos los píxeles de la cámara. No hay máscara, recorte visual
+   ni elementos superpuestos sobre la fotografía durante la toma. */
+.document-capture__video {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+}
+
+.document-capture__help,
+.document-capture__message {
+    color: var(--portal-muted);
+    font-size: .82rem;
+    line-height: 1.45;
+}
+
+.document-capture__message[data-state="warning"] {
+    color: var(--portal-warning, #fbbf24);
+}
+
+.document-capture:is([data-phase="opening"], [data-phase="camera"]) .document-capture__message {
+    margin: 0;
+    min-height: 1.45em;
+    text-align: center;
+    font-weight: 600;
+    font-size: .92rem;
+}
+
+.document-capture__torch {
+    min-height: 42px;
+    font-size: .8rem;
+    padding: 8px 12px;
+}
+
+.document-capture__processing {
+    min-height: 156px;
+    align-content: center;
+    text-align: center;
+    padding: 22px 16px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 14px;
+    color: var(--portal-ink);
+    background: var(--portal-navy);
+}
+
+.document-capture__processing p,
+.document-capture__result p {
+    margin: 0;
+    font-size: .82rem;
+    line-height: 1.45;
+}
+
+.document-capture__result {
+    display: grid;
+    gap: 6px;
+    border: 1px solid var(--portal-warning-line);
+    border-radius: 12px;
+    padding: 12px;
+    color: var(--portal-warning);
+    background: var(--portal-warning-bg);
+}
+
+.document-capture__result[data-state="good"] {
+    color: var(--portal-success);
+    background: var(--portal-success-bg);
+    border-color: var(--portal-success-line);
+}
+
+.document-capture__quality {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    min-width: 0;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 12px;
+    background: var(--portal-navy);
+    color: var(--portal-ink);
+}
+
+.document-capture__quality-title {
+    font-size: .88rem;
+    line-height: 1.4;
+}
+
+.document-capture__quality-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.document-capture__quality-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 9px;
+    background: var(--portal-navy);
+    color: var(--portal-muted);
+}
+
+.document-capture__quality-icon {
+    display: grid;
+    flex: 0 0 20px;
+    height: 20px;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.document-capture__quality-check[data-state="good"] .document-capture__quality-icon {
+    color: var(--portal-success);
+    background: var(--portal-success-bg);
+}
+
+.document-capture__quality-check[data-state="warning"] .document-capture__quality-icon {
+    color: var(--portal-warning);
+    background: var(--portal-warning-bg);
+}
+
+.document-capture__quality-text {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+    font-size: .78rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.document-capture__quality-text strong {
+    color: var(--portal-ink);
+}
+
+.document-capture__quality-hint,
+.document-capture__quality-note {
+    margin: 0;
+    font-size: .78rem;
+    line-height: 1.45;
+    color: var(--portal-muted);
+}
+
+.document-capture__quality-hint {
+    color: var(--portal-ink);
+}
+
+.document-capture__quality-meta,
+.document-capture__quality-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.document-capture__quality-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--portal-surface-line);
+    background: var(--portal-surface, #1d273d);
+    color: var(--portal-muted);
+    font-size: .74rem;
+    font-weight: 600;
+    line-height: 1.3;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.document-capture__quality-pill[data-state="good"] {
+    color: var(--portal-success);
+    border-color: var(--portal-success-line, var(--portal-success));
+    background: var(--portal-success-bg, rgba(38, 204, 160, .12));
+}
+
+.document-capture__quality-pill[data-state="warning"] {
+    color: var(--portal-warning, #fbbf24);
+    border-color: var(--portal-warning-line, #fbbf24);
+    background: var(--portal-warning-bg, rgba(251, 191, 36, .12));
+}
+
+@media (max-width: 360px) {
+    .document-capture__quality-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+.document-capture__manual-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 12px;
+    color: var(--portal-ink);
+    font-size: .88rem;
+    line-height: 1.45;
+    background: var(--portal-navy);
+}
+
+.document-capture__manual-check input {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--portal-accent);
+}
+
+.document-capture__preview-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 8px;
+    background: #090f1a;
+}
+
+.document-capture__preview-scroll[role="button"] {
+    cursor: zoom-in;
+    touch-action: pan-x pan-y;
+}
+
+.document-capture__preview-scroll[role="button"]:focus-visible {
+    outline: 2px solid var(--portal-accent);
+    outline-offset: -2px;
+}
+
+.document-capture__preview-scroll[data-zoom="true"] {
+    cursor: zoom-out;
+    max-height: clamp(220px, 42vh, 360px);
+}
+
+.document-capture__zoom-hint {
+    color: var(--portal-muted);
+    text-align: center;
+    font-size: .75rem;
+}
+
+.document-capture__original {
+    padding: 6px;
+    min-width: 0;
+    font-size: .8rem;
+    color: var(--portal-muted);
+}
+
+.document-capture__original summary {
+    cursor: pointer;
+    padding: 5px;
+}
+
+.document-capture__preview-scroll[data-zoom="true"] .document-capture__preview-image {
+    width: 175%;
+    max-width: none;
+}
+
+/* Frente y reverso: ampliar la fotografía según su geometría real. Una toma
+   vertical sin rectificar no debe contraerse dentro del marco horizontal. */
+.document-capture__preview-scroll[data-document-side] .document-capture__preview-image {
+    aspect-ratio: auto;
+    height: auto;
+    max-height: min(52vh, 420px);
+}
+
+.document-capture__preview-scroll[data-document-side][data-zoom="true"] .document-capture__preview-image {
+    aspect-ratio: auto;
+    width: 200%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+}
+
+@media (min-width: 641px) {
+    .document-capture__preview-scroll[data-zoom="true"] .document-capture__preview-image {
+        width: 145%;
+    }
+    .document-capture__preview-scroll[data-document-side][data-zoom="true"] .document-capture__preview-image {
+        width: 160%;
+    }
+}
+
+.document-capture__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.document-capture__preview,
+.document-capture__summary-item {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 12px;
+    padding: 8px;
+    background: var(--portal-navy);
+    overflow: hidden;
+}
+
+.document-capture__preview-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 85.6 / 54;
+    object-fit: contain;
+    background: #090f1a;
+    border-radius: 8px;
+}
+
+.document-capture__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    gap: 8px;
+}
+
+.document-capture__summary-label {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--portal-ink);
+}
+
+.document-capture__summary-item button {
+    min-height: 42px;
+    font-size: .78rem;
+    padding: 8px;
+}
+
+.document-capture__file {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    min-width: 0;
+    color: var(--portal-ink);
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 10px;
+    background: var(--portal-navy);
+    font-size: .85rem;
+}
+
+.document-capture__file input {
+    max-width: 100%;
+    min-width: 0;
+    color: var(--portal-muted);
+}
+
+.document-capture__file input::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 8px 12px;
+    min-height: 42px;
+    border: 1px solid var(--portal-surface-line);
+    border-radius: 8px;
+    background: var(--portal-surface);
+    color: var(--portal-ink);
+    cursor: pointer;
+    font: inherit;
+}
+
+/* Disparador claro, con anillo de cámara y etiqueta visible. */
+.document-capture button.document-capture__shutter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    justify-self: center;
+    width: 100%;
+    min-height: 64px;
+    max-width: 26rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.document-capture button.document-capture__shutter::before {
+    content: "";
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    box-sizing: border-box;
+    border: 3px solid currentColor;
+    border-radius: 50%;
+    background: radial-gradient(circle, currentColor 0 54%, transparent 57%);
+}
+
+.document-capture button.document-capture__shutter:focus-visible {
+    outline: 3px solid var(--portal-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    .portal:has(.document-capture) {
+        padding: 10px;
+        border-radius: 16px;
+    }
+
+    .aws-liveness:has(.document-capture) {
+        padding: 10px;
+    }
+
+    .document-capture__step {
+        gap: 5px;
+        padding: 7px;
+    }
+
+    .document-capture__step-number {
+        flex-basis: 21px;
+        width: 21px;
+        height: 21px;
+    }
+
+    .document-capture__actions {
+        grid-template-columns: 1fr;
+    }
+
+    .document-capture__actions .document-capture__primary {
+        grid-row: 1;
+    }
+}
+
+
+/* Durante la captura en móvil aprovechamos el área de la misma sesión; no se
+   abre una ventana nueva y al confirmar o cancelar se vuelve al panel. */
+@media (max-width: 640px), (max-height: 540px) {
+    :root:has(.document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"])),
+    body:has(.document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"])) {
+        overflow: hidden;
+    }
+
+    /* Evitar que la animación de entrada del portal limite el área fija al
+       contenedor interior durante la captura. Se restaura al salir. */
+    .portal:has(.document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"])) {
+        animation: none;
+        transform: none;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"]) {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        box-sizing: border-box;
+        overflow: auto;
+        overscroll-behavior: contain;
+        align-content: start;
+        padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        background: var(--portal-navy);
+        border: 0;
+        border-radius: 0;
+        gap: 10px;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"]) > * {
+        width: 100%;
+        max-width: 740px;
+        justify-self: center;
+        min-width: 0;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"]) .document-capture__viewport {
+        /* Visor vertical, incluso dentro de una sesión embebida. La imagen
+           completa conserva object-fit: contain y no se recorta. */
+        width: min(100%, 405px, max(135px, calc((100vh - 274px) * .75)));
+        width: min(100%, 405px, max(135px, calc((100dvh - 274px) * .75)));
+        max-width: 405px;
+        justify-self: center;
+        aspect-ratio: 3 / 4;
+        height: auto;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"]) .document-capture__actions {
+        /* Mantiene los controles de cámara al alcance sin tapar la imagen. */
+        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"]) .document-capture__actions .document-capture__primary {
+        grid-row: auto;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"]) .document-capture__actions button {
+        padding: 10px;
+    }
+
+}
+
+@media (max-width: 360px) {
+    .document-capture button.document-capture__shutter {
+        font-size: .9rem;
+        gap: 8px;
+    }
+
+    .document-capture button.document-capture__shutter::before {
+        width: 25px;
+        height: 25px;
+        flex-basis: 25px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+    .document-capture:is([data-phase="opening"], [data-phase="camera"]) .document-capture__stage {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 8px 12px;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"]) .document-capture__stage > .document-capture__title {
+        grid-column: 1 / -1;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"]) .document-capture__viewport {
+        grid-column: 1;
+        grid-row: 2 / span 3;
+        width: min(100%, 285px, max(104px, calc((100vh - 112px) * .75)));
+        width: min(100%, 285px, max(104px, calc((100dvh - 112px) * .75)));
+        height: auto;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"], [data-phase="processing"]) .document-capture__actions {
+        grid-template-columns: 1fr;
+    }
+
+    .document-capture:is([data-phase="opening"], [data-phase="camera"]) .document-capture__actions .document-capture__primary {
+        grid-row: 1;
+    }
+}
+
+

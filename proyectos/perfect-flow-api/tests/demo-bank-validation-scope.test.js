@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { demoBankValidationMode } from "../src/services/demoBankValidation.service.js";
 
-test("la validación simulada queda limitada al comercio, la base y el usuario de pruebas en ambos entornos", () => {
+test("las banderas históricas no permiten nuevas validaciones simuladas ni seleccionan proveedores", () => {
     Object.assign(process.env, {
         DEMO_BANK_VALIDATION_SIMULATION: "true",
         DEMO_LAB_RESET_CLIENT_ID: "1",
@@ -15,7 +15,7 @@ test("la validación simulada queda limitada al comercio, la base y el usuario d
 
     for (const mode of ["development", "production"]) {
         process.env.NODE_ENV = mode;
-        assert.equal(demoBankValidationMode("1", "pf-lab-bank-validation"), "simulation");
+        assert.equal(demoBankValidationMode("1", "pf-lab-bank-validation"), null);
         assert.equal(demoBankValidationMode("1", "cliente-real"), null);
         assert.equal(demoBankValidationMode("2", "pf-lab-bank-validation"), null);
     }

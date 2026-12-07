@@ -9,7 +9,7 @@ export function startPldIdentityReconciliation({ refresh = refreshIdentity, reco
         checking = true;
         try {
             const now = new Date();
-            const rows = await PldIdentitySession.find({ status: { $in: ["open", "verifying"] }, providerId: { $exists: true },
+            const rows = await PldIdentitySession.find({ status: { $in: ["open", "verifying"] }, providerMode: { $nin: ["aws_verificamex_hybrid", "aws_only"] }, providerId: { $exists: true },
                 nextCheckAt: { $lte: now }, $and: [{ providerStatus: { $ne: "FINISHED" } }, { providerStatus: { $ne: "FAILED" } },
                     { $or: [{ processingUntil: null }, { processingUntil: { $lte: now } }] }] })
                 .sort({ nextCheckAt: 1 }).limit(2).lean();
@@ -28,7 +28,7 @@ export function startPldIdentityReconciliation({ refresh = refreshIdentity, reco
             // Cola independiente: un video lento no detiene la recepción de otros dictámenes ni la respuesta del portal.
             const evidenceRows = await PldIdentitySession.find({
                 status: { $in: ["verified", "review", "failed", "verifying"] },
-                providerId: { $exists: true },
+                providerMode: { $nin: ["aws_verificamex_hybrid", "aws_only"] }, providerId: { $exists: true },
                 providerStatus: { $in: ["FINISHED", "FAILED"] },
                 $and: [
                     { $or: [{ evidenceStatus: "pending" }, { evidenceStatus: { $exists: false } }] },

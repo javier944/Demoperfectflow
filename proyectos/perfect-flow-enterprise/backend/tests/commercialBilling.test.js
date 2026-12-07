@@ -40,12 +40,33 @@ const rate = (changes = {}) =>
         },
         changes,
     );
-test("catálogo comercial: cinco servicios, identidad PLD real sin cobro KYC externo y con verificación manual", () => {
-    assert.equal(BILLING_EVENT_TYPES.length, 6);
+test("catálogo comercial: diecinueve servicios (incluye OCR interno y respaldo AWS separados, paquete identity_verification_session), identidad PLD Verificamex y AWS sin cobro KYC externo y con verificación manual", () => {
+    assert.equal(BILLING_EVENT_TYPES.length, 19);
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_face_liveness"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_front"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_front_internal"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_back_internal"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_front_aws"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_back_aws"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_verification_session"));
     assert.ok(BILLING_EVENT_TYPES.includes("fiscal_rfc_validation"));
     assert.ok(BILLING_EVENT_TYPES.includes("manual_bank_account_verification"));
     assert.ok(!BILLING_EVENT_TYPES.includes("kyc_verification"));
     assert.ok(BILLING_EVENT_TYPES.includes("pld_identity_verification"));
+    assert.ok(BILLING_EVENT_TYPES.includes("pld_identity_verification_aws"));
+
+    const pricedPackage = priceBillingEvent(
+        event({ _id: "pkg-1", eventType: "identity_verification_session", quantity: 1 }),
+        rate({ unitPrice: 2.5 }),
+    );
+    assert.equal(pricedPackage.amountUsd, 2.5);
+    assert.equal(pricedPackage.missingRate, false);
+    const missingRatePackage = priceBillingEvent(
+        event({ _id: "pkg-2", eventType: "identity_verification_session", quantity: 1 }),
+        null,
+    );
+    assert.equal(missingRatePackage.missingRate, true);
+    assert.equal(missingRatePackage.amountUsd, null);
 });
 test("centavos exactos: 0.1 + 0.2 y precio cero válido", () => {
     assert.equal(toCents(0.1) + toCents(0.2), 30);

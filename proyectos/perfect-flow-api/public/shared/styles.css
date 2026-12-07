@@ -1,18 +1,19 @@
 :root {
     color-scheme: dark;
     font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --portal-bg: #0c1322;
-    --portal-navy: #10182a;
-    --portal-panel: #141d30;
-    --portal-surface: #1a253d;
-    --portal-surface-elevated: #202d48;
+    --portal-bg: #0b1220;
+    --portal-navy: #111b2e;
+    --portal-panel: #162136;
+    --portal-surface: #1b2942;
+    --portal-surface-elevated: #24334f;
     --portal-line: rgba(148, 163, 184, 0.22);
     --portal-surface-line: rgba(148, 163, 184, 0.24);
     --portal-text: #f8fafc;
-    --portal-muted: #b4c2d9;
+    --portal-muted: #bac8dd;
     --portal-ink: #f1f5f9;
-    --portal-ink-soft: #9fb0cb;
+    --portal-ink-soft: #aebed5;
     --portal-accent: #f38bc0;
+    --portal-cyan: #7dd9ef;
     --portal-action: #84164f;
     --portal-cta: #b42068;
     --portal-cta-deep: #a91d61;
@@ -20,9 +21,9 @@
     --portal-success: #4ade9f;
     --portal-success-bg: rgba(16, 185, 129, 0.14);
     --portal-success-line: rgba(52, 211, 153, 0.36);
-    --portal-warning: #fbbf24;
-    --portal-warning-bg: rgba(245, 158, 11, 0.13);
-    --portal-warning-line: rgba(251, 191, 36, 0.36);
+    --portal-warning: #f9cf75;
+    --portal-warning-bg: rgba(245, 158, 11, 0.075);
+    --portal-warning-line: rgba(249, 207, 117, 0.33);
     --portal-error: #fb7185;
     --portal-error-bg: rgba(244, 63, 94, 0.14);
     --portal-error-line: rgba(251, 113, 133, 0.38);
@@ -60,63 +61,88 @@ body {
     display: grid;
     justify-items: center;
     align-items: start;
-    padding: clamp(14px, 4vw, 48px);
+    padding: clamp(16px, 4vw, 48px);
     background:
-        radial-gradient(ellipse 68% 48% at 82% -4%, rgba(180, 32, 104, 0.28) 0%, transparent 62%),
-        radial-gradient(ellipse 56% 52% at 10% 34%, rgba(30, 52, 92, 0.52) 0%, transparent 64%),
-        linear-gradient(180deg, #10182a 0%, #0b1120 100%);
+        radial-gradient(ellipse 66% 40% at 91% 0%, rgba(180, 32, 104, 0.17) 0%, transparent 72%),
+        radial-gradient(ellipse 60% 38% at 4% 2%, rgba(43, 128, 164, 0.18) 0%, transparent 72%),
+        linear-gradient(180deg, #111a2c 0%, var(--portal-bg) 100%);
     color: var(--portal-text);
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
 }
 
 .portal {
     position: relative;
     min-width: 0;
-    width: min(100%, 544px);
-    padding: clamp(18px, 4.8vw, 34px);
-    border: 1px solid var(--portal-line);
-    border-radius: 26px;
+    width: min(100%, 584px);
+    padding: clamp(20px, 4.8vw, 34px);
+    border: 1px solid rgba(148, 163, 184, 0.19);
+    border-radius: 24px;
     background:
-        radial-gradient(ellipse at 92% 0%, rgba(180, 32, 104, 0.14), transparent 56%),
-        linear-gradient(180deg, #172238 0%, var(--portal-panel) 100%);
+        radial-gradient(ellipse 80% 35% at 100% 0%, rgba(180, 32, 104, 0.09), transparent 74%),
+        linear-gradient(155deg, #18253c 0%, var(--portal-panel) 58%, #131e32 100%);
     box-shadow:
-        0 28px 72px rgba(4, 9, 20, 0.64),
-        0 2px 10px rgba(4, 9, 20, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        0 24px 64px rgba(4, 9, 20, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
     overflow-wrap: anywhere;
     animation: portal-enter 1500ms cubic-bezier(.22, .68, .28, 1) both;
+}
+
+/* En el cajero integrado el marco pertenece a la sesión exterior. No se
+   añade otro recuadro ni otra superficie con desplazamiento propio. */
+:root.portal-embedded body {
+    padding: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(180deg, rgba(27, 42, 65, .3), transparent 280px), var(--portal-bg);
+}
+
+:root.portal-embedded .portal {
+    width: min(100%, 620px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(16px, 4vw, 30px);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+:root.portal-embedded .portal:has(.aws-liveness__detector) {
+    width: min(100%, 720px);
 }
 
 .session-header {
     position: relative;
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: flex-start;
     border-bottom: 1px solid var(--portal-line);
-    padding: 2px 0 18px;
-    margin-bottom: 20px;
+    padding: 0 0 12px;
+    margin-bottom: 19px;
 }
 
 .session-header::after {
     position: absolute;
-    inset: auto 12% -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(243, 139, 192, 0.85), transparent);
+    inset: auto auto -1px 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(125, 217, 239, .64), rgba(243, 139, 192, .66) 34%, transparent 86%);
     content: "";
 }
 
 .session-header__logo {
     display: block;
-    width: min(100%, 144px);
+    width: min(100%, 146px);
     height: auto;
 }
 
 .portal h1 {
-    font-size: clamp(23px, 4.8vw, 31px);
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.03em;
+    font-size: clamp(24px, 4.8vw, 31px);
+    font-weight: 760;
+    line-height: 1.15;
+    letter-spacing: -0.037em;
     text-wrap: balance;
     margin: 0 0 16px;
     color: #ffffff;
@@ -124,8 +150,8 @@ body {
 
 .portal h2 {
     font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.35;
+    font-weight: 750;
+    line-height: 1.28;
     letter-spacing: -0.015em;
     margin: 0;
 }
@@ -136,10 +162,10 @@ body {
 
 .portal #message:not(:empty),
 .portal #bankAttempts {
-    margin: 14px 0 0;
+    margin: 12px 0 0;
     color: var(--portal-muted);
-    font-size: 0.9rem;
-    line-height: 1.5;
+    font-size: 0.875rem;
+    line-height: 1.45;
 }
 
 .portal #bankAttempts {
@@ -150,8 +176,8 @@ body {
 
 .portal #content:not(:empty) {
     display: grid;
-    gap: 14px;
-    margin-top: 18px;
+    gap: 12px;
+    margin-top: 14px;
 }
 
 .field,
@@ -165,8 +191,8 @@ body {
     border: 1px solid var(--portal-surface-line);
     background: var(--portal-surface);
     color: var(--portal-ink);
-    border-radius: 18px;
-    padding: clamp(16px, 4vw, 22px);
+    border-radius: 16px;
+    padding: clamp(15px, 4vw, 20px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -264,15 +290,15 @@ textarea:user-invalid {
 button {
     min-height: 48px;
     padding: 11px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: linear-gradient(125deg, var(--portal-action) 0%, var(--portal-cta-deep) 52%, var(--portal-cta) 100%);
+    border: 1px solid rgba(255, 180, 222, 0.26);
+    background: linear-gradient(112deg, var(--portal-action) 0%, var(--portal-cta-deep) 52%, var(--portal-cta) 100%);
     color: #ffffff;
     font-weight: 700;
     letter-spacing: -0.01em;
     cursor: pointer;
     box-shadow:
-        0 10px 24px rgba(132, 22, 79, 0.38),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        0 8px 20px rgba(132, 22, 79, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 button:hover:not(:disabled) {
@@ -298,8 +324,8 @@ button:disabled {
 }
 
 .secondary-button {
-    background: #22304d;
-    border: 1px solid #526589;
+    background: linear-gradient(125deg, #22324b, #1c293f);
+    border: 1px solid rgba(125, 217, 239, 0.28);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     color: #f8fafc;
 }
@@ -321,8 +347,8 @@ button:disabled {
     display: grid;
     gap: 6px;
     min-width: 0;
-    padding: clamp(16px, 4vw, 22px);
-    border-radius: 18px;
+    padding: clamp(15px, 4vw, 20px);
+    border-radius: 16px;
     border: 1px solid var(--portal-surface-line);
     background: linear-gradient(180deg, rgba(32, 45, 72, 0.72) 0%, var(--portal-surface) 100%);
     color: var(--portal-ink);
@@ -372,9 +398,9 @@ button:disabled {
 }
 
 .portal-brand {
-    padding-top: 16px;
+    padding-top: 14px;
     border-top: 1px solid var(--portal-line);
-    margin-top: 24px;
+    margin-top: 22px;
     color: var(--portal-ink-soft);
     font-size: 0.65rem;
     font-weight: 700;
@@ -387,10 +413,10 @@ button:disabled {
     --progress-surface: rgba(180, 32, 104, 0.2);
     color: var(--portal-ink);
     border: 1px solid var(--portal-surface-line);
-    border-radius: 18px;
-    background: linear-gradient(180deg, rgba(26, 37, 61, 0.95) 0%, rgba(16, 24, 42, 0.92) 100%);
-    padding: clamp(16px, 4vw, 22px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(36, 51, 79, .65), rgba(17, 27, 46, .8));
+    padding: clamp(14px, 3.6vw, 18px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
     text-align: center;
 }
 
@@ -403,7 +429,7 @@ button:disabled {
 .session-progress[data-state="waiting"] {
     --progress-color: var(--portal-warning);
     --progress-surface: var(--portal-warning-bg);
-    border-color: var(--portal-warning-line);
+    border-color: rgba(249, 207, 117, 0.22);
 }
 
 .session-progress[data-state="error"] {
@@ -430,7 +456,7 @@ button:disabled {
     gap: 0;
     list-style: none;
     padding: 0;
-    margin: 18px 0 0;
+    margin: 14px 0 0;
     text-align: center;
 }
 
@@ -556,6 +582,46 @@ button:disabled {
     .session-progress__step time {
         font-size: 0.66rem;
     }
+}
+
+/* Móvil: aprovecha el ancho del visor, sin un segundo marco en pantalla. */
+@media (max-width: 640px) {
+    body {
+        padding: 0;
+        background: linear-gradient(180deg, rgba(27, 42, 65, .3), transparent 280px), var(--portal-bg);
+        font-size: 14px;
+    }
+
+    .portal,
+    :root.portal-embedded .portal {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 16px 15px 22px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .session-header {
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+    }
+
+    .session-header__logo { width: 130px; }
+    .portal h1 { font-size: clamp(22px, 6vw, 25px); margin-bottom: 12px; }
+    .portal #content:not(:empty) { gap: 10px; margin-top: 12px; }
+    .portal-brand { margin-top: 18px; padding-top: 12px; }
+
+    input:not([type="checkbox"]), select, textarea { font-size: 16px; }
+    button { min-height: 46px; }
+}
+
+@media (max-width: 360px) {
+    .portal,
+    :root.portal-embedded .portal { padding-inline: 12px; }
+    .session-progress { padding: 12px 10px; }
 }
 
 /* Relleno animado lento de izquierda a derecha (1500ms, tonal por control). */

@@ -136,6 +136,49 @@ test("Ambos depósitos registrados confirman el recibo incluso con validación b
         assert.equal(closed, 1);
     }
 });
+test("el depósito en revisión puede aportar evidencia en retiro sin volver a consultar al banco", () => {
+    const state = setup([]);
+    let withdrawalStarts = 0;
+    state.flow.onWithdrawal = () => withdrawalStarts++;
+    state.flow.progressPopup = { closeSlow() {} };
+    state.flow.progressParts = {
+        progress: { setBusy() {}, element: {} }, recorded: { hidden: true }, detail: {}, verify: {}, withdraw: {}, retry: {}
+    };
+    const review = {
+        deposit: { status: "recorded", confirmedData: true },
+        operationStage: "validation_review",
+        validation: { success: true, status: "review", canWithdraw: false, code: "ACCOUNT_IDENTITY_REVIEW", message: "Requiere revisión." }
+    };
+    state.flow.showProgressResult(review);
+    state.flow.watchDepositValidation(review);
+    assert.equal(state.flow.progressParts.recorded.hidden, false);
+    assert.equal(state.flow.progressParts.withdraw.hidden, false);
+    assert.equal(state.flow.progressParts.withdraw.textContent, "Continuar a revisión del retiro");
+    assert.equal(state.flow.progressParts.retry.hidden, true);
+    assert.match(state.flow.progressParts.detail.textContent, /Cuenta en revisi[oó]n/);
+    assert.equal(withdrawalStarts, 0);
+    assert.equal(state.calls.length, 0);
+    for (const failed of [
+        { ...review, validation: { ...review.validation, reconciliationRequired: true } },
+        { ...review, operationStage: "validation_error" },
+        { ...review, validation: { ...review.validation, status: "rejected" } },
+        { ...review, validation: { ...review.validation, success: false } },
+        { ...review, validation: { ...review.validation, canWithdraw: true } },
+        { ...review, validation: { ...review.validation, simulation: true } },
+        { ...review, validation: { ...review.validation, code: "DEMO_BANK_VALIDATION", bankEvidenceConfirmed: false } }
+    ]) {
+        state.flow.showProgressResult(failed);
+        assert.equal(state.flow.progressParts.withdraw.hidden, true);
+    }
+    state.flow.showProgressResult(review, true);
+    assert.equal(state.flow.progressParts.withdraw.hidden, true);
+    state.flow.showProgressResult({ ...review, operationStage: "validation_responded", validation: { success: true, status: "verified", canWithdraw: true } });
+    assert.equal(state.flow.progressParts.withdraw.hidden, false);
+    assert.equal(state.flow.progressParts.withdraw.textContent, "Continuar al retiro");
+    assert.equal(withdrawalStarts, 0);
+    assert.equal(state.calls.length, 0);
+});
+
 test("Un depósito sin recibo confirmado no muestra éxito ni programa cierre", () => {
     const state = setup([]);
     state.flow.progressParts = { progress: { setBusy() {}, update() {} }, recorded: { hidden: true }, detail: {} };

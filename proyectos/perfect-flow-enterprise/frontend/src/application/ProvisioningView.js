@@ -55,6 +55,18 @@ export default class ProvisioningView {
             [deployment, credentials, suggestions] = await Promise.all([request("GET", "/deployment"), request("GET", "/backoffice-secrets"), request("GET", "/deployment/suggestions")]);
         } catch (error) { status.textContent = error.message; return; }
         const environment = deployment.environment;
+        const assertionStatusLabel = value => ({
+            active: "Activa",
+            pending_activation: "Pendiente de activación",
+            revoked: "Revocada",
+            not_configured: "No configurada"
+        }[value] || "No configurada");
+        const credentialsSummary = element("p", "infoText", "");
+        const refreshCredentialsSummary = () => {
+            credentialsSummary.textContent = `Puente Backoffice: ${assertionStatusLabel(credentials.bridgeStatus)} · Aserción de operador (correcciones de identidad): ${assertionStatusLabel(credentials.operatorAssertionStatus)} · API Key: ${assertionStatusLabel(credentials.apiCredentialStatus)}`;
+        };
+        refreshCredentialsSummary();
+        section.append(credentialsSummary);
         status.textContent = (deployment.configured ? "Instalación registrada" : "Instalación nueva") + " · " + (environment === "production" ? "Producción" : "Desarrollo local");
         const form = element("form", "adminForm installationForm");
         const local = environment === "development";
@@ -120,6 +132,23 @@ export default class ProvisioningView {
         add("webhookSecret", "Clave de firma de webhooks", "password", "", false, { variable: "VERIFICAMEX_WEBHOOK_SECRET", hint: "Copia la clave de firma whsec_ del panel de Verificamex." });
         if (credentials.configured) add("backofficeMfaKey", "Clave MFA actual de Backoffice (conservar autenticadores)", "password", "", true, { variable: "MFA_ENCRYPTION_KEY" });
 
+        const aws = deployment.awsLiveness || {};
+        createGroup("4. Amazon AWS — preparación de identidad", "Región autorizada: Virginia. Estos datos no son credenciales y se conservan por comercio y entorno. El archivo se genera con la captura deshabilitada hasta realizar las verificaciones. No pegues claves de acceso ni tokens.");
+        add("awsRegion", "Región de OCR y comparación facial", "text", "us-east-1", true, { variable: "AWS_REGION" });
+        add("awsLivenessRegion", "Región de prueba de vida", "text", "us-east-1", true, { variable: "AWS_REKOGNITION_LIVENESS_REGION" });
+        fields.awsRegion.readOnly = true;
+        fields.awsLivenessRegion.readOnly = true;
+        add("awsLivenessStreamRoleArn", "ARN del rol de captura temporal", "text", aws.awsLivenessStreamRoleArn || "", false, {
+            variable: "AWS_LIVENESS_STREAM_ROLE_ARN",
+            placeholder: "arn:aws:iam::123456789012:role/...",
+            hint: "Opcional. Identifica el rol dedicado a la transmisión de Face Liveness de este comercio; no entrega permisos ni activa el servicio por sí solo."
+        });
+        if (local) add("awsProfile", "Nombre del perfil AWS local", "text", aws.awsProfile || "", false, {
+            variable: "AWS_PROFILE",
+            placeholder: "perfectflow",
+            hint: "Opcional y exclusivo de desarrollo. Usa el perfil existente en tu computadora; no se copian credenciales."
+        });
+
         fields.apiPublicUrl.addEventListener("change", () => {
             if (!local && fields.apiPublicUrl.value && (!fields.webhookUrl.value || fields.webhookUrl.value === "/webhooks/verificamex")) {
                 fields.webhookUrl.value = fields.apiPublicUrl.value.replace(/\/$/, "") + "/webhooks/verificamex";
@@ -130,7 +159,10 @@ export default class ProvisioningView {
         const moduleSelect = element("select");
         for (const [value, label] of [["true", "Habilitada"], ["false", "Deshabilitada"]]) { const option = element("option", "", label); option.value = value; moduleSelect.append(option); }
         moduleLabel.append(moduleSelect); group.append(moduleLabel); fields.pldIdentityEnabled = moduleSelect;
-        const configuration = () => Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value.trim()]));
+        const configuration = () => ({
+            ...Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value.trim()])),
+            awsLivenessCaptureEnabled: false
+        });
         const prepare = element("button", "button button--primary", deployment.configured ? "Preparar / rotar instalación" : "Generar instalación");
         prepare.type = "submit";
         const activate = element("button", "button button--primary", "Comprobar y activar instalación");
@@ -141,8 +173,22 @@ export default class ProvisioningView {
         clear.type = "button";
         const revoke = element("button", "button button--secondary", "Revocar acceso del comercio");
         revoke.type = "button"; revoke.hidden = !credentials.configured;
+        const operatorAssertionBtn = element(
+            "button",
+            "button button--secondary",
+            credentials.operatorAssertionSecretConfigured ? "Rotar clave de operador" : "Aprovisionar clave de operador"
+        );
+        operatorAssertionBtn.type = "button";
+        operatorAssertionBtn.hidden = !credentials.configured || credentials.bridgeStatus === "revoked";
+        const retryOperatorAssertionBtn = element(
+            "button",
+            "button button--secondary",
+            "Reintentar activación de clave de operador"
+        );
+        retryOperatorAssertionBtn.type = "button";
+        retryOperatorAssertionBtn.hidden = !credentials.configured || credentials.operatorAssertionStatus !== "pending_activation";
         const actions = element("div", "installationForm__actions");
-        actions.append(prepare, activate, retry, clear, revoke);
+        actions.append(prepare, activate, retry, operatorAssertionBtn, retryOperatorAssertionBtn, clear, revoke);
         form.append(actions);
         section.append(form, files);
         let draft, config, issued;
@@ -190,13 +236,19 @@ export default class ProvisioningView {
             if (credentials.configured && !await confirmReportAction("Rotar credenciales", "Se reemplazarán las claves de Backoffice y API de este comercio. ¿Continuar?")) return;
             activate.disabled = true; prepare.disabled = true;
             try {
-                deployment = await request("PUT", "/deployment", { environment, apiUrl: config.apiUrl, apiPublicUrl: config.apiPublicUrl, backofficeUrl: config.backofficeUrl, backofficeOrigin: config.backofficeOrigin, reportingUri: config.reportingUri, backofficeMongoUri: config.backofficeMongoUri, infrastructureSecret: draft.infrastructureSecret });
+                deployment = await request("PUT", "/deployment", { environment, apiUrl: config.apiUrl, apiPublicUrl: config.apiPublicUrl, backofficeUrl: config.backofficeUrl, backofficeOrigin: config.backofficeOrigin, reportingUri: config.reportingUri, backofficeMongoUri: config.backofficeMongoUri, infrastructureSecret: draft.infrastructureSecret, ...draft.awsLiveness });
                 issued = await request("POST", "/backoffice-secrets", {
                     rotate: credentials.configured, includeApiKey: true,
                     rotateApiKey: credentials.apiCredentialStatus === "active", installation: config
                 });
                 credentials.configured = true;
+                credentials.bridgeStatus = issued.bridgeStatus;
+                credentials.operatorAssertionStatus = issued.operatorAssertionStatus;
+                credentials.operatorAssertionSecretConfigured = Boolean(issued.operatorAssertionSecretConfigured || issued.operatorAssertionStatus === "active");
                 credentials.apiCredentialStatus = issued.apiCredentialStatus;
+                refreshCredentialsSummary();
+                operatorAssertionBtn.textContent = "Rotar clave de operador";
+                operatorAssertionBtn.hidden = false;
                 addFiles(issued.files);
                 status.textContent = issued.bridgeStatus === "active" && issued.apiCredentialStatus === "active" ?
                     "Instalación activa. Descarga los archivos de Backoffice y de integración del comercio, instálalos y reinicia." :
@@ -233,9 +285,47 @@ export default class ProvisioningView {
             draft = null; config = null; issued = null; files.replaceChildren(); activate.disabled = true;
             for (const field of Object.values(fields)) if (field.type === "password") field.value = "";
         });
+        operatorAssertionBtn.addEventListener("click", async () => {
+            const isRotate = Boolean(credentials.operatorAssertionSecretConfigured && credentials.operatorAssertionStatus === "active");
+            if (isRotate && !await confirmReportAction("Rotar clave de operador", "Se reemplazará únicamente la clave independiente de aserción de operador (PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET). La API Key, el puente y el JWT actuales no cambiarán. ¿Continuar?")) return;
+            operatorAssertionBtn.disabled = true;
+            try {
+                const res = await request("POST", "/backoffice-secrets/operator-assertion", { rotate: isRotate });
+                credentials.operatorAssertionStatus = res.operatorAssertionStatus;
+                credentials.operatorAssertionSecretConfigured = true;
+                operatorAssertionBtn.textContent = "Rotar clave de operador";
+                retryOperatorAssertionBtn.hidden = res.operatorAssertionStatus !== "pending_activation";
+                refreshCredentialsSummary();
+                if (res.envSnippet) {
+                    addFiles({ "perfect-flow-backoffice-operator-assertion": res.envSnippet });
+                }
+                status.textContent = res.operatorAssertionStatus === "active"
+                    ? "Clave independiente de operador activada sin modificar API Key, puente ni JWT. Descarga el fragmento .env ahora (entrega única) y añádelo al Backoffice."
+                    : "Clave de operador guardada como pendiente. Usa 'Reintentar activación de clave de operador' sin rotarla cuando API responda.";
+            } catch (error) { this.showError(error); }
+            finally { operatorAssertionBtn.disabled = false; }
+        });
+        retryOperatorAssertionBtn.addEventListener("click", async () => {
+            retryOperatorAssertionBtn.disabled = true;
+            try {
+                const res = await request("POST", "/backoffice-secrets/operator-assertion/activate", {});
+                credentials.operatorAssertionStatus = res.operatorAssertionStatus || "active";
+                retryOperatorAssertionBtn.hidden = true;
+                refreshCredentialsSummary();
+                status.textContent = "Clave independiente de operador activada sin rotar credenciales.";
+            } catch (error) { this.showError(error); }
+            finally { retryOperatorAssertionBtn.disabled = false; }
+        });
         revoke.addEventListener("click", async () => {
-            if (!await confirmReportAction("Revocar acceso", "El puente dejará de estar disponible para este comercio. ¿Continuar?")) return;
-            try { await request("POST", "/backoffice-secrets/revoke", {}); status.textContent = "Puente revocado."; }
+            if (!await confirmReportAction("Revocar acceso", "El puente y la clave de aserción de operador dejarán de estar disponibles para este comercio. ¿Continuar?")) return;
+            try {
+                await request("POST", "/backoffice-secrets/revoke", {});
+                credentials.bridgeStatus = "revoked";
+                credentials.operatorAssertionStatus = "revoked";
+                operatorAssertionBtn.hidden = true;
+                refreshCredentialsSummary();
+                status.textContent = "Puente y clave de aserción de operador revocados.";
+            }
             catch (error) { this.showError(error); }
         });
     };

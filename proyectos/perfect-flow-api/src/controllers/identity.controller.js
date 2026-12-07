@@ -11,7 +11,7 @@ import WithdrawalProfile from "../models/WithdrawalProfile.js";
 import { getDateTimeParts } from "../utils/dateTime.js";
 import { generarRfc } from "../services/rfc.service.js";
 import { normalizeTaxId, isValidPersonalTaxId } from "../utils/depositEvidence.js";
-import { isDemoLabUser } from "../config/demoLab.js";
+import { isNonProductionEvidenceSource, isNonProductionKycReference } from "../config/realEvidence.js";
 
 // Campos normalizados de cualquier proveedor de identidad autorizado.
 
@@ -22,6 +22,7 @@ import { fields } from "../services/identity.service.js";
 import { requireProfileContacts, optionalProfileDetails } from "../services/profileContact.service.js";
 import { normalizeRegistrationEvidence } from "../utils/depositDeviceEvidence.js";
 import { recordRegistrationEvidence } from "../services/risk/registrationRisk.service.js";
+import { assertCommercialCapabilityEnabled } from "../services/merchantProductPolicy.service.js";
 // Repetir una solicitud con la MISMA clave devuelve el resultado sin volver a cobrar.
 // Sin clave continúa el comportamiento anterior por compatibilidad.
 
@@ -30,6 +31,7 @@ import { recordRegistrationEvidence } from "../services/risk/registrationRisk.se
     */
 export const calculateRfc = async (req, res) => {
     try {
+        await assertCommercialCapabilityEnabled(req.perfectFlowClientId, { serviceId: "rfc_calculation" });
         const fiscal = fields(req.body);
         const result = generarRfc(fiscal);
         const clientId = req.perfectFlowClientId;
@@ -134,6 +136,18 @@ export const calculateRfc = async (req, res) => {
         }
         return res.status(200).json(response);
     } catch (error) {
+        if (error.status === 403 && ["SERVICE_NOT_CONTRACTED", "SERVICE_DISABLED"].includes(error.code)) {
+            const response = {
+                code: error.code,
+                message: error.message,
+                billing: { billable: false },
+                success: false,
+                requestId: req.requestId,
+                source: "perfect-flow"
+            };
+            if (res.locals) res.locals.processResult = response;
+            return res.status(403).json(response);
+        }
         if (error.status === 400 && error.code === "RFC_INVALID_DATA") {
             const response = {
                 code: "RFC_INVALID_DATA",
@@ -195,12 +209,11 @@ export const saveFiscalIdentity = async (req, res) => {
     try {
         const receivedProvider = req.body?.kycProvider;
         const { websiteUsernameId, customerName } = req.perfectFlowCustomer;
-        if (typeof receivedProvider === "string" && receivedProvider.trim() === "demo_simulation" &&
-            !isDemoLabUser(req.perfectFlowClientId, websiteUsernameId, process.env.DEMO_KYC_SIMULATION_USER_IDS)) {
+        if (isNonProductionEvidenceSource(receivedProvider) || isNonProductionKycReference(req.body?.kycReferenceId)) {
             const response = {
                 success: false,
                 code: "DEMO_KYC_DISABLED",
-                message: "La simulación de identidad solo está disponible en pruebas.",
+                message: "Perfect Flow sólo acepta evidencia real de identidad; los registros de prueba no se admiten.",
                 requestId: req.requestId,
                 source: "perfect-flow"
             };

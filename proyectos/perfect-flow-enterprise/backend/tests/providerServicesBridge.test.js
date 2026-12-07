@@ -11,7 +11,7 @@ const userId = "507f1f77bcf86cd799439011";
 const data = {
     catalog: [{ id: "aws", name: "AWS", status: "candidate", configured: false, active: false, capabilities: [] }],
     services: [{ id: "bank_validation", label: "Validación bancaria", primaryProvider: "stp", complementaryProviders: [], fallbackProvider: null, required: true, enabled: true, configured: true, editable: true, reason: "" }],
-    warnings: [], configurationVersion: 1
+    warnings: [], configurationVersion: 1, identityConfigurationVersion: 7
 };
 let mode = "ok";
 const calls = [];
@@ -243,6 +243,140 @@ test("aislamiento multi-comercio: clientes 1 y 2 separados, comercio inexistente
         assert.equal(hits1.length, 1);
         assert.equal(hits2.length, 3);
         assert.equal(calls.length, beforeDefaultCalls);
+    } finally {
+        await closeDeploymentPools();
+        if (prevMasterKey === undefined) delete process.env.ENTERPRISE_SECRETS_MASTER_KEY;
+        else process.env.ENTERPRISE_SECRETS_MASTER_KEY = prevMasterKey;
+        if (prevLegacy === undefined) delete process.env.BACKOFFICE_PROVISIONING_TARGETS_JSON;
+        else process.env.BACKOFFICE_PROVISIONING_TARGETS_JSON = prevLegacy;
+        await Promise.all([srv1, srv2].map(s => new Promise(resolve => s.close(resolve))));
+    }
+});
+
+test("rutas de identidad PLD exigen clientId explícito, RBAC, aislamiento cliente 1 vs 2 y /api/provider-costs ya no existe", async t => {
+    const baseIdApi = `http://127.0.0.1:${server.address().port}/api/identity-providers`;
+    const removedCosts = await fetch(`http://127.0.0.1:${server.address().port}/api/provider-costs?clientId=1`, { headers });
+    assert.equal(removedCosts.status, 404);
+
+    const before = calls.length;
+    role = "admin";
+    for (const empty of ["", "?clientId=", "?clientId=%20%20"]) {
+        const resGet = await fetch(baseIdApi + empty, { headers });
+        assert.equal(resGet.status, 400);
+        assert.equal((await resGet.json()).code, "DEPLOYMENT_CLIENT_REQUIRED");
+        const resHist = await fetch(baseIdApi + "/history" + empty, { headers });
+        assert.equal(resHist.status, 400);
+        assert.equal((await resHist.json()).code, "DEPLOYMENT_CLIENT_REQUIRED");
+    }
+    const mismatch = await fetch(baseIdApi + "?clientId=1", {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: "2" }),
+    });
+    assert.equal(mismatch.status, 400);
+    assert.equal((await mismatch.json()).code, "DEPLOYMENT_CLIENT_MISMATCH");
+
+    for (const deniedRole of ["marketing", "moderator", "user"]) {
+        role = deniedRole;
+        assert.equal((await fetch(baseIdApi + "?clientId=1", { headers })).status, 403);
+        assert.equal((await fetch(baseIdApi + "/history?clientId=1", { headers })).status, 403);
+    }
+    for (const readOnlyRole of ["auditor", "systems"]) {
+        role = readOnlyRole;
+        assert.equal((await fetch(baseIdApi, {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ clientId: "1" }),
+        })).status, 403);
+    }
+    assert.equal(calls.length, before);
+
+    // Aislamiento multi-comercio en identidad PLD
+    const { default: MerchantDeployment } = await import("../src/models/MerchantDeployment.js");
+    const { encryptBackofficeSecret } = await import("../src/services/backofficeSecrets.service.js");
+    const { initializeDeploymentRegistry, closeDeploymentPools } = await import("../src/services/merchantDeployment.service.js");
+    const prevMasterKey = process.env.ENTERPRISE_SECRETS_MASTER_KEY;
+    const prevLegacy = process.env.BACKOFFICE_PROVISIONING_TARGETS_JSON;
+    process.env.ENTERPRISE_SECRETS_MASTER_KEY = "d".repeat(64);
+    process.env.BACKOFFICE_PROVISIONING_TARGETS_JSON = "{}";
+    const s1 = "a".repeat(64);
+    const s2 = "b".repeat(64);
+    const h1 = [];
+    const h2 = [];
+    const srv1 = createServer((req, res) => {
+        h1.push({ url: req.url, method: req.method, secret: req.headers["x-backoffice-secret"] });
+        res.setHeader("Content-Type", "application/json");
+        if (req.method === "PUT") {
+            res.statusCode = 403;
+            return res.end(JSON.stringify({ success: false, code: "PLD_CONFIGURATION_DISABLED", message: "Identidad PLD desactivada.", requestId: "id-m1" }));
+        }
+        res.end(JSON.stringify({ success: true, code: "OK", data: { merchant: "1", pldEnabled: false, policy: { version: 1, primaryProvider: "aws" } }, requestId: "id-m1" }));
+    });
+    const srv2 = createServer(async (req, res) => {
+        let body = "";
+        for await (const chunk of req) body += chunk.toString();
+        h2.push({ url: req.url, method: req.method, secret: req.headers["x-backoffice-secret"], body: body ? JSON.parse(body) : null });
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ success: true, code: "OK", data: { merchant: "2", pldEnabled: true, policy: { version: 2, primaryProvider: "verificamex" } }, requestId: "id-m2" }));
+    });
+    srv1.listen(0, "127.0.0.1");
+    srv2.listen(0, "127.0.0.1");
+    await Promise.all([once(srv1, "listening"), once(srv2, "listening")]);
+    const records = new Map([
+        ["1", { clientId: "1", environment: "development", apiUrl: `http://127.0.0.1:${srv1.address().port}`, infrastructureSecret: encryptBackofficeSecret(s1) }],
+        ["2", { clientId: "2", environment: "development", apiUrl: `http://127.0.0.1:${srv2.address().port}`, infrastructureSecret: encryptBackofficeSecret(s2) }],
+    ]);
+    t.mock.method(MerchantDeployment, "findOne", filter => ({ lean: async () => records.get(filter.clientId) || null }));
+    t.mock.method(MerchantDeployment, "exists", async () => ({ _id: "exists" }));
+    initializeDeploymentRegistry();
+    try {
+        role = "admin";
+        const g1 = await fetch(baseIdApi + "?clientId=1", { headers });
+        assert.equal(g1.status, 200);
+        const g1Data = (await g1.json()).data;
+        assert.equal(g1Data.merchant, "1");
+        assert.equal(g1Data.pldEnabled, false);
+        assert.equal(h1.length, 1);
+        assert.equal(h1[0].url, "/internal/backoffice/identity-providers?clientId=1");
+        assert.equal(h2.length, 0);
+
+        const serviceAssignments = { ine_ocr_front: "aws", ine_ocr_back: "aws", face_comparison: "aws", face_liveness: "aws", ine_nominal: "verificamex", curp_renapo: "verificamex" };
+        const p2 = await fetch(baseIdApi, {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+                clientId: "2",
+                expectedVersion: 2,
+                reason: "Configurar AWS híbrido en comercio 2",
+                primaryProvider: "aws",
+                officialComplement: "verificamex",
+                serviceAssignments,
+                fallbackEnabled: true,
+                providers: { aws: { enabled: true, timeoutSeconds: 15 }, verificamex: { enabled: true, timeoutSeconds: 15 } },
+            }),
+        });
+        assert.equal(p2.status, 200);
+        assert.equal(h2.length, 1);
+        assert.equal(h2[0].method, "PUT");
+        assert.equal(h2[0].url, "/internal/backoffice/identity-providers?clientId=2");
+        assert.equal(h2[0].secret, s2);
+        assert.deepEqual(h2[0].body.settings.serviceAssignments, serviceAssignments);
+        assert.equal(h1.length, 1);
+
+        const blocked = await fetch(baseIdApi + "?clientId=1", {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ clientId: "1" })
+        });
+        assert.equal(blocked.status, 403);
+        assert.equal((await blocked.json()).code, "PLD_CONFIGURATION_DISABLED");
+        assert.equal(h1.length, 2);
+        assert.equal(h1[1].url, "/internal/backoffice/identity-providers?clientId=1");
+        assert.equal(h2.length, 1);
+
+        const missing = await fetch(baseIdApi + "?clientId=999", { headers });
+        assert.equal(missing.status, 503);
+        assert.equal((await missing.json()).code, "DEPLOYMENT_NOT_CONFIGURED");
     } finally {
         await closeDeploymentPools();
         if (prevMasterKey === undefined) delete process.env.ENTERPRISE_SECRETS_MASTER_KEY;

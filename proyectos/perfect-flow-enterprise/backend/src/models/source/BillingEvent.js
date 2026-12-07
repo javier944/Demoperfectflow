@@ -4,6 +4,7 @@ import { sourceConnection } from "../../database/connections.js";
 import { readOnly } from "../readOnly.js";
 import { BILLING_EVENT_TYPES } from "../../config/billingEvents.js";
 const billingEventSchema = new Schema({
+    providerExecution: { type: Schema.Types.Mixed, default: null },
     // Comercio al que pertenece el registro; mantiene el aislamiento entre empresas.
     clientId: {
         type: String,

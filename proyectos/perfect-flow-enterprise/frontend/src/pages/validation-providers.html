@@ -92,7 +92,7 @@
             </aside>
             <div class="main-container">
                 <!-- Encabezado y controles de navegación de esta vista. -->
-                <header class="topbar">
+                <header class="topbar providers__topbar">
                     <button
                         class="topbar__menu"
                         id="menuButton"
@@ -117,66 +117,209 @@
                 <!-- Pantalla validation-providers. Su módulo pages/validation-providers.js monta filtros, formularios y resultados aquí. -->
                 <main class="main" id="mainContent" data-page="validation-providers">
                     <section class="providers" aria-labelledby="providersTitle">
+                        <div class="providers__toolbar">
                         <div id="providersHeading"></div>
-                        <p class="infoText">Consulta los servicios del comercio y administra únicamente la política bancaria que ya ejecuta Perfect Flow.</p>
-                        <div class="providers__actions"><button id="reloadProviders" type="button" class="button button--secondary">Consultar / recargar comercio</button><a id="providerIncidentsLink" class="button button--secondary" href="api-errors.html" hidden>Incidencias</a><a id="providerBillingLink" class="button button--secondary" href="billing-summary.html" hidden>Facturación</a></div>
-                        <nav class="providers__section-nav" aria-label="Secciones de proveedores">
-                            <a href="#providerCatalogTitle">Catálogo</a>
-                            <a href="#providerBankTitle">Configuración bancaria</a>
-                            <a href="#providerAuditTitle">Historial</a>
-                            <a href="#providerCosts" id="providerCostsLink" hidden>Costos</a>
+                        <p class="providers__note providers__intro">Consulta y administra los proveedores de un comercio, sin modificar otros despliegues.</p>
+                        <div class="providers__actions">
+                            <button id="reloadProviders" type="button" class="button button--secondary">Consultar comercio</button>
+                            <a id="providerIncidentsLink" class="button button--secondary" href="api-errors.html" hidden>Incidencias</a>
+                            <a id="providerBillingLink" class="button button--secondary" href="billing-summary.html" hidden>Facturación USD</a>
+                        </div>
+                        <p id="providerSelectionState" class="providers__selection-state" role="status" aria-live="polite">Selecciona un comercio para comenzar.</p>
+                        </div>
+                        <nav class="providers__section-nav" role="tablist" aria-label="Secciones de proveedores">
+                            <a id="providerCatalogTab" href="#providerCatalogTitle" role="tab" aria-selected="true" aria-controls="providerCatalog">Catálogo</a>
+                            <a id="providerSessionsTab" href="#merchantSessionsTitle" role="tab" aria-selected="false" aria-controls="providerSessionsPanel" tabindex="-1">Sesiones y contratación</a>
+                            <a id="providerIndependentTab" href="#providerIndependentTitle" role="tab" aria-selected="false" aria-controls="providerIndependentPanel" tabindex="-1">Servicios independientes</a>
+                            <a id="providerIdentityTab" href="#providerIdentityTitle" role="tab" aria-selected="false" aria-controls="providerIdentityPanel" tabindex="-1">Identidad PLD</a>
+                            <a id="providerBankTab" href="#providerBankTitle" role="tab" aria-selected="false" aria-controls="providerBankPanel" tabindex="-1">Configuración bancaria</a>
+                            <a id="providerAuditTab" href="#providerAuditTitle" role="tab" aria-selected="false" aria-controls="providerAuditPanel" tabindex="-1">Historial</a>
                         </nav>
-                        <div id="providerCatalog"></div>
+                        <div id="providerCatalog" role="tabpanel" aria-labelledby="providerCatalogTab" tabindex="0"></div>
+
+                        <section id="providerSessionsPanel" class="providers__section" role="tabpanel" aria-labelledby="providerSessionsTab" tabindex="0" hidden>
+                            <h2 id="merchantSessionsTitle">Sesiones compuestas y contratación comercial</h2>
+                            <p class="providers__note">Administra qué servicios individuales y sesiones compuestas están contratados y habilitados para este comercio. Desactivar PLD no desactiva servicios independientes contratados. Los estados reflejan configuración local, no conectividad en vivo.</p>
+                            <p id="merchantSessionsStatus" class="infoText" role="status" aria-live="polite">Selecciona un comercio para consultar contratación y sesiones compuestas.</p>
+                            <p id="merchantSessionsAuditMeta" class="providers__note"></p>
+                            <form id="merchantSessionsForm" class="providers__panel" hidden novalidate>
+                                <h3>Sesiones compuestas</h3>
+                                <div class="providers__table-container" role="region" aria-label="Sesiones compuestas" tabindex="0">
+                                    <table class="providers__table">
+                                        <thead><tr><th>Sesión</th><th>Contratada</th><th>Habilitada</th><th>Cobertura</th><th>Composición y consecuencias</th></tr></thead>
+                                        <tbody id="merchantSessionsRows"></tbody>
+                                    </table>
+                                </div>
+                                <h3>Servicios individuales y capacidades</h3>
+                                <div class="providers__table-container" role="region" aria-label="Servicios individuales" tabindex="0">
+                                    <table class="providers__table">
+                                        <thead><tr><th>Servicio</th><th>Contratado</th><th>Habilitado</th><th>Estado observado</th><th>Detalle</th></tr></thead>
+                                        <tbody id="merchantCommercialServicesRows"></tbody>
+                                    </table>
+                                </div>
+                                <p id="merchantSessionsValidation" class="providers__note" role="status" aria-live="polite"></p>
+                                <section id="merchantSessionsSavePanel" class="providers__save-panel">
+                                    <label class="filter__field">Motivo del cambio (10 a 500 caracteres)<textarea id="merchantSessionsReason" class="filter__input" rows="2" minlength="10" maxlength="500" required></textarea></label>
+                                    <button class="button button--primary" id="merchantSessionsSave" type="submit">Guardar contratación y sesiones</button>
+                                </section>
+                            </form>
+                        </section>
+
+                        <section id="providerIndependentPanel" class="providers__section" role="tabpanel" aria-labelledby="providerIndependentTab" tabindex="0" hidden>
+                            <h2 id="providerIndependentTitle">Servicios independientes de identidad</h2>
+                            <p class="providers__note">Habilita productos por comercio sin exigir un retiro ni activar PLD. Cada operación genera su propio evento de facturación; no equivale a un expediente de identidad completo.</p>
+                            <p id="independentServicesStatus" class="infoText" role="status" aria-live="polite"></p>
+                            <form id="independentServicesForm" class="providers__panel" hidden novalidate>
+                                <div class="providers__table-container" role="region" aria-label="Servicios independientes" tabindex="0">
+                                    <table class="providers__table providers__table--independent">
+                                        <thead><tr><th>Servicio</th><th>Habilitado</th><th>Proveedor principal</th><th>Respaldo</th><th>Espera (s)</th><th>Disponibilidad</th></tr></thead>
+                                        <tbody id="independentServicesRows"></tbody>
+                                    </table>
+                                </div>
+                                <p class="providers__note">La prueba de vida exige cámara en directo. El OCR analiza documentos; no aprueba biometría ni identidad oficial. El respaldo no sustituye un rechazo o una operación incierta.</p>
+                                <section id="independentServicesSavePanel" class="providers__save-panel">
+                                    <label class="filter__field">Motivo del cambio<textarea id="independentServicesReason" class="filter__input" rows="3" minlength="10" maxlength="500" required></textarea></label>
+                                    <button class="button button--primary" id="independentServicesSave" type="submit">Guardar servicios independientes</button>
+                                </section>
+                            </form>
+                        </section>
+                        <section id="providerIdentityPanel" class="providers__section" role="tabpanel" aria-labelledby="providerIdentityTab" tabindex="0" hidden>
+                            <h2 id="providerIdentityTitle">Identidad PLD</h2>
+                            <p class="providers__note">Configura el flujo de identificación, la cobertura oficial del INE y CURP y el respaldo. Los controles previstos no acreditan conectividad real ni un expediente completo.</p>
+                            <p id="identityLoadState" class="infoText" role="status" aria-live="polite">Selecciona un comercio para consultar su política de identidad PLD.</p>
+                            <div id="identityPldNotice" class="providers__coverage providers__identity-lock" role="status" aria-live="polite" hidden>
+                                <strong>Configuración de Identidad PLD</strong>
+                                <p id="identityPldNoticeText" class="providers__note"></p>
+                            </div>
+                            <form id="identityProvidersForm" class="providers__form" novalidate>
+                                <fieldset id="identityProviderSettings" disabled>
+                                    <legend>Selección de conectores de identidad</legend>
+                                    <div class="providers__grid providers__grid--three">
+                                        <section class="providers__panel" aria-labelledby="awsIdentityHeading">
+                                            <span class="providers__badge">Biometría y OCR</span>
+                                            <h3 id="awsIdentityHeading">Amazon AWS</h3>
+                                            <label class="providers__switch"><input type="checkbox" id="awsIdentityEnabled" /> <span id="awsIdentityEnabledLabel">Habilitar nuevas validaciones</span></label>
+                                            <p id="awsIdentityConfiguration" class="providers__note"></p>
+                                            <div id="awsIdentityInputs" class="providers__fields"></div>
+                                            <p class="providers__note">Adaptadores para OCR de ambos lados del INE, comparación facial y prueba de vida en región compatible. AWS no entrega el video completo.</p>
+                                        </section>
+                                        <section class="providers__panel" aria-labelledby="verificamexIdentityHeading">
+                                            <span class="providers__badge">Identificación oficial</span>
+                                            <h3 id="verificamexIdentityHeading">Verificamex</h3>
+                                            <label class="providers__switch"><input type="checkbox" id="verificamexIdentityEnabled" /> <span id="verificamexIdentityEnabledLabel">Habilitar nuevas validaciones</span></label>
+                                            <p id="verificamexIdentityConfiguration" class="providers__note"></p>
+                                            <div id="verificamexIdentityInputs" class="providers__fields"></div>
+                                            <p class="providers__note">Cubre validación oficial de INE (Lista Nominal), CURP (RENAPO), OCR y biometría con evidencia en video.</p>
+                                        </section>
+                                        <section class="providers__panel providers__panel--coverage" aria-labelledby="identityFallbackHeading">
+                                            <span class="providers__badge providers__badge--accent">Política del comercio</span>
+                                            <h3 id="identityFallbackHeading">Respaldo y cobertura</h3>
+                                            <div id="identityPriorityInputs" class="providers__fields"></div>
+                                            <label class="providers__switch"><input type="checkbox" id="identityFallback" /> Permitir respaldo automático ante falla de comunicación confirmada</label>
+                                            <p id="identityOrderSummary" class="infoText"></p>
+
+                                        </section>
+                                        <section class="providers__panel providers__matrix" aria-labelledby="identityAssignmentTitle">
+                                            <h3 id="identityAssignmentTitle">Asignación por servicio de identidad</h3>
+                                            <p class="providers__note">Seleccionar un proveedor principal prepara el flujo. Revisa cada control y las consecuencias al cambiarlo. Verificamex opera como paquete integral; el modo híbrido utiliza AWS para OCR y biometría, y Verificamex para los padrones oficiales.</p>
+                                            <div class="providers__table-container" tabindex="0" role="region" aria-label="Asignación de servicios de identidad">
+                                                <table class="providers__table providers__table--identity">
+                                                    <thead><tr><th scope="col">Control requerido</th><th scope="col">Proveedor asignado</th><th scope="col">Función</th><th scope="col">Disponibilidad y consecuencia</th></tr></thead>
+                                                    <tbody id="identityAssignmentRows"></tbody>
+                                                </table>
+                                            </div>
+                                            <p class="providers__note">El respaldo sustituye la sesión integral sólo ante una falla de comunicación confirmada sin envío. No sustituye etapas individuales ni una validación rechazada.</p>
+                                        </section>
+                                        <div id="identityCoverageBox" class="providers__coverage providers__coverage--wide" role="status" aria-live="polite">
+                                            <strong id="identityCoverageTitle">Cobertura de servicios</strong>
+                                            <ul id="identityCoverageList" class="providers__warnings"></ul>
+                                            <p id="identityBillingHint" class="providers__note"></p>
+                                        </div>
+                                    </div>
+                                    <section id="identitySavePanel" class="providers__panel providers__save-panel">
+                                        <h3>Guardar cambio de identidad PLD</h3>
+                                        <div id="identityReasonInput"></div>
+                                        <p class="providers__note">Registra el motivo del cambio y la versión de la política. Los seis controles deben tener asignaciones compatibles, conectores aptos y respaldo integral válido si está habilitado.</p>
+                                        <button id="saveIdentityProviders" type="submit" class="button button--primary">Guardar configuración de identidad</button>
+                                    </section>
+                                </fieldset>
+                            </form>
+                            <p id="identityProviderFeedback" class="providers__feedback" role="status" aria-live="polite"></p>
+                        </section>
+
+                        <section id="providerBankPanel" class="providers__section" role="tabpanel" aria-labelledby="providerBankTab" tabindex="0" hidden>
                         <h2 id="providerBankTitle">Configuración bancaria</h2>
-                        <p class="infoText">Los conectores bancarios 1 y 2 corresponden a STP y Verificamex. La configuración de banco no cambia las tarifas de venta.</p>
+                        <p class="providers__note">Administra los conectores STP y Verificamex. La política de banco no cambia las tarifas comerciales.</p>
                         <p id="providerLoadState" class="infoText" role="status" aria-live="polite">Consultando configuración…</p>
                         <form id="providersForm" class="providers__form" novalidate>
                             <fieldset id="providerSettings" disabled>
-                                <legend>Orden, activación y seguimiento</legend>
-                                <div class="providers__panel">
-                                    <h3>Prioridad de proveedores</h3>
-                                    <div id="providerPriorityInputs" class="providers__fields"></div>
-                                    <label class="providers__switch"><input type="checkbox" id="providerFallback" /> Permitir respaldo automático ante conexión no enviada confirmada</label>
-                                    <p id="providerOrderSummary" class="infoText"></p>
-                                    <p class="providers__note">Un timeout, una respuesta ambigua o una discrepancia de identidad no activan el respaldo. Las operaciones enviadas conservan su seguimiento, aunque después desactives su proveedor.</p>
-                                </div>
-                                <div class="providers__grid">
+                                <legend>Orden, activación y seguimiento bancario</legend>
+                                <div class="providers__grid providers__grid--three">
                                     <section class="providers__panel" aria-labelledby="stpHeading">
-                                        <h3 id="stpHeading">Conector bancario 1</h3>
-                                        <label class="providers__switch"><input type="checkbox" id="stpEnabled" /> Activo para nuevas verificaciones</label>
+                                        <span class="providers__badge">Conector bancario</span>
+                                        <h3 id="stpHeading">STP</h3>
+                                        <label class="providers__switch"><input type="checkbox" id="stpEnabled" /> <span id="stpEnabledLabel">Habilitar nuevas verificaciones</span></label>
                                         <p id="stpConfiguration" class="providers__note"></p>
                                         <div id="stpProviderInputs" class="providers__fields"></div>
                                         <p class="providers__note">El intervalo de seguimiento respeta el límite global de consultas del conector.</p>
                                     </section>
                                     <section class="providers__panel" aria-labelledby="verificamexHeading">
-                                        <h3 id="verificamexHeading">Conector bancario 2</h3>
-                                        <label class="providers__switch"><input type="checkbox" id="verificamexEnabled" /> Activo para nuevas verificaciones</label>
+                                        <span class="providers__badge">Conector bancario</span>
+                                        <h3 id="verificamexHeading">Verificamex</h3>
+                                        <label class="providers__switch"><input type="checkbox" id="verificamexEnabled" /> <span id="verificamexEnabledLabel">Habilitar nuevas verificaciones</span></label>
                                         <p id="verificamexConfiguration" class="providers__note"></p>
                                         <div id="verificamexProviderInputs" class="providers__fields"></div>
                                         <p class="providers__note">El seguimiento consulta el UUID existente. Nunca reenvía el POST para recuperar una respuesta perdida.</p>
                                     </section>
+                                    <section class="providers__panel providers__panel--coverage" aria-labelledby="bankFallbackHeading">
+                                        <span class="providers__badge providers__badge--accent">Política del comercio</span>
+                                        <h3 id="bankFallbackHeading">Respaldo y prioridad</h3>
+                                        <div id="providerPriorityInputs" class="providers__fields"></div>
+                                        <label class="providers__switch"><input type="checkbox" id="providerFallback" /> Permitir respaldo automático ante conexión no enviada confirmada</label>
+                                        <p id="providerOrderSummary" class="infoText"></p>
+                                        <p class="providers__note">Un timeout, una respuesta ambigua o una discrepancia de identidad no activan el respaldo. Las operaciones enviadas conservan su seguimiento, aunque después desactives su proveedor.</p>
+                                    </section>
                                 </div>
-                                <section class="providers__panel">
-                                    <h3>Guardar cambio</h3>
+                                <section id="bankSavePanel" class="providers__panel providers__save-panel">
+                                    <h3>Guardar cambio bancario</h3>
                                     <div id="providerReasonInput"></div>
-                                    <p class="providers__note">Se guardan usuario, rol, fecha, hora, motivo y configuración anterior/nueva. Debe quedar al menos un proveedor activo.</p>
+                                    <p class="providers__note">Registra el motivo del cambio y la versión de la política. Debe quedar al menos un proveedor activo.</p>
                                     <button id="saveProviders" type="submit" class="button button--primary">Guardar configuración</button>
                                 </section>
                             </fieldset>
                         </form>
-                        
-                        <p id="providerFeedback" class="infoText" role="status" aria-live="polite"></p>
+
+                        <p id="providerFeedback" class="providers__feedback" role="status" aria-live="polite"></p>
+                        </section>
+                        <section id="providerAuditPanel" class="providers__section" role="tabpanel" aria-labelledby="providerAuditTab" tabindex="0" hidden>
+                        <h2>Historial de proveedores</h2>
+                        <p class="providers__note">Consulta las revisiones de identidad PLD y banca por comercio. Estos registros son de solo lectura.</p>
+                            <section class="providers__panel" aria-labelledby="identityAuditTitle">
+                                <h3 id="identityAuditTitle">Historial de cambios de identidad PLD</h3>
+                                <p>Solo lectura. Fecha y hora de Monterrey; cada cambio conserva el instante UTC, ID del usuario y referencia de solicitud.</p>
+                                <div class="providers__table-container" tabindex="0" role="region" aria-label="Tabla de historial"><table class="providers__table providers__table--history" role="table"><thead><tr id="identityAuditHeaders"></tr></thead><tbody id="identityAuditRows"></tbody></table></div>
+                                <div class="providers__actions">
+                                    <button id="previousIdentityChanges" type="button" class="button button--secondary">Anterior</button>
+                                    <span id="identityAuditPage" role="status"></span>
+                                    <button id="nextIdentityChanges" type="button" class="button button--secondary">Siguiente</button>
+                                </div>
+                            </section>
                         <section class="providers__panel" aria-labelledby="providerAuditTitle">
-                            <h2 id="providerAuditTitle">Historial de cambios</h2>
+                            <h3 id="providerAuditTitle">Historial de cambios bancarios</h3>
                             <p>Solo lectura. Fecha y hora de Monterrey; cada cambio conserva también el instante UTC, ID del usuario y referencia de solicitud.</p>
-                            <div class="providers__table-container"><table class="providers__table"><thead><tr id="providerAuditHeaders"></tr></thead><tbody id="providerAuditRows"></tbody></table></div>
+                            <div class="providers__table-container" tabindex="0" role="region" aria-label="Tabla de historial"><table class="providers__table providers__table--history" role="table"><thead><tr id="providerAuditHeaders"></tr></thead><tbody id="providerAuditRows"></tbody></table></div>
                             <div class="providers__actions">
                                 <button id="previousProviderChanges" type="button" class="button button--secondary">Anterior</button>
                                 <span id="providerAuditPage" role="status"></span>
                                 <button id="nextProviderChanges" type="button" class="button button--secondary">Siguiente</button>
                             </div>
                         </section>
-                        <div id="providerCosts" hidden></div>
+
+                        </section>
+                        <section id="providerBillingNote" class="providers__panel providers__billing-note" aria-labelledby="providerBillingNoteTitle">
+                            <h3 id="providerBillingNoteTitle">Facturación comercial por evento</h3>
+                            <p class="providers__note">La tarifa por proveedor ejecutado se administra en <strong>Facturación USD</strong>. Cambiar una política no genera un cargo.</p>
+                        </section>
                     </section>
                 </main>
             </div>

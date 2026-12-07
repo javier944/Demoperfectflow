@@ -2,14 +2,16 @@ import { applyRiskAuthorizations, riskRuleSignature, riskIdentitySignature } fro
 import { riskRuleCatalog, riskActions, riskSessionMessage } from "./riskRuleCatalog.js";
 import { defaultRiskPolicy, validateRiskPolicy, moneyToCents } from "./riskPolicy.js";
 import { calculateWithdrawalRisk } from "./riskCalculation.js";
+import { readWithdrawalIdentityAvailability } from "./withdrawalIdentityPolicy.js";
 
 /** Incluye opciones de presentación sin almacenar otra copia de la política. */
-export const presentRiskPolicy = record => {
+export const presentRiskPolicy = (record, identityAvailability = null) => {
     const result = Object.assign({}, typeof record?.toObject === "function" ? record.toObject() : record);
     result.profiles = [];
     result.ruleCatalog = riskRuleCatalog();
     result.ruleDefaults = defaultRiskPolicy();
     result.pldIdentityEnabled = process.env.PLD_IDENTITY_ENABLED === "true";
+    result.withdrawalIdentityAvailability = identityAvailability;
     result.actionEffects = {
         allow: "Continúa; conserva KYC, evidencia bancaria y bloqueos.",
         notify: "Continúa y notifica al Backoffice. No retiene la sesión.",
@@ -25,6 +27,17 @@ export const presentRiskPolicy = record => {
         reject: "Rechazar"
     };
     return result;
+};
+
+/** Consulta disponibilidad vigente; no mezcla las configuraciones de distintos comercios. */
+export const presentRiskPolicyForMerchant = async record => {
+    let availability = null;
+    try {
+        availability = await readWithdrawalIdentityAvailability(record.clientId);
+    } catch {
+        // Una consulta fallida nunca se representa como un servicio contratado y disponible.
+    }
+    return presentRiskPolicy(record, availability);
 };
 
 /**

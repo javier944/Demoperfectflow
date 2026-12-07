@@ -29,7 +29,7 @@ test("100 sesiones simultáneas por tipo con KYC de prueba", async t => {
         const fiscal = identidades[index % identidades.length];
         await WithdrawalProfile.create({
             clientId: "load", websiteUsernameId: customer.websiteUsernameId, customerName: customer.customerName,
-            webSiteKycStatus: "verified", kycReferenceId: "carga-kyc-" + index,
+            webSiteKycStatus: "verified", kycProvider: "verified-provider-fixture", kycReferenceId: "carga-kyc-" + index,
             fiscalIdentity: { nombres: fiscal.nombres, apellidoPaterno: fiscal.apellidoPaterno,
                 apellidoMaterno: fiscal.apellidoMaterno, fechaNacimiento: fiscal.fechaNacimiento, rfc: fiscal.esperado },
         });

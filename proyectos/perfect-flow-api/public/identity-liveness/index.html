@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Perfect Flow | Prueba de vida</title>
+    <link rel="icon" type="image/png" href="/portal-assets/favicon.png" />
+    <link rel="stylesheet" href="/portal-assets/styles.css" />
+    <link rel="stylesheet" href="/identity-liveness-assets/styles.css" />
+</head>
+<body>
+    <main class="portal liveness-portal">
+        <header class="session-header">
+            <img class="session-header__logo" src="/portal-assets/perfect-flow-wordmark.png" alt="Perfect Flow" width="720" height="192" />
+        </header>
+        <p class="liveness-eyebrow">IDENTIDAD SEGURA</p>
+        <h1>Prueba de vida</h1>
+        <section id="content" class="liveness-content" aria-live="polite">
+            <div class="liveness-loading" id="loading">
+                <span class="liveness-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <p>Consultando tu sesión...</p>
+            </div>
+            <div id="intro" class="liveness-panel" hidden>
+                <h2>Confirma que estás presente</h2>
+                <p>Solo necesitas la cámara frontal. No se solicita tu INE ni subir fotos o videos.</p>
+                <ul class="liveness-tips">
+                    <li>Busca un lugar con buena iluminación.</li>
+                    <li>Retira cualquier elemento que cubra tu rostro.</li>
+                    <li>Mantén el teléfono en posición vertical.</li>
+                </ul>
+                <p class="liveness-disclosure">La captura biométrica se procesa mediante un proveedor tecnológico externo. Perfect Flow conserva cifradas las imágenes de referencia y auditoría y el resultado de la prueba; no recibe el video completo.</p>
+                <label class="liveness-consent"><input id="consent" type="checkbox" /> Autorizo el tratamiento de mis datos biométricos para realizar esta prueba, de acuerdo con el aviso de privacidad del comercio.</label>
+                <button id="start" type="button" disabled>Iniciar prueba de vida</button>
+            </div>
+            <div id="detector" class="liveness-detector" hidden></div>
+            <div id="result" class="liveness-panel liveness-result" hidden>
+                <span id="resultIcon" class="liveness-result-icon" aria-hidden="true"></span>
+                <h2 id="resultTitle"></h2>
+                <p id="resultMessage"></p>
+                <button id="check" type="button" hidden>Consultar resultado</button>
+            </div>
+        </section>
+        <footer class="portal-brand">POWERED BY PERFECTFLOW</footer>
+    </main>
+    <script type="module" src="/identity-liveness-assets/index.js"></script>
+</body>
+</html>

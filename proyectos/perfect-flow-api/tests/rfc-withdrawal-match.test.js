@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareBankRfc, confirmKycIdentity } from "../src/services/rfcWithdrawalMatch.service.js";
+import { compareBankRfc, confirmKycIdentity, describeRfcEvidence } from "../src/services/rfcWithdrawalMatch.service.js";
 const person = {
     nombres: "JAVIER ANTONIO",
     apellidoPaterno: "BENITEZ",
@@ -166,4 +166,53 @@ test("RFC calculado sin fuentes externas no es una verificación", () => {
     );
     assert.equal(actual.identityRequired, true);
     assert.equal(actual.matchRfc, null);
+});
+
+test("un RFC genérico no cuenta como fuente fiscal personal", () => {
+    for (const taxId of ["XAXX010101000", "XEXX010101000"]) {
+        const bank = { verifiedBeneficiaryName: bankHolder, taxId };
+        const actual = compareBankRfc(profile, {}, bank);
+        assert.equal(actual.matchRfc, null);
+        assert.equal(actual.identityRequired, true);
+        assert.notEqual(actual.corroboratedFullRfc, true);
+        assert.equal(describeRfcEvidence(profile, actual, bank).externalRfcAvailable, false);
+        const actualProcessor = compareBankRfc(profile, {}, { verifiedBeneficiaryName: bankHolder }, taxId);
+        assert.equal(actualProcessor.matchRfc, null);
+        assert.notEqual(actualProcessor.corroboratedFullRfc, true);
+    }
+});
+
+test("una fuente fiscal malformada se distingue de la ausencia de RFC", () => {
+    let actual = compareBankRfc(profile, {}, { verifiedBeneficiaryName: bankHolder, taxId: "DATOS-INVALIDOS" });
+    assert.equal(actual.matchRfc, false);
+    assert.equal(actual.reason, "BANK_TAX_ID_INVALID");
+    actual = compareBankRfc(profile, {}, { verifiedBeneficiaryName: bankHolder }, "DATOS-INVALIDOS");
+    assert.equal(actual.matchRfc, false);
+    assert.equal(actual.reason, "PROCESSOR_TAX_ID_INVALID");
+});
+
+test("un RFC confirmado histórico no subsana una fecha de nacimiento incompatible", () => {
+    const satProfile = { ...profile, fiscalIdentity: { ...person, fechaNacimiento: "1987-08-28",
+        rfcSource: "sat_provider", suppliedRfc: "BEIJ870827PZ4", satValidationId: "fixture", satVerifiedAt: new Date() } };
+    assert.equal(compareBankRfc(satProfile, {}, { verifiedBeneficiaryName: bankHolder }).matchRfc, false);
+    assert.equal(compareBankRfc(satProfile, {}, { verifiedBeneficiaryName: bankHolder, taxId: "BEIJ870827PZ4" }).matchRfc, false);
+});
+
+test("RFC completo corroborado exige coincidencia de DOS fuentes externas personales", () => {
+    const withProvider = { ...profile, fiscalIdentity: { ...person, apellidoMaterno: "ISAS",
+        rfcSource: "kyc_provider", suppliedRfc: "BEIJ870827PZ4" } };
+    const bank = { verifiedBeneficiaryName: bankHolder, taxId: "BEIJ870827PZ4", source: "manual",
+        bankProvider: "verificamex", bankEvidenceConfirmed: true, bankDataMatchesClabe: true };
+    assert.equal(compareBankRfc(withProvider, {}, bank).corroboratedFullRfc, true);
+    assert.notEqual(compareBankRfc(profile, {}, bank).corroboratedFullRfc, true);
+    assert.notEqual(compareBankRfc(withProvider, {}, {...bank, bankEvidenceConfirmed:false}).corroboratedFullRfc, true);
+    assert.notEqual(compareBankRfc(withProvider, {}, {...bank, bankDataMatchesClabe:false}).corroboratedFullRfc, true);
+    assert.notEqual(compareBankRfc(withProvider, {}, {...bank, bankDataMatchesClabe:null}).corroboratedFullRfc, true);
+    assert.notEqual(compareBankRfc(withProvider, {}, {...bank, taxId:"BEIJ870827PMA"}).corroboratedFullRfc, true);
+    assert.equal(compareBankRfc(withProvider, {}, {...bank, taxId:"BEIJ870827PMA"}).matchRfc, false);
+    assert.notEqual(compareBankRfc(withProvider, {}, {...bank, taxId:"XAXX010101000"}).corroboratedFullRfc, true);
+    const processor = {...bank, source:"payment_processor"};
+    assert.notEqual(compareBankRfc(withProvider, {}, processor).corroboratedFullRfc, true);
+    assert.equal(compareBankRfc(withProvider, {}, processor, "BEIJ870827PZ4").corroboratedFullRfc, true);
+    assert.equal(compareBankRfc(withProvider, {}, processor, "BEIJ870827PMA").matchRfc, false);
 });

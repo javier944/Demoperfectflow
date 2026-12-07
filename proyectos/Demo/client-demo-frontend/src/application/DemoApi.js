@@ -70,7 +70,7 @@ export default class DemoApi {
         return data;
     }
 
-    /** Envía los campos de identidad capturados junto con la confirmación de simulación. */
+    /** Envía los campos de identidad capturados junto con la confirmación de verificación. */
     async completeKycSimulation(signal, identity) {
         const response = await this.request(this.CLIENT_API_URL + "/client-api/kyc/simulation/complete", {
             method: "POST",
@@ -80,13 +80,51 @@ export default class DemoApi {
         });
         const data = await response.json();
         if (!response.ok || data?.success === false) {
-            throw new Error(data?.message || "PerfectFlow no confirmó la simulación.");
+            throw new Error(data?.message || "PerfectFlow no confirmó la verificación.");
         }
         if (!data || typeof data !== "object" || Array.isArray(data)) {
             throw new Error("PerfectFlow no devolvió el resultado de la verificación.");
         }
         return data;
     }
+
+    /** Consulta ilustrativa del cajero: no inicia depósitos ni validaciones reales. */
+    async previewDeposit(amount) {
+        const response = await this.request(this.CLIENT_API_URL + "/client-api/demo-lab/deposit/preview", {
+            method: "POST", cache: "no-store",
+            headers: this.demoHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ amount }), signal: AbortSignal.timeout(12000)
+        });
+        const data = await response.json();
+        if (!response.ok || data?.success !== true || data.preview !== true ||
+            data.depositRecorded !== false || data.bankVerified !== false || data.canWithdraw !== false) {
+            throw new Error(data?.message || "No se pudo consultar el ejemplo.");
+        }
+        return data;
+    }
+
+    /** Consentimiento vigente y sesión real; nunca declara KYC aprobado desde el navegador. */
+    async realKycRequest(path, { body, intent, signal } = {}) {
+        const timeout = AbortSignal.timeout(95000);
+        const response = await this.request(this.CLIENT_API_URL + "/client-api/kyc/real/" + path, {
+            method: body === undefined ? "GET" : "POST",
+            cache: "no-store",
+            headers: this.demoHeaders({ "Content-Type": "application/json", ...(intent ? { "Idempotency-Key": intent } : {}) }),
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            signal: signal ? AbortSignal.any([signal, timeout]) : timeout
+        });
+        const payload = await response.json();
+        if (!response.ok || payload?.success !== true || !payload.data) {
+            throw new Error(payload?.message || "No se confirmó la verificación real.");
+        }
+        return payload.data;
+    }
+    getRealKycConsent(signal) { return this.realKycRequest("consent", { signal }); }
+    createRealKycSession(consentVersion, intent, signal) {
+        return this.realKycRequest("session", { body: { biometricConsent: true, consentVersion }, intent, signal });
+    }
+    getRealKycSession(id, signal) { return this.realKycRequest("session/" + encodeURIComponent(id), { signal }); }
+
 
     /* ========================================================
        CONSULTAR IDENTIDAD DEL CLIENTE

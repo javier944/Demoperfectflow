@@ -11,7 +11,7 @@ export function customerPldPipeline({ clientId, websiteUsernameId, identityStatu
             pipeline: [{ $match: { clientId } }, { $project: { _id: 0, identitySessionId: 1, identityVerifiedAt: 1, updatedAt: 1 } }], as: "dossiers" } },
         { $set: { dossier: { $arrayElemAt: ["$dossiers", 0] } } },
         { $lookup: { from: PldIdentitySession.collection.name, localField: "dossier.identitySessionId", foreignField: "sessionId",
-            pipeline: [{ $match: { clientId, status: "verified" } }, { $project: { _id: 0, websiteUsernameId: 1, providerId: 1 } }], as: "identities" } },
+            pipeline: [{ $match: { clientId, status: "verified", providerMode: { $ne: "aws_only" } } }, { $project: { _id: 0, websiteUsernameId: 1, providerId: 1 } }], as: "identities" } },
         { $set: { identity: { $arrayElemAt: ["$identities", 0] } } },
         { $set: { identityVerified: { $and: [
             { $eq: ["$webSiteKycStatus", "verified"] },

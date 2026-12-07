@@ -12,9 +12,13 @@ const CLIENT_ID = String(process.env.BACKOFFICE_CLIENT_ID || "").trim();
 export const callPerfectFlow = async (path, {
     method = "GET",
     body,
-    timeoutMs = 12000
+    timeoutMs = 12000,
+    extraHeaders = {}
 } = {}) => {
-    if (!CLIENT_ID || !/^[A-Za-z0-9._:-]{1,120}$/.test(CLIENT_ID)) {
+    const clientId = String(process.env.BACKOFFICE_CLIENT_ID || CLIENT_ID || "").trim();
+    const bridgeSecret = process.env.BACKOFFICE_CLIENT_BRIDGE_SECRET || process.env.PERFECT_FLOW_INTERNAL_BACKOFFICE_SECRET || BRIDGE_SECRET;
+    const baseUrl = (process.env.PERFECT_FLOW_INTERNAL_URL || PERFECT_FLOW_URL || "http://127.0.0.1:4000").replace(/\/+$/, "");
+    if (!clientId || !/^[A-Za-z0-9._:-]{1,120}$/.test(clientId)) {
         const tenantNotConfiguredError = new Error("No hay un comercio configurado para este Backoffice.");
         tenantNotConfiguredError.status = 503;
         tenantNotConfiguredError.code = "TENANT_NOT_CONFIGURED";
@@ -25,13 +29,14 @@ export const callPerfectFlow = async (path, {
         const headers = Object.assign(
             {
                 "Content-Type": "application/json",
-                "X-Backoffice-Secret": BRIDGE_SECRET,
-                "X-Backoffice-Client-Id": CLIENT_ID
+                "X-Backoffice-Secret": bridgeSecret,
+                "X-Backoffice-Client-Id": clientId
             },
-            await getCloudRunHeaders(PERFECT_FLOW_URL),
+            extraHeaders,
+            await getCloudRunHeaders(baseUrl),
         );
         response = await fetch(
-            `${PERFECT_FLOW_URL}/internal/backoffice${path}`,
+            `${baseUrl}/internal/backoffice${path}`,
             Object.assign(
                 {},
                 { method, headers },
@@ -49,7 +54,7 @@ export const callPerfectFlow = async (path, {
             "BACKOFFICE_TRANSPORT_ERROR",
             {
                 method,
-                path: path.startsWith("/pld/") ? "/pld/[private]" : path,
+                path: path.startsWith("/pld/") ? "/pld/[private]" : path.startsWith("/identity-corrections/") ? "/identity-corrections/[private]" : path,
                 causeCode: error.cause?.code
             },
         );

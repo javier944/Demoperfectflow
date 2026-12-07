@@ -22,7 +22,34 @@ const database = value => {
     } catch { throw invalid("Configura una URI MongoDB con usuario y base explícita."); }
 };
 
-export function validateInstallation(input, environment) {
+/** AWS se prepara explícitamente en Virginia; nunca se habilita desde la descarga de .env. */
+export function validateAwsLivenessInstallation(input, environment, previous = {}) {
+    const value = (key, fallback = "") => {
+        const supplied = input[key] === undefined ? previous[key] : input[key];
+        if (supplied == null || supplied === "") return fallback;
+        if (typeof supplied !== "string" || /[\r\n\0]/.test(supplied)) throw invalid("AWS: configuración no válida.");
+        return supplied.trim() || fallback;
+    };
+    const awsRegion = value("awsRegion", "us-east-1");
+    const awsLivenessRegion = value("awsLivenessRegion", "us-east-1");
+    if (awsRegion !== "us-east-1" || awsLivenessRegion !== "us-east-1") {
+        throw invalid("AWS: utiliza Virginia (us-east-1), la región autorizada para esta instalación.");
+    }
+    const awsLivenessStreamRoleArn = value("awsLivenessStreamRoleArn");
+    if (awsLivenessStreamRoleArn && (awsLivenessStreamRoleArn.length > 600 || !/^arn:aws:iam::\d{12}:role\/(?:[A-Za-z0-9_+=,.@-]+\/)*[A-Za-z0-9_+=,.@-]{1,64}$/.test(awsLivenessStreamRoleArn))) {
+        throw invalid("AWS: indica el ARN del rol IAM de captura, no sus credenciales.");
+    }
+    const awsProfile = value("awsProfile");
+    if (awsProfile && (environment !== "development" || !/^[A-Za-z0-9_.@+-]{1,100}$/.test(awsProfile))) {
+        throw invalid("AWS: el nombre de perfil local es válido únicamente en desarrollo.");
+    }
+    if (input.awsLivenessCaptureEnabled !== undefined && input.awsLivenessCaptureEnabled !== false && input.awsLivenessCaptureEnabled !== "false") {
+        throw invalid("AWS: el aprovisionamiento no habilita captura real. Completa las verificaciones antes de activarla.");
+    }
+    return { awsRegion, awsLivenessRegion, awsLivenessStreamRoleArn, awsProfile, awsLivenessCaptureEnabled: false };
+}
+
+export function validateInstallation(input, environment, previous = {}) {
     const api = database(input.apiMongoUri);
     const reports = database(input.reportingUri);
     const backoffice = database(input.backofficeMongoUri);
@@ -56,12 +83,14 @@ export function validateInstallation(input, environment) {
     const backofficeOrigin = installationOrigin(input.backofficeOrigin, environment);
     const enterpriseUrl = installationOrigin(input.enterpriseUrl, environment);
     return { api, reports, backoffice, apiUrl, apiPublicUrl, backofficeUrl, backofficeOrigin,
-        enterpriseUrl, verificamexApiKey: text(input.verificamexApiKey), webhookUrl, webhookSecret };
+        enterpriseUrl, verificamexApiKey: text(input.verificamexApiKey), webhookUrl, webhookSecret,
+        awsLiveness: validateAwsLivenessInstallation(input, environment, previous) };
 }
 
-export function prepareInstallation(clientId, environment, input, pldEvidenceKey = randomSecret()) {
+export function prepareInstallation(clientId, environment, input, pldEvidenceKey = randomSecret(), previous = {}) {
     if (!["development", "production"].includes(environment)) throw invalid("Entorno inválido.");
-    const config = validateInstallation(input, environment);
+    const config = validateInstallation(input, environment, previous);
+    const aws = config.awsLiveness;
     const infrastructureSecret = randomSecret();
     const billingSecret = randomSecret();
     const variables = {
@@ -72,9 +101,14 @@ export function prepareInstallation(clientId, environment, input, pldEvidenceKey
         PERFECT_FLOW_PUBLIC_URL: config.apiPublicUrl,
         VERIFICAMEX_API_KEY: config.verificamexApiKey,
         VERIFICAMEX_WEBHOOK_URL: config.webhookUrl, VERIFICAMEX_WEBHOOK_SECRET: config.webhookSecret,
-        PERFECT_FLOW_PORTAL_EMBED_ORIGINS: config.backofficeOrigin
+        PERFECT_FLOW_PORTAL_EMBED_ORIGINS: config.backofficeOrigin,
+        AWS_REGION: aws.awsRegion,
+        AWS_REKOGNITION_LIVENESS_REGION: aws.awsLivenessRegion,
+        AWS_LIVENESS_CAPTURE_ENABLED: "false",
+        ...(aws.awsLivenessStreamRoleArn ? { AWS_LIVENESS_STREAM_ROLE_ARN: aws.awsLivenessStreamRoleArn } : {}),
+        ...(aws.awsProfile ? { AWS_PROFILE: aws.awsProfile } : {})
     };
-    return { clientId, environment, infrastructureSecret, files: { "perfect-flow-api": formatEnvironment(variables) } };
+    return { clientId, environment, infrastructureSecret, awsLiveness: aws, files: { "perfect-flow-api": formatEnvironment(variables) } };
 }
 
 export function finishInstallation(clientId, environment, input, credentials) {
@@ -88,6 +122,7 @@ export function finishInstallation(clientId, environment, input, credentials) {
             PERFECT_FLOW_READONLY_MONGO_URI: config.reports.uri, PERFECT_FLOW_INTERNAL_URL: config.apiUrl,
             BACKOFFICE_JWT_SECRET: credentials.BACKOFFICE_JWT_SECRET,
             BACKOFFICE_CLIENT_BRIDGE_SECRET: credentials.BACKOFFICE_CLIENT_BRIDGE_SECRET,
+            ...(credentials.PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET ? { PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET: credentials.PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET } : {}),
             ENTERPRISE_REPORTING_URL: config.enterpriseUrl, ENTERPRISE_REPORTING_SECRET: credentials.ENTERPRISE_REPORTING_SECRET,
             MFA_ENCRYPTION_KEY: mfaKey
         }),

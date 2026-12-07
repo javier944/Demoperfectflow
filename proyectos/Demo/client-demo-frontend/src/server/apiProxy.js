@@ -8,9 +8,9 @@ const allowedRequestHeaders = [
 ];
 const allowedResponseHeaders = [
     "content-type", "cache-control", "x-request-id", "retry-after", "x-demo-session", "set-cookie",
-    "content-security-policy", "x-frame-options", "referrer-policy", "cross-origin-resource-policy"
+    "content-security-policy", "x-frame-options", "referrer-policy", "cross-origin-resource-policy", "permissions-policy"
 ];
-const bankPortalPaths = /^\/(?:withdrawal|account-verification|withdrawal-api|account-verification-api|shared|portal-assets|withdrawal-assets|account-verification-assets)\//;
+const bankPortalPaths = /^\/(?:withdrawal|account-verification|withdrawal-api|account-verification-api|identity-liveness|identity-liveness-api|identity-session|identity-session-api|identity-session-assets|shared|portal-assets|withdrawal-assets|withdrawal-liveness-assets|identity-liveness-assets|account-verification-assets)\//;
 
 function sendBackendUnavailable(res) {
     if (res.headersSent) {
@@ -38,6 +38,9 @@ export function createDemoApiProxy(backendUrl, configuredAudience) {
         for (const name of allowedRequestHeaders) {
             if (req.headers[name] !== undefined) headers[name] = req.headers[name];
         }
+        // Sólo el recurso OpenCV público admite compresión negociada, sin cambiar las API JSON.
+        const openCVAsset = url.pathname === "/shared/opencv-5.0.0.js";
+        if (openCVAsset && req.headers["accept-encoding"]) headers["accept-encoding"] = req.headers["accept-encoding"];
         const portalRoute = url.pathname.startsWith("/client-api/demo-lab/public/");
         if (url.pathname.startsWith("/client-api/")) {
             const session = /(?:^|;\s*)(pf_demo_session=[\w.-]+)(?=;|$)/.exec(req.headers.cookie || "")?.[1];
@@ -57,6 +60,11 @@ export function createDemoApiProxy(backendUrl, configuredAudience) {
             for (const name of allowedResponseHeaders) {
                 if (name === "set-cookie" && !portalRoute) continue;
                 if (response.headers[name] !== undefined) responseHeaders[name] = response.headers[name];
+            }
+            if (openCVAsset) {
+                for (const name of ["content-encoding", "vary"]) {
+                    if (response.headers[name] !== undefined) responseHeaders[name] = response.headers[name];
+                }
             }
             res.writeHead(response.statusCode || 502, responseHeaders);
             response.on("error", () => res.destroy());

@@ -261,10 +261,21 @@ test("Postman: el cliente 1 usa su propio entorno y las sesiones PLD no sustituy
     assert.deepEqual(result.saved, { pldSessionId: "pld-test" });
 });
 
-test("Postman: PLD belongs to the existing withdrawal portal, not the Demo", () => {
-    assert.equal(items.filter(item => urlOf(item).includes("/client-api/kyc/real/")).length, 0);
+test("Postman: alta KYC real separada de la captura PLD del retiro; no existen llamadas de simulación", () => {
+    const enrollment = items.filter(item => urlOf(item).includes("/client-api/kyc/real/"));
+    assert.equal(enrollment.length, 3);
+    assert.ok(enrollment.some(item => urlOf(item).endsWith("/consent") && item.request.method === "GET"));
+    assert.deepEqual(JSON.parse(enrollment.find(item => item.request.method === "POST").request.body.raw),
+        { biometricConsent: true, consentVersion: "{{pldConsentVersion}}" });
+    assert.ok(items.every(item => !/\/client-api\/(?:kyc\/(?:simulation\/complete|sandbox\/approve)|deposits\/simulate)$/.test(urlOf(item))));
     const portal = items.filter(item => urlOf(item).startsWith("{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/pld/"));
-    assert.equal(portal.length, 10);
+    assert.equal(portal.length, 12);
+    const credentials = portal.find(item => urlOf(item).endsWith("/aws-credentials"));
+    assert.equal(credentials?.request.method, "POST");
+    assert.deepEqual(JSON.parse(credentials.request.body.raw), {});
+    assert.equal(credentials.event, undefined);
+    assert.ok(portal.some(item => urlOf(item).endsWith("/aws-complete")));
+    assert.equal(items.filter(item => urlOf(item).includes("/api/provider-costs")).length, 0);
     const domicile = portal.filter(item => urlOf(item).endsWith("/pld/domicile")).map(item => JSON.parse(item.request.body.raw));
     assert.ok(domicile.some(body => body.matchesIne === true && body.contentBase64 === undefined));
     assert.ok(domicile.some(body => body.matchesIne === false && body.address.city && body.contentBase64 === "{{pldDocumentBase64}}"));
@@ -285,4 +296,30 @@ test("Postman: PLD belongs to the existing withdrawal portal, not the Demo", () 
         fake({ data: { sessionId: "pld-portal-test" } }, 201));
     assert.deepEqual(result.failed, []);
     assert.deepEqual(result.saved, { pldSessionId: "pld-portal-test" });
+});
+
+test("Postman documenta asignaciones compatibles de identidad y los costos internos dentro de Facturación", () => {
+    const assignments = { ine_ocr_front: "verificamex", ine_ocr_back: "verificamex", face_comparison: "verificamex", face_liveness: "verificamex", ine_nominal: "verificamex", curp_renapo: "verificamex" };
+    const identityPuts = items.filter(item => item.request.method === "PUT" && /\/identity-providers(?:\?|$)/.test(urlOf(item)));
+    assert.equal(identityPuts.length, 2);
+    for (const item of identityPuts) {
+        const body = JSON.parse(item.request.body.raw.replace("{{identityProviderVersion}}", "0"));
+        const policy = body.settings || body;
+        assert.equal(policy.primaryProvider, "verificamex");
+        assert.equal(policy.officialComplement, "verificamex");
+        assert.equal(policy.providers.aws.enabled, false);
+        assert.deepEqual(policy.serviceAssignments, assignments);
+    }
+    const costs = items.find(item => item.request.method === "GET" && urlOf(item).startsWith("{{enterpriseUrl}}/api/billing/provider-costs?"));
+    assert.ok(costs);
+    assert.match(urlOf(costs), /clientId=\{\{clientId\}\}/);
+    assert.ok(costs.request.header.some(header => header.key === "Authorization" && header.value === "Bearer {{enterpriseToken}}"));
+    const put = items.find(item => item.request.method === "PUT" && urlOf(item) === "{{enterpriseUrl}}/api/billing/provider-rates");
+    assert.ok(put);
+    assert.deepEqual(JSON.parse(put.request.body.raw), { clientId: "{{clientId}}", provider: "aws", service: "face_comparison", unitCostUsd: 0.001, active: true, expectedVersion: 0, reason: "Tarifa de referencia revisada para ensayo" });
+    const applyReferences = items.find(item => item.request.method === "POST" && urlOf(item) === "{{enterpriseUrl}}/api/billing/provider-rates/apply-references");
+    assert.ok(applyReferences);
+    assert.deepEqual(JSON.parse(applyReferences.request.body.raw), { clientId: "{{clientId}}", reason: "Aplicar referencias revisadas a servicios sin tarifa" });
+    assert.ok(applyReferences.request.header.some(header => header.key === "Authorization" && header.value === "Bearer {{enterpriseToken}}"));
+    assert.equal(items.filter(item => urlOf(item).startsWith("{{backofficeUrl}}/api/billing/provider-costs")).length, 0);
 });

@@ -5,6 +5,8 @@ import { readOnly } from "../readOnly.js";
 // Registra un intento antes del POST externo. Permite recuperar el cargo sin repetir
 // la consulta y distingue un error real del proveedor de un resultado de red incierto.
 const providerBillingAttemptSchema = new Schema({
+    bankProvider: String, orderAccepted: Boolean, fallbackUsed: Boolean,
+    providerAttempts: [{ _id: false, id: String, provider: String, status: String, startedAt: Date, trackingCode: String, notSentConfirmed: Boolean }],
     id: {
         type: String,
         required: true

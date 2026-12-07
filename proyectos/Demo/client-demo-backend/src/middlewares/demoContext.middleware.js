@@ -9,7 +9,7 @@ import { defaultScenarioId, isCustomScenarioId, selectDemoScenario } from "../co
 export const demoSessionContext = (scenario, includeScenario = true) => {
     const previousUser = (process.env.DEMO_WEBSITE_USERNAME_ID || process.env.DEMO_WEB_SITE_ID)?.trim();
     const selected = scenario || (!previousUser ? selectDemoScenario() : null);
-    const values = [process.env.PERFECT_FLOW_API_URL?.trim().replace(/\/+$/, ""), process.env.PERFECT_FLOW_CLIENT_ID?.trim(), selected?.websiteUsernameId || previousUser];
+    const values = [process.env.PERFECT_FLOW_API_URL?.trim().replace(/\/+$/, ""), process.env.PERFECT_FLOW_CLIENT_ID?.trim(), selected?.websiteUsernameId || previousUser || "new-real-profile"];
     if (values.some(value => !value)) return null;
     if (selected && includeScenario) values.push(selected.id);
     return createHash("sha256").update(JSON.stringify(values)).digest("hex");
@@ -23,7 +23,7 @@ export const requireCurrentDemoContext = (req, res, next) => {
     const id = req.get("X-Demo-Scenario");
     if (id) {
         req.demoScenario = selectDemoScenario(id);
-        if (!req.demoScenario) {
+        if (!req.demoScenario || (req.demoScenario.custom && req.demoScenario.operatorId !== req.demoPortalOperatorId)) {
             res.setHeader("Cache-Control", "no-store");
             if (isCustomScenarioId(id)) {
                 return res.status(409).json({ success: false, code: "DEMO_SCENARIO_EXPIRED", message: "La captura del laboratorio expiró. Vuelve a guardar los datos." });

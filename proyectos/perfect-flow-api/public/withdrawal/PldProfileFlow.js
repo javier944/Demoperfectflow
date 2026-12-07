@@ -1,3 +1,5 @@
+import { sessionErrorMessage } from "../shared/sessionMessage.js";
+
 /** Datos que faltan en el expediente; el contacto siempre proviene del casino. */
 export default class PldProfileFlow {
     constructor({ container, requirements, submit, isCurrent }) {
@@ -61,7 +63,7 @@ export default class PldProfileFlow {
             if (!this.isCurrent() || button.disabled || !form.reportValidity()) return;
             button.disabled = true;
             try { await this.submit(this.read()); }
-            catch (error) { if (this.isCurrent()) status.textContent = error.message; }
+            catch (error) { if (this.isCurrent()) status.textContent = sessionErrorMessage(error); }
             finally { button.disabled = false; }
         };
         this.container.append(form);

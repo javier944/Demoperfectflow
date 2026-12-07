@@ -45,7 +45,7 @@ export const recordProviderCharge = async (attempt, mongoSession = null) => {
     const owner = { id: attempt.id, clientId: attempt.clientId };
     const current = await ProviderBillingAttempt.findOne(owner).session(mongoSession);
     const eventType = current && bankBillingEventType(current.source);
-    if (!current || !eventType || !["stp", "verificamex"].includes(current.bankProvider) ||
+    if (!current || !eventType || current.bankProvider !== "verificamex" ||
         !current.orderAccepted || !current.providerResponded || !current.trackingCode ||
         current.status !== "completed" || !current.providerEvidenceAppliedAt ||
         !["pending", "registered"].includes(current.billingState) || NON_BILLABLE_BANK_ERRORS.includes(current.errorCode)) return null;
@@ -405,7 +405,7 @@ export const createBillableClabeValidation = async (clabe, context) => {
 
 /** Asocia el resultado definitivo al intento aceptado y registra su único cargo. */
 export const recordVerificationCharge = async (verification, now = getDateTimeParts(), mongoSession = null, providerStatus = null) => {
-    if (!["stp", "verificamex"].includes(verification.bankProvider) || !bankBillingEventType(verification.source) ||
+    if (verification.bankProvider !== "verificamex" || !bankBillingEventType(verification.source) ||
         !verification.trackingCode || !["verified", "review", "rejected", "error"].includes(verification.status) ||
         NON_BILLABLE_BANK_ERRORS.includes(verification.errorCode)) return null;
     if (!mongoSession) return inTransaction(session => recordVerificationCharge(verification, now, session, providerStatus));
@@ -593,6 +593,7 @@ export const reconcileProviderCharges = async () => {
         }
     }
     const attempts = await ProviderBillingAttempt.find({
+        bankProvider: "verificamex",
         providerResponded: true,
         orderAccepted: true,
         status: "completed",

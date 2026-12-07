@@ -1,4 +1,5 @@
 import { exportPldExpedient, listPldIdentitySessions, listPldExpedients, getPldExpedient, downloadPldEvidence, reviewPldExpedientDocument, savePldExpedientProfile, savePldExpedientDeclarations, reviewPldExpedientDeclarations } from "../controllers/pld.controller.js";
+import { listIdentityCorrections, getIdentityCorrection, getIdentityCorrectionEvidence, decideIdentityCorrection } from "../controllers/identityCorrections.controller.js";
 import { getBankIncidents, updateBankIncident } from "../controllers/bankIncident.controller.js";
 import { previewMonitorDeletion, deleteMonitorEvents } from "../controllers/monitorDeletion.controller.js";
 import {
@@ -64,6 +65,11 @@ router.patch("/api/pld/expedients/:websiteUsernameId/documents/:documentId", all
 router.post("/api/pld/expedients/:websiteUsernameId/profile", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN), savePldExpedientProfile);
 router.post("/api/pld/expedients/:websiteUsernameId/declarations", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN), savePldExpedientDeclarations);
 router.post("/api/pld/expedients/:websiteUsernameId/declarations/review", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN), reviewPldExpedientDeclarations);
+// Correcciones de identidad: lectura alineada con PLD (admin/superadmin/auditor) y resolución exclusiva para admin/superadmin con aserción firmada.
+router.get("/api/identity-corrections", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN, ROLES.AUDITOR), listIdentityCorrections);
+router.get("/api/identity-corrections/:correctionId", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN, ROLES.AUDITOR), getIdentityCorrection);
+router.get("/api/identity-corrections/:correctionId/evidence", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN, ROLES.AUDITOR), getIdentityCorrectionEvidence);
+router.patch("/api/identity-corrections/:correctionId/decision", allowRoles(ROLES.ADMIN, ROLES.SUPERADMIN), decideIdentityCorrection);
 // La configuración y las decisiones se autorizan aquí, antes de usar el canal interno.
 router.get(
     "/api/risk/withdrawals",

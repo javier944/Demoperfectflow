@@ -32,7 +32,20 @@ const requests = [];
 const errors = [];
 let mode = "normal";
 let role = "admin";
-let pldPolicy = { version: 1, settings: { pldEnabled: false, currency: "MXN", pldWithdrawalNumber: 2, pldAccumulatedAmount: 1000, pldPrivacyNoticeVersion: "" }, pldIdentityEnabled: true };
+const identityFlags = { ine_ocr_front: false, ine_ocr_back: false, face_liveness: false,
+    face_comparison: false, ine_nominal: false, curp_renapo: false };
+let expectedRiskSettings = null;
+let pldPolicy = { version: 1, settings: { pldEnabled: false, currency: "MXN", pldWithdrawalNumber: 2, pldAccumulatedAmount: 1000,
+    pldPrivacyNoticeVersion: "", withdrawalIdentityEnabled: false, withdrawalIdentityServices: { ...identityFlags },
+    withdrawalIdentityNumber: 1, withdrawalIdentityAccumulatedAmount: 0, withdrawalIdentityValidityDays: 0, identityMatchMode: "balanced" },
+    pldIdentityEnabled: true, withdrawalIdentityAvailability: {
+        ine_ocr_front: { contracted: true, available: true, primaryProvider: "aws" },
+        ine_ocr_back: { contracted: false, available: false },
+        face_liveness: { contracted: true, available: true, primaryProvider: "aws" },
+        face_comparison: { contracted: true, available: true, primaryProvider: "aws" },
+        ine_nominal: { contracted: false, available: false },
+        curp_renapo: { contracted: true, available: false }
+    } };
 let documents = 0;
 const user = () => ({ id: "507f1f77bcf86cd799439011", username: "operador", role, mfaEnabled: true, mfaEnrollmentRequired: false });
 const alert = { _id: "aaaaaaaaaaaaaaaaaaaaaaaa", clientId: "1", websiteUsernameId: "usuario-B", sessionId: "retiro-B", type: "withdrawal", state: "open", createdAt: "2026-11-04T16:00:00Z", evaluation: { action: "review", score: 50, rules: [{ label: "Monto inusual", state: "triggered", points: 20, explanation: "Superó el umbral configurado." }] } };
@@ -52,7 +65,7 @@ await context.route("**/*", async route => {
             if (request.method() === "PUT") {
                 const body = request.postDataJSON();
                 assert.equal(body.version, pldPolicy.version);
-                assert.deepEqual(body.settings, { ...pldPolicy.settings, pldEnabled: !pldPolicy.settings.pldEnabled });
+                assert.deepEqual(body.settings, expectedRiskSettings || { ...pldPolicy.settings, pldEnabled: !pldPolicy.settings.pldEnabled });
                 pldPolicy = { ...pldPolicy, version: pldPolicy.version + 1, settings: body.settings };
             }
             return respond(pldPolicy);
@@ -116,7 +129,7 @@ try {
         await page.getByRole("button", {name:"Activar PLD",exact:true}).click();
         assert.equal(await pldCard.getByRole("button", {name:"Clientes verificados",exact:true}).count(), 0);
         assert.equal(requests.filter(item => item.path === "/api/pld/expedients").length, initialRequests);
-        await page.getByRole("button", {name:"Guardar parámetros PLD",exact:true}).click();
+        await page.getByRole("button", {name:"Guardar parámetros de identidad",exact:true}).click();
         await page.getByRole("button", {name:"Aceptar",exact:true}).click();
         await pldCard.getByRole("button", {name:"Clientes verificados",exact:true}).waitFor();
         assert.equal(pldPolicy.settings.pldEnabled, true);
@@ -143,13 +156,69 @@ try {
         await page.waitForFunction(() => document.querySelector(".pld-search-form input")?.value === "pld-fixture-pendiente");
         await page.goto(base + "/risk-rules.html");
         await page.getByRole("button", {name:"Desactivar PLD",exact:true}).click();
-        await page.getByRole("button", {name:"Guardar parámetros PLD",exact:true}).click();
+        await page.getByRole("button", {name:"Guardar parámetros de identidad",exact:true}).click();
         await page.getByRole("button", {name:"Aceptar",exact:true}).click();
         await pldCard.getByText(/Activa PLD y guarda la política/).waitFor();
         assert.equal(pldPolicy.settings.pldEnabled, false);
         assert.equal(await pldCard.locator(".pld-customer-list").count(), 0);
         await page.goto(base + "/pld.html?websiteUsernameId=pld-fixture-pendiente");
         await page.waitForFunction(() => document.querySelector(".pld-search-form input")?.value === "pld-fixture-pendiente");
+        await page.goto(base + "/dashboard.html");
+        await page.locator("#dashboardStatus").filter({hasText:"Indicadores actualizados"}).waitFor();
+    });
+    await check("Verificación adicional de retiro se habilita independientemente de PLD y conserva servicios", async () => {
+        await page.goto(base + "/risk-rules.html");
+        const card = page.locator("#withdrawal-identity-policy");
+        await card.waitFor();
+        const enable = card.locator("#withdrawalIdentityEnabled");
+        const front = card.locator("#withdrawalIdentityService_ine_ocr_front");
+        const liveness = card.locator("#withdrawalIdentityService_face_liveness");
+        const compare = card.locator("#withdrawalIdentityService_face_comparison");
+        assert.equal(await front.isDisabled(), true);
+        assert.equal(await enable.isChecked(), false);
+        await enable.check();
+        assert.equal(await front.isDisabled(), false);
+        assert.equal(await compare.isDisabled(), true);
+        await front.check();
+        assert.equal(await card.locator("#withdrawalIdentityService_ine_ocr_back").isDisabled(), true);
+        await liveness.check();
+        await compare.check();
+        await card.getByLabel("Vigencia de la evidencia anterior (días)").fill("5");
+        expectedRiskSettings = { ...pldPolicy.settings, withdrawalIdentityEnabled: true,
+            withdrawalIdentityServices: { ...identityFlags, ine_ocr_front: true, face_liveness: true, face_comparison: true },
+            withdrawalIdentityValidityDays: 5 };
+        await page.getByRole("button", {name:"Guardar parámetros de identidad", exact:true}).click();
+        await page.getByRole("button", {name:"Aceptar",exact:true}).click();
+        await card.locator("#withdrawalIdentityEnabled:checked").waitFor();
+        assert.equal(pldPolicy.settings.pldEnabled, false);
+        assert.equal(pldPolicy.settings.withdrawalIdentityEnabled, true);
+        await enable.uncheck();
+        expectedRiskSettings = { ...pldPolicy.settings, withdrawalIdentityEnabled: false };
+        await page.getByRole("button", {name:"Guardar parámetros de identidad", exact:true}).click();
+        await page.getByRole("button", {name:"Aceptar",exact:true}).click();
+        assert.equal(pldPolicy.settings.withdrawalIdentityEnabled, false);
+        assert.equal(pldPolicy.settings.withdrawalIdentityServices.face_comparison, true);
+        expectedRiskSettings = null;
+        await page.goto(base + "/dashboard.html");
+        await page.locator("#dashboardStatus").filter({hasText:"Indicadores actualizados"}).waitFor();
+    });
+    await check("Modo nominal se guarda con ejemplos y mantiene PLD e identidad adicional independientes", async () => {
+        await page.goto(base + "/risk-rules.html");
+        const card = page.locator("#identity-match-mode-policy");
+        await card.waitFor();
+        const selector = card.locator("#identityMatchMode");
+        assert.equal(await selector.inputValue(), "balanced");
+        await card.getByText(/Ejemplo: una diferencia ortográfica/).waitFor();
+        await card.getByText(/Ejemplo: una errata menor/).waitFor();
+        await card.getByText(/Ejemplo: si faltan comprobaciones confiables/).waitFor();
+        await selector.selectOption("strict");
+        expectedRiskSettings = { ...pldPolicy.settings, identityMatchMode: "strict" };
+        await page.getByRole("button", {name:"Guardar parámetros de identidad", exact:true}).click();
+        await page.getByRole("button", {name:"Aceptar", exact:true}).click();
+        assert.equal(pldPolicy.settings.identityMatchMode, "strict");
+        assert.equal(pldPolicy.settings.pldEnabled, false);
+        assert.equal(pldPolicy.settings.withdrawalIdentityEnabled, false);
+        expectedRiskSettings = null;
         await page.goto(base + "/dashboard.html");
         await page.locator("#dashboardStatus").filter({hasText:"Indicadores actualizados"}).waitFor();
     });

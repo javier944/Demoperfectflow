@@ -597,3 +597,149 @@ test("HTTP seis servicios incluyendo identidad PLD y SAT: cantidades diferentes,
     assert.equal(account.body.data.remainingUsd, 0);
     assert.equal(account.body.data.totalPaidUsd, 61.27);
 });
+
+test("HTTP identidad AWS e híbrida: tarifa independiente, cierre inmutable e idempotente; duplicado tardío no se factura", async () => {
+    const clientId = "aws-billing-company";
+    store.list("merchantcompanies").push({ clientId, active: true });
+    for (const [eventType, unitPrice] of [["pld_identity_verification", 2.50], ["pld_identity_verification_aws", 1.25]]) {
+        assert.equal((await api("PUT", '/api/companies/' + clientId + "/billing-rates", {
+            eventType, unitPrice, currency: "USD", active: true,
+        })).status, 200);
+    }
+    for (const [id, eventType, source] of [
+        ["aws-ev-1", "pld_identity_verification_aws", "aws_verificamex_hybrid"],
+        ["aws-ev-2", "pld_identity_verification_aws", "aws_only"],
+        ["vmx-ev-1", "pld_identity_verification", "verificamex_v3"]
+    ]) {
+        store.list("billingevents").push({
+            _id: id, clientId, websiteUsernameId: "player-" + id, eventType,
+            verificationSource: source, referenceType: "pld_identity_session",
+            referenceId: "session-" + id, quantity: 1, status: "billable",
+            createdDate: "2026-09-10", createdTime: "11:00:00",
+            billedDate: null, commercialStatementId: null
+        });
+    }
+    const previewPath = '/api/companies/' + clientId + "/billing-preview?startDate=2026-09-01&endDate=2026-09-30";
+    assert.equal((await api("GET", previewPath)).body.data.totals.amountUsd, 5);
+    const report = await api("GET", '/api/reports/billing?startDate=2026-09-01&endDate=2026-09-30&clientId=' + clientId + "&eventType=pld_identity_verification_aws");
+    assert.equal(report.status, 200);
+    assert.equal(report.body.data.total, 2);
+    assert.equal(report.body.data.billingTotals.amountUsd, 2.50);
+    assert.deepEqual(new Set(report.body.data.rows.map(row => row.verificationSource)), new Set(["aws_verificamex_hybrid", "aws_only"]));
+    const closingPath = '/api/companies/' + clientId + "/billing-closings";
+    const first = await api("POST", closingPath, { month: "2026-09" });
+    assert.ok([200, 201].includes(first.status), JSON.stringify(first.body));
+    assert.equal(first.body.data.eventCount, 3);
+    assert.equal(first.body.data.amountUsd, 5);
+    const same = await api("POST", closingPath, { month: "2026-09" });
+    assert.equal(same.status, 200);
+    assert.equal(same.body.data.id, first.body.data.id);
+    assert.equal(store.list("billingusdclosingevents").filter(row => row.clientId === clientId).length, 3);
+    assert.equal((await api("PUT", '/api/companies/' + clientId + "/billing-rates", {
+        eventType: "pld_identity_verification_aws", unitPrice: 9, currency: "USD", active: true,
+    })).status, 200);
+    assert.equal((await api("GET", previewPath)).body.data.totals.amountUsd, 5);
+    const paid = await api("POST", closingPath + "/" + first.body.data.id + "/paid", { reference: "AWS-FIXTURE-PAID" });
+    assert.equal(paid.status, 200);
+    assert.equal(paid.body.data.status, "paid");
+
+    // Simula un registro histórico anómalo de una segunda modalidad para la misma sesión,
+    // incluso si llega en otro período y se filtra por un solo concepto.
+    store.list("billingevents").push({
+        _id: "late-duplicate", clientId, websiteUsernameId: "player-aws-ev-1",
+        referenceType: "pld_identity_session", referenceId: "session-aws-ev-1",
+        eventType: "pld_identity_verification", quantity: 1, status: "billable",
+        verificationSource: "verificamex_v3", createdDate: "2026-10-02", createdTime: "08:00:00",
+        billedDate: null, commercialStatementId: null
+    });
+    const lateReport = await api("GET", '/api/reports/billing?startDate=2026-10-01&endDate=2026-10-31&clientId=' + clientId + "&eventType=pld_identity_verification");
+    assert.equal(lateReport.status, 200);
+    assert.equal(lateReport.body.data.rows[0].pricingIssue, "DUPLICATED_PLD_BILLING_SESSION");
+    assert.equal(lateReport.body.data.rows[0].amountUsd, null);
+    assert.equal(lateReport.body.data.billingTotals.unpricedEvents, 1);
+    assert.equal((await api("GET", previewPath)).body.data.totals.amountUsd, 5, "el cierre pagado conserva sus importes");
+    const blocked = await api("POST", closingPath, { month: "2026-10" });
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.body.code, "DUPLICATED_PLD_BILLING_SESSION");
+    assert.equal(store.list("billingusdclosingevents").filter(row => row.clientId === clientId).length, 3, "sin nuevos cargos");
+});
+
+test("HTTP AWS sin tarifa no hereda precio Verificamex, cero explícito y reporte Backoffice por comercio", async () => {
+    const clientId = "1";
+    const range = "startDate=2026-07-01&endDate=2026-07-31&clientId=1&eventType=pld_identity_verification_aws";
+    const path = "/api/reports/billing?" + range;
+    for (const [id, client, status, eventType, source] of [
+        ["aws-missing", "1", "billable", "pld_identity_verification_aws", "aws_verificamex_hybrid"],
+        ["aws-cancelled", "1", "cancelled", "pld_identity_verification", "verificamex_v3"],
+        ["aws-other-client", "2", "billable", "pld_identity_verification", "verificamex_v3"]
+    ]) {
+        store.list("billingevents").push({
+            _id: id, clientId: client, websiteUsernameId: "player-" + id,
+            referenceType: "pld_identity_session", referenceId: "shared-session-reference",
+            eventType, verificationSource: source, quantity: 1, status,
+            createdDate: "2026-07-10", createdTime: "10:00:00", billedDate: null,
+            commercialStatementId: null
+        });
+    }
+    assert.equal((await api("PUT", "/api/companies/1/billing-rates", {
+        eventType: "pld_identity_verification", unitPrice: 2, currency: "USD", active: true
+    })).status, 200);
+    for (const [origin, token] of [[base, adminToken], [backofficeBase, backofficeToken]]) {
+        const result = await api("GET", path, null, token, origin);
+        assert.equal(result.status, 200, JSON.stringify(result.body));
+        assert.equal(result.body.data.total, 1);
+        assert.equal(result.body.data.rows[0].eventType, "pld_identity_verification_aws");
+        assert.equal(result.body.data.rows[0].pricingIssue, "RATE_NOT_AVAILABLE");
+        assert.equal(result.body.data.rows[0].amountUsd, null);
+        assert.equal(result.body.data.billingTotals.unpricedEvents, 1);
+    }
+    const blocked = await api("POST", "/api/companies/1/billing-closings", { month: "2026-07" });
+    assert.equal(blocked.status, 422);
+    assert.equal(blocked.body.code, "BILLING_NOT_CONFIRMED");
+    assert.equal((await api("PUT", "/api/companies/1/billing-rates", {
+        eventType: "pld_identity_verification_aws", unitPrice: 0, currency: "USD", active: true
+    })).status, 200);
+    const result = await api("GET", path, null, backofficeToken, backofficeBase);
+    assert.equal(result.body.data.rows[0].amountUsd, 0);
+    assert.equal(result.body.data.rows[0].pricingIssue, null);
+    assert.equal(result.body.data.billingTotals.unpricedEvents, 0);
+    const closed = await api("POST", "/api/companies/1/billing-closings", { month: "2026-07" });
+    assert.ok([200, 201].includes(closed.status), JSON.stringify(closed.body));
+    assert.equal(closed.body.data.eventCount, 1);
+    assert.equal(closed.body.data.amountUsd, 0);
+});
+
+test("HTTP dos conceptos PLD en la misma sesión sin cerrar: ambos quedan sin importe hasta conciliación", async () => {
+    const clientId = "pld-duplicate-company";
+    store.list("merchantcompanies").push({ clientId, active: true });
+    for (const [eventType, source] of [
+        ["pld_identity_verification", "verificamex_v3"],
+        ["pld_identity_verification_aws", "aws_verificamex_hybrid"]
+    ]) {
+        assert.equal((await api("PUT", "/api/companies/" + clientId + "/billing-rates", {
+            eventType, unitPrice: 2, currency: "USD", active: true,
+        })).status, 200);
+        store.list("billingevents").push({
+            _id: clientId + eventType, clientId, websiteUsernameId: "player-pld",
+            referenceType: "pld_identity_session", referenceId: "conflicting-session",
+            eventType, verificationSource: source, quantity: 1, status: "billable",
+            createdDate: "2026-07-10", createdTime: "10:00:00",
+            billedDate: null, commercialStatementId: null,
+        });
+    }
+    const dates = "?startDate=2026-07-01&endDate=2026-07-31";
+    const preview = await api("GET", "/api/companies/" + clientId + "/billing-preview" + dates);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.data.totals.unpricedEvents, 2);
+    assert.equal(preview.body.data.totals.amountUsd, 0);
+    for (const eventType of ["pld_identity_verification", "pld_identity_verification_aws"]) {
+        const report = await api("GET", "/api/reports/billing" + dates + "&clientId=" + clientId + "&eventType=" + eventType);
+        assert.equal(report.status, 200);
+        assert.equal(report.body.data.rows[0].pricingIssue, "DUPLICATED_PLD_BILLING_SESSION");
+        assert.equal(report.body.data.rows[0].amountUsd, null);
+    }
+    const closed = await api("POST", "/api/companies/" + clientId + "/billing-closings", { month: "2026-07" });
+    assert.equal(closed.status, 409);
+    assert.equal(closed.body.code, "DUPLICATED_PLD_BILLING_SESSION");
+    assert.equal(store.list("billingusdclosingevents").filter(row => row.clientId === clientId).length, 0);
+});

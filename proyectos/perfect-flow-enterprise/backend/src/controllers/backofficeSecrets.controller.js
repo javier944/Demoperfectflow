@@ -6,7 +6,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { issueCompanyApiCredential } from "../services/companyCredential.service.js";
 import { recordAudit } from "../services/audit.service.js";
 import { callPerfectFlow } from "../services/perfectFlow.service.js";
-import { encryptBackofficeSecret, activateBackofficeBridge } from "../services/backofficeSecrets.service.js";
+import { encryptBackofficeSecret, activateBackofficeBridge, activateOperatorAssertionCredential } from "../services/backofficeSecrets.service.js";
 /**
  * Devuelve únicamente los datos públicos del estado del enlace.
  */
@@ -16,8 +16,10 @@ const publicStatus = (clientId, record) => {
         configured: Boolean(record),
         jwtSecretConfigured: Boolean(record?.jwtSecret),
         bridgeSecretConfigured: Boolean(record?.bridgeSecret),
+        operatorAssertionSecretConfigured: Boolean(record?.operatorAssertionSecret),
         reportingSecretConfigured: Boolean(record?.reportingSecretHash),
         bridgeStatus: record?.bridgeStatus || "not_configured",
+        operatorAssertionStatus: record?.operatorAssertionStatus || (record?.operatorAssertionSecret ? record?.bridgeStatus || "pending_activation" : "not_configured"),
         lastRotatedAt: record?.updatedAt || null,
         // Nunca incluir ciphertext/IV/secretos en GET ni en reportes.
         secretDelivery: "one_time_on_generation"
@@ -170,28 +172,38 @@ export const generateBackofficeSecrets = async (req, res, next) => {
         // El secreto del puente no queda activo en la API operativa hasta su instalación segura.
         const jwtSecret = randomBytes(32).toString("hex");
         const bridgeSecret = randomBytes(32).toString("hex");
+        const operatorAssertionSecret = randomBytes(32).toString("hex");
         const reportingSecret = randomBytes(32).toString("hex");
         // MFA se emite para una instalacion nueva, nunca se reemplaza en una rotacion ordinaria.
         const mfaKey = !previous ? randomBytes(32).toString("hex") : null;
         const now = new Date();
+        const nextOperatorVersion = Number(previous?.operatorAssertionVersion || 0) + 1;
         const update = {
             jwtSecret: encryptBackofficeSecret(jwtSecret),
             bridgeSecret: encryptBackofficeSecret(bridgeSecret),
+            operatorAssertionSecret: encryptBackofficeSecret(operatorAssertionSecret),
             reportingSecretHash: createHash("sha256").update(reportingSecret).digest("hex"),
             bridgeStatus: "pending_activation",
+            operatorAssertionStatus: "pending_activation",
+            operatorAssertionVersion: nextOperatorVersion,
             updatedAt: now,
             updatedBy: req.user.username
         };
+        const previousOpVersion = Number(previous?.operatorAssertionVersion || 0);
         const filter = Object.assign(
             {},
             {
                 clientId
             },
-            rotate ? {} : {
-                jwtSecret: {
-                    $exists: false
-                }
-            },
+            rotate
+                ? (previous?.operatorAssertionVersion !== undefined
+                    ? { operatorAssertionVersion: previousOpVersion }
+                    : { $or: [{ operatorAssertionVersion: { $exists: false } }, { operatorAssertionVersion: 0 }] })
+                : {
+                    jwtSecret: {
+                        $exists: false
+                    }
+                },
         );
         let result;
         try {
@@ -230,15 +242,17 @@ export const generateBackofficeSecrets = async (req, res, next) => {
         }
         let activationError = null;
         try {
-            await activateBackofficeBridge(clientId, update.bridgeSecret);
+            await activateBackofficeBridge(clientId, update.bridgeSecret, update.operatorAssertionSecret, nextOperatorVersion);
             await MerchantBackofficeSecret.updateOne(
                 {
                     clientId,
-                    "bridgeSecret.ciphertext": update.bridgeSecret.ciphertext
+                    "bridgeSecret.ciphertext": update.bridgeSecret.ciphertext,
+                    operatorAssertionVersion: nextOperatorVersion
                 },
                 {
                     $set: {
                         bridgeStatus: "active",
+                        operatorAssertionStatus: "active",
                         activatedAt: new Date()
                     }
                 },
@@ -275,6 +289,7 @@ export const generateBackofficeSecrets = async (req, res, next) => {
         } else if (includeApiKey) apiCredentialStatus = "pending";
         const packageCredentials = {
             BACKOFFICE_JWT_SECRET: jwtSecret, BACKOFFICE_CLIENT_BRIDGE_SECRET: bridgeSecret,
+            PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET: operatorAssertionSecret,
             ENTERPRISE_REPORTING_SECRET: reportingSecret, MFA_ENCRYPTION_KEY: mfaKey,
             PERFECT_FLOW_API_KEY: apiKey
         };
@@ -289,6 +304,7 @@ export const generateBackofficeSecrets = async (req, res, next) => {
                 BACKOFFICE_CLIENT_ID: clientId,
                 BACKOFFICE_JWT_SECRET: jwtSecret,
                 BACKOFFICE_CLIENT_BRIDGE_SECRET: bridgeSecret,
+                PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET: operatorAssertionSecret,
                 ENTERPRISE_REPORTING_SECRET: reportingSecret,
                 ...(mfaKey ? { MFA_ENCRYPTION_KEY: mfaKey } : {}),
                 ...(apiKey ? { PERFECT_FLOW_CLIENT_ID: clientId, PERFECT_FLOW_API_KEY: apiKey } : {}),
@@ -296,6 +312,7 @@ export const generateBackofficeSecrets = async (req, res, next) => {
                 apiCredentialStatus,
                 environment: process.env.NODE_ENV === "production" ? "production" : "development",
                 bridgeStatus: activationError ? "pending_activation" : "active",
+                operatorAssertionStatus: activationError ? "pending_activation" : "active",
                 warning: activationError ? "No se activó en Perfect Flow API. Reintenta desde Enterprise antes de utilizar este secreto." : "El secreto ya está activo en Perfect Flow API. Instálalo solo en el backend del Backoffice de este comercio. Reinicia el Backoffice; la rotación invalida sesiones JWT anteriores."
             },
             requestId: req.requestId
@@ -379,9 +396,12 @@ export const retryBackofficeActivation = async (req, res, next) => {
                 requestId: req.requestId
             });
         }
+        const storedOpVersion = stored.operatorAssertionSecret
+            ? (Number(stored.operatorAssertionVersion || 0) >= 1 ? Number(stored.operatorAssertionVersion) : 1)
+            : undefined;
         try {
-            // Reutiliza el secreto cifrado existente sin rotarlo ni generar otra credencial.
-            await activateBackofficeBridge(clientId, stored.bridgeSecret);
+            // Reutiliza los secretos cifrados existentes sin rotarlos ni generar otras credenciales.
+            await activateBackofficeBridge(clientId, stored.bridgeSecret, stored.operatorAssertionSecret || null, storedOpVersion);
         } catch (error) {
             console.error(
                 "BRIDGE_ACTIVATION_RETRY_FAILED",
@@ -396,11 +416,15 @@ export const retryBackofficeActivation = async (req, res, next) => {
         const updated = await MerchantBackofficeSecret.updateOne(
             {
                 clientId,
-                "bridgeSecret.ciphertext": stored.bridgeSecret.ciphertext
+                "bridgeSecret.ciphertext": stored.bridgeSecret.ciphertext,
+                ...(stored.operatorAssertionSecret?.ciphertext
+                    ? { "operatorAssertionSecret.ciphertext": stored.operatorAssertionSecret.ciphertext }
+                    : {})
             },
             {
                 $set: {
                     bridgeStatus: "active",
+                    ...(stored.operatorAssertionSecret ? { operatorAssertionStatus: "active", operatorAssertionVersion: storedOpVersion } : {}),
                     activatedAt: new Date()
                 }
             },
@@ -482,6 +506,208 @@ export const retryBackofficeActivation = async (req, res, next) => {
 };
 
 /**
+ * Aprovisiona o rota únicamente el secreto independiente de aserción de operador para un comercio existente,
+ * conservando API Key, puente y JWT vigentes. Entrega el valor una sola vez.
+ */
+export const provisionOperatorAssertionSecret = async (req, res, next) => {
+    try {
+        const clientId = String(req.params.clientId ?? "").trim();
+        if (!/^[A-Za-z0-9._:-]{1,120}$/.test(clientId)) {
+            return res.status(400).json({
+                success: false, code: "INVALID_CLIENT", message: "clientId incorrecto.", data: null, requestId: req.requestId
+            });
+        }
+        const company = await MerchantCompany.findOne({ clientId }).lean();
+        if (!company || company.active !== true) {
+            return res.status(404).json({
+                success: false, code: "COMPANY_NOT_FOUND", message: "El comercio debe existir y estar activo.", data: null, requestId: req.requestId
+            });
+        }
+        const stored = await MerchantBackofficeSecret.findOne({ clientId }).lean();
+        if (!stored?.bridgeSecret || stored.bridgeStatus === "revoked") {
+            return res.status(409).json({
+                success: false,
+                code: "BRIDGE_NOT_CONFIGURED",
+                message: "El comercio requiere un puente Backoffice activo antes de emitir la clave de aserción de operador.",
+                data: null,
+                requestId: req.requestId
+            });
+        }
+        const rotate = req.body?.rotate === true;
+        if (stored.operatorAssertionSecret && !rotate) {
+            return res.status(409).json({
+                success: false,
+                code: stored.operatorAssertionStatus === "pending_activation"
+                    ? "OPERATOR_ASSERTION_PENDING_ACTIVATION"
+                    : "OPERATOR_ASSERTION_ALREADY_EXISTS",
+                message: stored.operatorAssertionStatus === "pending_activation"
+                    ? "Ya existe una clave de operador pendiente de activación. Usa reintentar activación para activarla sin rotar, o confirma explícitamente una rotación."
+                    : "El comercio ya cuenta con una clave activa de aserción de operador. Confirma explícitamente la rotación para reemplazarla.",
+                data: null,
+                requestId: req.requestId
+            });
+        }
+
+        // 1. Persistir primero la clave cifrada en estado pending_activation con versión monotónica y guardia optimista contra rotaciones concurrentes.
+        const operatorAssertionSecret = randomBytes(32).toString("hex");
+        const encryptedOperatorSecret = encryptBackofficeSecret(operatorAssertionSecret);
+        const previousCiphertext = stored.operatorAssertionSecret?.ciphertext || null;
+        const previousVersion = Number(stored.operatorAssertionVersion || 0);
+        const nextVersion = previousVersion + 1;
+        const persistFilter = previousCiphertext
+            ? { clientId, "operatorAssertionSecret.ciphertext": previousCiphertext, $or: [{ operatorAssertionVersion: previousVersion }, { operatorAssertionVersion: { $exists: false } }] }
+            : { clientId, $or: [{ operatorAssertionSecret: null }, { operatorAssertionSecret: { $exists: false } }] };
+        const persisted = await MerchantBackofficeSecret.updateOne(
+            persistFilter,
+            {
+                $set: {
+                    operatorAssertionSecret: encryptedOperatorSecret,
+                    operatorAssertionStatus: "pending_activation",
+                    operatorAssertionVersion: nextVersion,
+                    updatedAt: new Date(),
+                    updatedBy: req.user?.username || "admin"
+                }
+            }
+        );
+        if (persisted.matchedCount !== 1) {
+            return res.status(409).json({
+                success: false,
+                code: "OPERATOR_ASSERTION_CONCURRENT_ROTATION",
+                message: "Otra rotación ocurrió concurrentemente. Consulta el estado antes de reintentar.",
+                data: null,
+                requestId: req.requestId
+            });
+        }
+
+        // 2. Activar en API con versión monotónica y verificar explícitamente confirmación antes de marcar active.
+        let operatorAssertionStatus = "pending_activation";
+        try {
+            const activation = await activateOperatorAssertionCredential(clientId, encryptedOperatorSecret, nextVersion);
+            if (activation?.data?.operatorAssertionConfigured !== false) {
+                const activated = await MerchantBackofficeSecret.updateOne(
+                    { clientId, "operatorAssertionSecret.ciphertext": encryptedOperatorSecret.ciphertext, operatorAssertionVersion: nextVersion },
+                    { $set: { operatorAssertionStatus: "active", updatedAt: new Date() } }
+                );
+                if (activated.matchedCount === 1) {
+                    operatorAssertionStatus = "active";
+                }
+            }
+        } catch (error) {
+            console.error("OPERATOR_ASSERTION_ACTIVATION_FAILED", {
+                clientId,
+                code: error?.code || "UPSTREAM_ERROR",
+                status: error?.status || 500
+            });
+        }
+
+        await recordAudit({
+            req,
+            action: rotate ? "backoffice_operator_assertion_rotated" : "backoffice_operator_assertion_provisioned",
+            target: clientId,
+            details: {
+                rotate,
+                operatorAssertionStatus,
+                preservedBridgeAndJwt: true
+            }
+        });
+
+        return res.status(200).json({
+            success: true,
+            code: operatorAssertionStatus === "active" ? "OPERATOR_ASSERTION_ACTIVE" : "OPERATOR_ASSERTION_PENDING_ACTIVATION",
+            message: operatorAssertionStatus === "active"
+                ? "Clave independiente de operador activada sin modificar API Key, puente ni JWT. Copia el valor ahora; no volverá a mostrarse."
+                : "Clave independiente de operador guardada como pendiente. Reintenta su activación sin rotar cuando Perfect Flow API responda.",
+            data: {
+                clientId,
+                operatorAssertionSecret,
+                operatorAssertionStatus,
+                operatorAssertionVersion: nextVersion,
+                bridgeStatus: stored.bridgeStatus,
+                secretDelivery: "one_time_on_generation",
+                envSnippet: `PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET='${operatorAssertionSecret}'\n`
+            },
+            requestId: req.requestId
+        });
+    } catch (error) {
+        if (res.headersSent) return next(error);
+        const controlled = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599 && typeof error?.code === "string";
+        return res.status(controlled ? error.status : 500).json({
+            success: false,
+            code: controlled ? error.code : "INTERNAL_ERROR",
+            message: controlled ? error.message : "No fue posible completar la operación.",
+            data: null,
+            requestId: req.requestId
+        });
+    }
+};
+
+/**
+ * Reintenta activar la clave independiente de operador ya persistida SIN generar una clave distinta ni tocar puente/JWT/API Key.
+ */
+export const retryOperatorAssertionActivation = async (req, res, next) => {
+    try {
+        const clientId = String(req.params.clientId ?? "").trim();
+        if (!/^[A-Za-z0-9._:-]{1,120}$/.test(clientId)) {
+            return res.status(400).json({
+                success: false, code: "INVALID_CLIENT", message: "clientId incorrecto.", data: null, requestId: req.requestId
+            });
+        }
+        const stored = await MerchantBackofficeSecret.findOne({ clientId }).lean();
+        if (!stored?.operatorAssertionSecret?.ciphertext || stored.bridgeStatus === "revoked") {
+            return res.status(404).json({
+                success: false,
+                code: "OPERATOR_ASSERTION_NOT_FOUND",
+                message: "No existe una clave de aserción de operador pendiente de activación para este comercio.",
+                data: null,
+                requestId: req.requestId
+            });
+        }
+        const storedVersion = Number(stored.operatorAssertionVersion || 1);
+        await activateOperatorAssertionCredential(clientId, stored.operatorAssertionSecret, storedVersion);
+        const updated = await MerchantBackofficeSecret.updateOne(
+            {
+                clientId,
+                "operatorAssertionSecret.ciphertext": stored.operatorAssertionSecret.ciphertext,
+                $or: [{ operatorAssertionVersion: storedVersion }, { operatorAssertionVersion: { $exists: false } }]
+            },
+            { $set: { operatorAssertionStatus: "active", operatorAssertionVersion: storedVersion, updatedAt: new Date(), updatedBy: req.user?.username || "admin" } }
+        );
+        if (updated.matchedCount !== 1) {
+            return res.status(409).json({
+                success: false,
+                code: "OPERATOR_ASSERTION_CONCURRENT_ROTATION",
+                message: "La clave cambió durante la activación. Consulta el estado antes de continuar.",
+                data: null,
+                requestId: req.requestId
+            });
+        }
+        await recordAudit({
+            req,
+            action: "backoffice_operator_assertion_activated",
+            target: clientId,
+            details: { retriedWithoutRotation: true }
+        });
+        return res.status(200).json({
+            success: true,
+            code: "OPERATOR_ASSERTION_ACTIVE",
+            message: "Clave de aserción de operador activada sin rotar credenciales.",
+            data: { clientId, operatorAssertionStatus: "active", bridgeStatus: stored.bridgeStatus },
+            requestId: req.requestId
+        });
+    } catch (error) {
+        if (res.headersSent) return next(error);
+        const controlled = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599 && typeof error?.code === "string";
+        return res.status(controlled ? error.status : 500).json({
+            success: false,
+            code: controlled ? error.code : "INTERNAL_ERROR",
+            message: controlled ? error.message : "No fue posible activar la clave de operador.",
+            data: null,
+            requestId: req.requestId
+        });
+    }
+};
+
+/**
  * Revoca el acceso del enlace administrativo del comercio.
  */
 export const revokeBackofficeBridge = async (req, res, next) => {
@@ -508,7 +734,8 @@ export const revokeBackofficeBridge = async (req, res, next) => {
             },
             {
                 $set: {
-                    bridgeStatus: "revoked"
+                    bridgeStatus: "revoked",
+                    operatorAssertionStatus: "revoked"
                 }
             },
         );
@@ -516,15 +743,16 @@ export const revokeBackofficeBridge = async (req, res, next) => {
             req,
             action: "backoffice_bridge_revoked",
             target: clientId,
-            details: {}
+            details: { operatorAssertionRevoked: true }
         });
         return res.status(200).json({
             success: true,
             code: "BRIDGE_REVOKED",
-            message: "Se revocó el acceso del comercio.",
+            message: "Se revocó el acceso del comercio y su clave de aserción de operador.",
             data: {
                 clientId,
-                bridgeStatus: "revoked"
+                bridgeStatus: "revoked",
+                operatorAssertionStatus: "revoked"
             },
             requestId: req.requestId
         });

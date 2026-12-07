@@ -3,6 +3,21 @@ import RiskPreviewView from "./RiskPreviewView.js";
 import { element } from "../components/element.js";
 import { Modal } from "../components/Modal.js";
 
+const identityControls = [
+    { id: "ine_ocr_front", label: "OCR frontal del INE", note: "Comparar los datos del documento con el perfil registrado.", requires: [] },
+    { id: "ine_ocr_back", label: "OCR reverso del INE", note: "Leer identificadores del reverso.", requires: ["ine_ocr_front"] },
+    { id: "face_liveness", label: "Prueba de vida", note: "Captura mediante la cámara en tiempo real.", requires: ["ine_ocr_front"] },
+    { id: "face_comparison", label: "Comparación facial", note: "Relaciona el rostro vivo con la identificación.", requires: ["ine_ocr_front", "face_liveness"] },
+    { id: "ine_nominal", label: "Validación oficial INE", note: "Consulta de la Lista Nominal.", requires: ["ine_ocr_front", "ine_ocr_back"] },
+    { id: "curp_renapo", label: "Validación CURP RENAPO", note: "Consulta la CURP leída del documento.", requires: ["ine_ocr_front"] }
+];
+const identityParameters = ["withdrawalIdentityNumber", "withdrawalIdentityAccumulatedAmount", "withdrawalIdentityValidityDays"];
+const identityMatchModes = [
+    { id: "strict", label: "Estricto", example: "Ejemplo: una diferencia ortográfica en un apellido requiere revisión, aunque los demás datos sean compatibles." },
+    { id: "balanced", label: "Equilibrado (recomendado)", example: "Ejemplo: una errata menor como ISAS / ISLAS puede resolverse con evidencia independiente. Si falta, permite aportar las comprobaciones configuradas para revisar el mismo retiro." },
+    { id: "flexible", label: "Flexible", example: "Ejemplo: si faltan comprobaciones confiables para resolver una diferencia menor, solicita las validaciones adicionales disponibles y conserva la revisión hasta confirmarlas." }
+];
+
 /** Configura condición, acción y mensaje público. La API define las reglas y realiza los cálculos. */
 export default class RiskPolicyView {
     constructor({
@@ -71,7 +86,7 @@ export default class RiskPolicyView {
         input.min = String(definition.min);
         input.max = String(definition.max);
         input.step = String(definition.step || 1);
-        input.value = String(settings[definition.key] ?? this.record.ruleDefaults[definition.key] ?? definition.min);
+        input.value = String(settings[definition.key] ?? this.record.ruleDefaults?.[definition.key] ?? definition.min);
         input.required = true;
         input.disabled = disabled || !this.editable;
         wrapper.append(caption, input);
@@ -100,6 +115,9 @@ export default class RiskPolicyView {
                 for (const field of ["pldWithdrawalNumber", "pldAccumulatedAmount"]) this.draft[field] = this.fields[field] ? Number(this.fields[field].value) : this.record.settings[field] ?? this.draft[field];
                 this.draft.pldEnabled = this.pldEnabled ? this.pldEnabled.checked : this.record.settings.pldEnabled !== false;
                 this.draft.pldPrivacyNoticeVersion = this.pldPrivacyNoticeVersion?.value || "";
+                Object.assign(this.draft, this.readWithdrawalIdentitySettings());
+                this.draft.identityMatchMode = this.identityMatchMode.value;
+                for (const key of identityParameters) this.draft[key] = Number(this.fields[key].value);
                 this.draft.currency = this.record.settings.currency;
                 this.draft.periodDays = this.record.settings.periodDays;
                 this.renderForm();
@@ -110,11 +128,13 @@ export default class RiskPolicyView {
         this.baseSettings = this.record.settings;
         const form = element("form", "risk-form risk-policy-simple");
         this.renderPldPolicy(form);
+        this.renderWithdrawalIdentityPolicy(form);
+        this.renderIdentityMatchPolicy(form);
         this.message = element("p", "infoText");
         this.message.setAttribute("role", "status");
         form.append(this.message);
         if (this.editable) {
-            this.saveButton = element("button", "button button--primary", "Guardar parámetros PLD");
+            this.saveButton = element("button", "button button--primary", "Guardar parámetros de identidad");
             this.saveButton.type = "submit";
             form.append(this.saveButton);
             form.addEventListener("submit", this.save);
@@ -138,6 +158,8 @@ export default class RiskPolicyView {
         this.baseSettings = this.draft || this.record.settings;
         const form = element("form", "risk-form risk-policy-simple");
         this.renderPldPolicy(form);
+        this.renderWithdrawalIdentityPolicy(form);
+        this.renderIdentityMatchPolicy(form);
         const enabledLabel = element("label", "risk-enable", "Activar análisis de riesgo");
         this.enabled = element("input");
         this.enabled.type = "checkbox";
@@ -232,6 +254,115 @@ export default class RiskPolicyView {
         } else if (this.renderCustomers) {
             section.append(element("p", "infoText", "Activa PLD y guarda la política para consultar los clientes verificados y no verificados."));
         }
+        form.append(section);
+    };
+
+    /** Configura controles de retiro independientes de PLD y del análisis de riesgo. */
+    renderWithdrawalIdentityPolicy = form => {
+        const section = element("section", "risk-rule-card");
+        section.id = "withdrawal-identity-policy";
+        section.append(element("h3", "", "Verificación adicional de identidad en retiros"),
+            element("p", "infoText", "Compara el documento y los controles elegidos con el perfil y la cuenta bancaria durante la misma sesión de retiro. No genera ni sustituye el expediente PLD y no altera las reglas de riesgo."));
+        const availability = this.record.withdrawalIdentityAvailability;
+        this.withdrawalIdentityEnabled = element("input");
+        this.withdrawalIdentityEnabled.type = "checkbox";
+        this.withdrawalIdentityEnabled.id = "withdrawalIdentityEnabled";
+        this.withdrawalIdentityEnabled.checked = this.baseSettings.withdrawalIdentityEnabled === true;
+        const enableLabel = element("label", "risk-enable", "Activar verificación adicional de identidad");
+        enableLabel.prepend(this.withdrawalIdentityEnabled);
+        section.append(enableLabel);
+        if (!availability) section.append(element("p", "risk-condition-note", "No se confirmó qué servicios están disponibles para esta empresa. Recarga la configuración o desactiva la exigencia si ya estaba activada."));
+        const controls = element("div", "risk-rule-fields withdrawal-identity-controls");
+        this.withdrawalIdentityControls = {};
+        for (const definition of identityControls) {
+            const status = availability?.[definition.id];
+            const card = element("div", "withdrawal-identity-control");
+            const checkbox = element("input");
+            checkbox.type = "checkbox";
+            checkbox.id = "withdrawalIdentityService_" + definition.id;
+            checkbox.checked = this.baseSettings.withdrawalIdentityServices?.[definition.id] === true;
+            const label = element("label", "risk-enable", definition.label);
+            label.prepend(checkbox);
+            const serviceState = !status ? "Disponibilidad no confirmada" : status.available === true
+                ? "Contratado · configuración local disponible" : status.contracted === true
+                    ? "Contratado · proveedor no configurado" : "No habilitado en Enterprise";
+            card.append(label, element("p", "infoText", serviceState), element("p", "infoText", definition.note));
+            this.withdrawalIdentityControls[definition.id] = checkbox;
+            controls.append(card);
+        }
+        section.append(controls, element("p", "infoText", "La lectura frontal es necesaria para el match. Comparación facial requiere prueba de vida, y la consulta oficial del INE requiere reverso. OCR no acredita autenticidad del documento y la prueba de vida no acredita por sí sola al titular."));
+        const fields = element("div", "risk-rule-fields");
+        this.numberField(fields, { key: identityParameters[0], label: "A partir del retiro número", min: 1, max: 1000000 }, this.baseSettings);
+        this.numberField(fields, { key: identityParameters[1], label: "Monto acumulado de retiros (" + this.baseSettings.currency + ")", min: 0, max: 100000000, step: 0.01 }, this.baseSettings);
+        this.numberField(fields, { key: identityParameters[2], label: "Vigencia de la evidencia anterior (días)", min: 0, max: 365 }, this.baseSettings);
+        section.append(fields, element("p", "infoText", "Se aplica al alcanzar el número de retiro o el monto acumulado. Cero desactiva el criterio de monto; vigencia cero solicita una verificación por retiro. Solo se reutiliza evidencia válida que corresponde a la identidad y cuenta actuales."));
+        const warning = element("p", "risk-condition-note");
+        warning.setAttribute("role", "status");
+        section.append(warning);
+        const update = () => {
+            const enabled = this.withdrawalIdentityEnabled.checked;
+            const selected = this.withdrawalIdentityControls;
+            const ready = id => availability?.[id]?.available === true;
+            this.withdrawalIdentityEnabled.disabled = !this.editable || (!enabled && !ready("ine_ocr_front"));
+            for (const definition of identityControls) {
+                const checkbox = selected[definition.id];
+                // Una selección antigua deja de exigirse únicamente cuando el administrador la desmarca o desactiva esta política.
+                checkbox.disabled = !this.editable || !enabled || (!checkbox.checked &&
+                    (!ready(definition.id) || !definition.requires.every(id => selected[id].checked)));
+            }
+            for (const key of identityParameters) this.fields[key].disabled = !this.editable || !enabled;
+            const problems = [];
+            if (enabled) {
+                if (!selected.ine_ocr_front.checked) problems.push("Selecciona el OCR frontal.");
+                if (identityControls.some(definition => selected[definition.id].checked && !ready(definition.id))) problems.push("Hay servicios no disponibles; revisa Enterprise o desactiva esos controles.");
+                if (identityControls.some(definition => selected[definition.id].checked && !definition.requires.every(id => selected[id].checked))) problems.push("Selecciona los controles requeridos por cada comprobación.");
+            }
+            warning.textContent = problems.join(" ");
+            warning.hidden = problems.length === 0;
+            this.withdrawalIdentityValid = problems.length === 0;
+        };
+        this.withdrawalIdentityEnabled.addEventListener("change", update);
+        for (const control of Object.values(this.withdrawalIdentityControls)) control.addEventListener("change", update);
+        update();
+        form.append(section);
+    };
+
+    readWithdrawalIdentitySettings = () => ({
+        withdrawalIdentityEnabled: this.withdrawalIdentityEnabled.checked,
+        withdrawalIdentityServices: Object.fromEntries(Object.entries(this.withdrawalIdentityControls).map(([id, control]) => [id, control.checked]))
+    });
+
+    /** La flexibilidad cambia cómo se resuelven discrepancias, nunca qué evidencia es auténtica. */
+    renderIdentityMatchPolicy = form => {
+        const section = element("section", "risk-rule-card");
+        section.id = "identity-match-mode-policy";
+        section.append(element("h3", "", "Coincidencia de identidad"),
+            element("p", "infoText", "Elige el tratamiento de diferencias menores entre el perfil y el titular bancario. Es independiente de PLD y del análisis de riesgo."));
+        const label = element("label", "risk-field");
+        label.append(element("span", "", "Modo de coincidencia"));
+        this.identityMatchMode = element("select");
+        this.identityMatchMode.id = "identityMatchMode";
+        this.identityMatchMode.disabled = !this.editable;
+        this.identityMatchMode.required = true;
+        for (const definition of identityMatchModes) {
+            const option = element("option", "", definition.label);
+            option.value = definition.id;
+            this.identityMatchMode.append(option);
+        }
+        const stored = this.baseSettings.identityMatchMode;
+        this.identityMatchMode.value = stored === undefined ? "balanced" :
+            identityMatchModes.some(definition => definition.id === stored) ? stored : "strict";
+        label.append(this.identityMatchMode);
+        const fields = element("div", "risk-rule-fields");
+        fields.append(label);
+        const examples = element("div", "risk-rule-fields identity-match-mode-examples");
+        for (const definition of identityMatchModes) {
+            const item = element("div", "withdrawal-identity-control");
+            item.append(element("strong", "", definition.label), element("p", "infoText", definition.example));
+            examples.append(item);
+        }
+        section.append(fields, examples, element("p", "risk-condition-note",
+            "En ningún modo la similitud del nombre, un RFC calculado o una declaración del usuario autorizan por sí solos un retiro. Los datos incompatibles, los bloqueos y la falta de evidencia confiable impiden la autorización."));
         form.append(section);
     };
 
@@ -393,6 +524,8 @@ export default class RiskPolicyView {
         settings.pldEnabled = this.pldEnabled.checked;
         settings.pldPrivacyNoticeVersion = this.pldPrivacyNoticeVersion?.value.trim() || "";
         delete settings.pldPrivacyNoticeUrl;
+        Object.assign(settings, this.readWithdrawalIdentitySettings());
+        settings.identityMatchMode = this.identityMatchMode.value;
         if (!this.draft && settings.engine !== "rules") {
             for (const key of Object.keys(this.fields)) settings[key] = Number(this.fields[key].value);
             return settings;
@@ -423,6 +556,7 @@ export default class RiskPolicyView {
     save = async event => {
         event.preventDefault();
         if (this.saving || !this.editable || !event.currentTarget.reportValidity()) return;
+        if (!this.withdrawalIdentityValid) { this.message.textContent = "Revisa los controles de verificación adicional antes de guardar."; return; }
         this.saving = true;
         this.saveButton.disabled = true;
         this.message.textContent = "Guardando reglas…";

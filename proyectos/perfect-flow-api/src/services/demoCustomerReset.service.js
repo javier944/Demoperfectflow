@@ -31,7 +31,6 @@ import ProcessEvent from "../models/ProcessEvent.js";
 import MerchantAction from "../models/MerchantAction.js";
 import MonitorDeletion from "../models/MonitorDeletion.js";
 import DemoResetAudit from "../models/DemoResetAudit.js";
-import { demoBankValidationMode } from "./demoBankValidation.service.js";
 
 // Lista explícita: nunca borrar colecciones de configuración, reglas o credenciales.
 export const demoCustomerDataModels = [
@@ -111,7 +110,7 @@ export const resetDemoLabData = async (clientId, scope) => {
 
 async function resetMerchantRecords(clientId, scope) {
     const operational = scope === "merchant_operational";
-    if (!operational && demoBankValidationMode(clientId) === "verificamex") throw bankValidationResetConflict();
+    if (!operational && process.env.DEMO_BANK_VALIDATION_PROVIDER === "verificamex" && isDedicatedDemoLab(clientId)) throw bankValidationResetConflict();
     const owner = { clientId };
     return inTransaction(async session => {
         if (!operational) await protectBankValidationHistory(owner, session);

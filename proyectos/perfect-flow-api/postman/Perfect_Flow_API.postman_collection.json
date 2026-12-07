@@ -1389,10 +1389,10 @@
               }
             ],
             "url": "{{apiUrl}}/api/v1/rfc/profile",
-            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. Tel?fono y correo del jugador obligatorios, aportados por el comercio.",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. Tel?fono y correo del jugador obligatorios, aportados por el comercio. Sólo evidencia KYC auténtica del comercio. No envíes referencias ni proveedores de simulación.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"webSiteKycStatus\": \"verified\",\n    \"kycProvider\": \"proveedor_kyc\",\n    \"kycReferenceId\": \"KYC-DEMO-1001\",\n    \"rfc\": null,\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"{{registrationDeviceMac}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"webSiteKycStatus\": \"verified\",\n    \"kycProvider\": \"{{realKycProvider}}\",\n    \"kycReferenceId\": \"{{realKycReferenceId}}\",\n    \"rfc\": null,\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"{{registrationDeviceMac}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1400,96 +1400,7 @@
               }
             }
           },
-          "response": [
-            {
-              "name": "Contrato documentado",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "X-API-Key",
-                    "value": "{{apiKey}}"
-                  },
-                  {
-                    "key": "X-Client-Id",
-                    "value": "{{clientId}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{apiCloudRunToken}}",
-                    "type": "text",
-                    "disabled": true
-                  }
-                ],
-                "url": "{{apiUrl}}/api/v1/rfc/profile",
-                "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. Tel?fono y correo del jugador obligatorios, aportados por el comercio.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"webSiteKycStatus\": \"verified\",\n    \"kycProvider\": \"proveedor_kyc\",\n    \"kycReferenceId\": \"KYC-DEMO-1001\",\n    \"rfc\": null,\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "ejemplo-requestId"
-                }
-              ],
-              "body": "{\n  \"success\": true,\n  \"status\": \"verified\",\n  \"alreadyVerified\": false,\n  \"message\": \"Identidad del proveedor recibida y RFC procesado correctamente.\",\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"fiscalIdentity\": {\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"rfc\": \"GALA900515741\",\n    \"rfcSource\": \"calculated\",\n    \"suppliedRfc\": null,\n    \"status\": \"generated\",\n    \"createdDate\": \"2026-10-31\",\n    \"createdTime\": \"12:00:00\",\n    \"updatedDate\": \"2026-10-31\",\n    \"updatedTime\": \"12:00:00\",\n    \"confirmedDate\": null,\n    \"confirmedTime\": null,\n    \"confirmationSource\": null,\n    \"confirmationReferenceId\": null\n  },\n  \"satVerified\": false,\n  \"billing\": {\n    \"eventType\": \"rfc_calculation\",\n    \"referenceId\": \"rfc-profile:demo-1001\",\n    \"billableAgain\": false\n  },\n  \"code\": \"OK\",\n  \"requestId\": \"ejemplo-requestId\",\n  \"source\": \"perfect-flow\"\n}",
-              "_postman_previewlanguage": "json"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{apiUrl}}/api/v1/rfc/profile",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "description": " Tel?fono y correo del jugador obligatorios, aportados por el comercio."
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "X-Request-Id",
-                  "value": "1b811c46-67f0-4ac4-80b2-7da42ead9ab1"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"INVALID_API_CREDENTIALS\",\n  \"message\": \"X-API-Key y X-Client-Id son requeridos.\",\n  \"requestId\": \"1b811c46-67f0-4ac4-80b2-7da42ead9ab1\",\n  \"source\": \"perfect-flow\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ]
+          "response": []
         },
         {
           "name": "POST /api/v1/withdrawals/session",
@@ -4571,6 +4482,105 @@
           ]
         },
         {
+          "name": "GET /internal/backoffice/identity-corrections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{backofficeSecret}}"
+              },
+              {
+                "key": "X-Backoffice-Client-Id",
+                "value": "{{clientId}}",
+                "disabled": true,
+                "description": "Activa al usar el secreto individual del comercio; conserva el alcance del cliente."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-corrections?clientId={{clientId}}&status=pending_review",
+            "description": "Lista propuestas de corrección de identidad acotadas al comercio sin exponer CURP en claro ni imágenes."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /internal/backoffice/identity-corrections/:correctionId",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{backofficeSecret}}"
+              },
+              {
+                "key": "X-Backoffice-Client-Id",
+                "value": "{{clientId}}",
+                "disabled": true,
+                "description": "Activa al usar el secreto individual del comercio; conserva el alcance del cliente."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-corrections/{{identityCorrectionId}}?clientId={{clientId}}",
+            "description": "Consulta el detalle autorizado de una propuesta de corrección, su versión actual y huella optimista de perfil."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /internal/backoffice/identity-corrections/:correctionId/decision",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{backofficeSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Backoffice-Client-Id",
+                "value": "{{clientId}}",
+                "disabled": true,
+                "description": "Activa al usar el secreto individual del comercio; conserva el alcance del cliente."
+              },
+              {
+                "key": "X-Backoffice-Operator-Assertion",
+                "value": "{{operatorAssertionToken}}",
+                "description": "Token HMAC-SHA256 emitido con PERFECT_FLOW_BACKOFFICE_OPERATOR_SECRET que acredita operatorId, operatorRole, clientId y correctionId."
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-corrections/{{identityCorrectionId}}/decision?clientId={{clientId}}",
+            "description": "Resuelve (approve o reject) una corrección de identidad desde el Backoffice del comercio con aserción criptográfica del operador, rol autorizado, corroboración documental mínima y bloqueo optimista estricto.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"decision\": \"reject\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operatorRole\": \"compliance\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\",\n    \"expectedProfileVersion\": 0,\n    \"expectedProfileFingerprint\": \"{{identityProfileFingerprint}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "GET /internal/backoffice/installation/status",
           "request": {
             "method": "GET",
@@ -4879,6 +4889,191 @@
           "description": "Código de éxito: BANK_PROVIDER_POLICY_HISTORY"
         },
         {
+          "name": "GET /internal/backoffice/identity-providers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-providers?clientId={{clientId}}",
+            "description": "Consulta la política de identidad PLD del comercio. data.pldEnabled indica si puede configurarse; al desactivarlo sólo se mantiene lectura. Guarda identityProviderVersion; AWS requiere captura habilitada por despliegue, rol de transmisión y evidencia; validación manual real pendiente."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local sin autenticación",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{apiUrl}}/internal/backoffice/identity-providers?clientId={{clientId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "859f4289-18fc-46cb-af60-16350783a602"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"BACKOFFICE_ACCESS_DENIED\",\n  \"message\": \"Acceso al puente denegado.\",\n  \"requestId\": \"859f4289-18fc-46cb-af60-16350783a602\",\n  \"source\": \"perfect-flow\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "description": "Código de éxito: BANK_PROVIDER_POLICY",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (Number.isInteger(data?.policy?.version)) pm.collectionVariables.set(\"identityProviderVersion\", String(data.policy.version));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /internal/backoffice/identity-providers",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-providers?clientId={{clientId}}",
+            "description": "Operación de Enterprise. Sólo se permite con PLD habilitado para el comercio; en caso contrario responde 403 PLD_CONFIGURATION_DISABLED. Consulta la versión vigente. Ejemplo: Verificamex activo como configuración conservadora; AWS sólo si el despliegue se ha habilitado y probado. La matriz serviceAssignments conserva los seis controles del paquete integral; una asignación incompatible o incompleta no se activa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settings\": {\n    \"expectedVersion\": {{identityProviderVersion}},\n    \"changeId\": \"{{$guid}}\",\n    \"reason\": \"Mantener Verificamex activo mientras se completa la captura AWS\",\n    \"primaryProvider\": \"verificamex\",\n    \"officialComplement\": \"verificamex\",\n    \"fallbackEnabled\": false,\n    \"providers\": {\n      \"aws\": {\n        \"enabled\": false,\n        \"timeoutSeconds\": 20\n      },\n      \"verificamex\": {\n        \"enabled\": true,\n        \"timeoutSeconds\": 25\n      }\n    },\n    \"serviceAssignments\": {\n      \"ine_ocr_front\": \"verificamex\",\n      \"ine_ocr_back\": \"verificamex\",\n      \"face_comparison\": \"verificamex\",\n      \"face_liveness\": \"verificamex\",\n      \"ine_nominal\": \"verificamex\",\n      \"curp_renapo\": \"verificamex\"\n    }\n  },\n  \"actor\": {\n    \"userId\": \"{{operatorId}}\",\n    \"username\": \"{{operatorName}}\",\n    \"role\": \"admin\"\n  },\n  \"context\": {\n    \"enterpriseRequestId\": \"req-demo-1\",\n    \"ip\": \"127.0.0.1\",\n    \"userAgent\": \"PostmanRuntime\"\n  }\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local sin autenticación",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{apiUrl}}/internal/backoffice/identity-providers?clientId={{clientId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "d4f311a7-3979-4fd8-826f-e78f2281460f"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"BACKOFFICE_ACCESS_DENIED\",\n  \"message\": \"Acceso al puente denegado.\",\n  \"requestId\": \"d4f311a7-3979-4fd8-826f-e78f2281460f\",\n  \"source\": \"perfect-flow\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "description": "Código de éxito: BANK_PROVIDER_POLICY_SAVED"
+        },
+        {
+          "name": "GET /internal/backoffice/identity-providers/history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-providers/history?page=1",
+            "description": "Consulta la auditoría de cambios de configuración."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local sin autenticación",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{apiUrl}}/internal/backoffice/identity-providers/history?page=1",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "d8052cbe-2954-4925-9392-7217c0e8b253"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"BACKOFFICE_ACCESS_DENIED\",\n  \"message\": \"Acceso al puente denegado.\",\n  \"requestId\": \"d8052cbe-2954-4925-9392-7217c0e8b253\",\n  \"source\": \"perfect-flow\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "description": "Código de éxito: BANK_PROVIDER_POLICY_HISTORY"
+        },
+        {
           "name": "POST /internal/backoffice/risk/policy/preview",
           "request": {
             "method": "POST",
@@ -4906,10 +5101,10 @@
               }
             ],
             "url": "{{apiUrl}}/internal/backoffice/risk/policy/preview?clientId={{clientId}}",
-            "description": "Evalúa la política completa del ejemplo con el motor vigente.",
+            "description": "Evalúa la política completa del ejemplo con el motor vigente. Verificación adicional: disabled preserva selección, habilitar exige controles contratados. Vigencia 0 cada retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"settings\": {\n    \"enabled\": false,\n    \"engine\": \"rules\",\n    \"rules\": {\n      \"amountRatio\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedClabe\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedRfc\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"requestFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"quickWithdrawal\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"depositFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"unusualAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"newAccountAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      }\n    },\n    \"quickWithdrawalMinutes\": 10,\n    \"depositWindowMinutes\": 20,\n    \"depositCount\": 6,\n    \"depositTotalMinimum\": 1000,\n    \"newAccountMinimum\": 10000,\n    \"currency\": \"MXN\",\n    \"periodDays\": 30,\n    \"minimumAmount\": 1000,\n    \"ratioMedium\": 3,\n    \"ratioHigh\": 10,\n    \"ratioCritical\": 100,\n    \"sharedPlayers\": 2,\n    \"sharedRfcMinimum\": 1,\n    \"velocityMinutes\": 15,\n    \"velocityCount\": 5,\n    \"historyMinimum\": 5,\n    \"historyMultiplier\": 5,\n    \"ranges\": [\n      {\n        \"maxScore\": 19,\n        \"action\": \"allow\"\n      },\n      {\n        \"maxScore\": 39,\n        \"action\": \"notify\"\n      },\n      {\n        \"maxScore\": 69,\n        \"action\": \"review\"\n      },\n      {\n        \"maxScore\": 100,\n        \"action\": \"reject\"\n      }\n    ]\n  },\n  \"sample\": {\n    \"withdrawalAmount\": 2000,\n    \"deposits\": 1000,\n    \"sharedPlayers\": 1,\n    \"recentRequests\": 1\n  }\n}",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"settings\": {\n    \"identityMatchMode\": \"balanced\",\n    \"withdrawalIdentityEnabled\": false,\n    \"withdrawalIdentityServices\": {\n      \"ine_ocr_front\": false,\n      \"ine_ocr_back\": false,\n      \"face_liveness\": false,\n      \"face_comparison\": false,\n      \"ine_nominal\": false,\n      \"curp_renapo\": false\n    },\n    \"withdrawalIdentityNumber\": 1,\n    \"withdrawalIdentityAccumulatedAmount\": 0,\n    \"withdrawalIdentityValidityDays\": 0,\n    \"enabled\": false,\n    \"engine\": \"rules\",\n    \"rules\": {\n      \"amountRatio\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedClabe\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedRfc\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"requestFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"quickWithdrawal\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"depositFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"unusualAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"newAccountAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      }\n    },\n    \"quickWithdrawalMinutes\": 10,\n    \"depositWindowMinutes\": 20,\n    \"depositCount\": 6,\n    \"depositTotalMinimum\": 1000,\n    \"newAccountMinimum\": 10000,\n    \"currency\": \"MXN\",\n    \"periodDays\": 30,\n    \"minimumAmount\": 1000,\n    \"ratioMedium\": 3,\n    \"ratioHigh\": 10,\n    \"ratioCritical\": 100,\n    \"sharedPlayers\": 2,\n    \"sharedRfcMinimum\": 1,\n    \"velocityMinutes\": 15,\n    \"velocityCount\": 5,\n    \"historyMinimum\": 5,\n    \"historyMultiplier\": 5,\n    \"ranges\": [\n      {\n        \"maxScore\": 19,\n        \"action\": \"allow\"\n      },\n      {\n        \"maxScore\": 39,\n        \"action\": \"notify\"\n      },\n      {\n        \"maxScore\": 69,\n        \"action\": \"review\"\n      },\n      {\n        \"maxScore\": 100,\n        \"action\": \"reject\"\n      }\n    ]\n  },\n  \"sample\": {\n    \"withdrawalAmount\": 2000,\n    \"deposits\": 1000,\n    \"sharedPlayers\": 1,\n    \"recentRequests\": 1\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5039,10 +5234,10 @@
               }
             ],
             "url": "{{apiUrl}}/internal/backoffice/risk/policy?clientId={{clientId}}",
-            "description": "Guarda una política completa de riesgo. Ajusta los campos a la política deseada y consulta primero la versión.\n\nPLD: pldWithdrawalNumber es el número desde el cual se solicita el expediente (1 por defecto); pldAccumulatedAmount es el acumulado histórico incluyendo el retiro actual (0 desactiva el criterio de monto). Se aplica al alcanzar cualquiera de los dos, con el módulo de identidad habilitado.\n\nsettings.pldEnabled (boolean): false desactiva la política de identidad PLD en retiros sin borrar expedientes ni desactivar KYC anterior.\nEl titular acepta el aviso de privacidad directamente con su casino. Perfect Flow registra la confirmacion; pldPrivacyNoticeVersion es opcional y no se necesita URL.",
+            "description": "Guarda una política completa de riesgo. Ajusta los campos a la política deseada y consulta primero la versión.\n\nPLD: pldWithdrawalNumber es el número desde el cual se solicita el expediente (1 por defecto); pldAccumulatedAmount es el acumulado histórico incluyendo el retiro actual (0 desactiva el criterio de monto). Se aplica al alcanzar cualquiera de los dos, con el módulo de identidad habilitado.\n\nsettings.pldEnabled (boolean): false desactiva la política de identidad PLD en retiros sin borrar expedientes ni desactivar KYC anterior.\nEl titular acepta el aviso de privacidad directamente con su casino. Perfect Flow registra la confirmacion; pldPrivacyNoticeVersion es opcional y no se necesita URL. Verificación adicional: disabled preserva selección, habilitar exige controles contratados. Vigencia 0 cada retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"version\": {{riskPolicyVersion}},\n  \"settings\": {\n    \"pldEnabled\": true,\n    \"pldWithdrawalNumber\": 1,\n    \"pldAccumulatedAmount\": 0,\n    \"pldPrivacyNoticeVersion\": \"\",\n    \"enabled\": false,\n    \"engine\": \"rules\",\n    \"rules\": {\n      \"amountRatio\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedClabe\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedRfc\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"requestFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"quickWithdrawal\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"depositFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"unusualAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"newAccountAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      }\n    },\n    \"quickWithdrawalMinutes\": 10,\n    \"depositWindowMinutes\": 20,\n    \"depositCount\": 6,\n    \"depositTotalMinimum\": 1000,\n    \"newAccountMinimum\": 10000,\n    \"currency\": \"MXN\",\n    \"periodDays\": 30,\n    \"minimumAmount\": 1000,\n    \"ratioMedium\": 3,\n    \"ratioHigh\": 10,\n    \"ratioCritical\": 100,\n    \"sharedPlayers\": 2,\n    \"sharedRfcMinimum\": 1,\n    \"velocityMinutes\": 15,\n    \"velocityCount\": 5,\n    \"historyMinimum\": 5,\n    \"historyMultiplier\": 5,\n    \"ranges\": [\n      {\n        \"maxScore\": 19,\n        \"action\": \"allow\"\n      },\n      {\n        \"maxScore\": 39,\n        \"action\": \"notify\"\n      },\n      {\n        \"maxScore\": 69,\n        \"action\": \"review\"\n      },\n      {\n        \"maxScore\": 100,\n        \"action\": \"reject\"\n      }\n    ]\n  }\n}",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"version\": {{riskPolicyVersion}},\n  \"settings\": {\n    \"identityMatchMode\": \"balanced\",\n    \"withdrawalIdentityEnabled\": false,\n    \"withdrawalIdentityServices\": {\n      \"ine_ocr_front\": false,\n      \"ine_ocr_back\": false,\n      \"face_liveness\": false,\n      \"face_comparison\": false,\n      \"ine_nominal\": false,\n      \"curp_renapo\": false\n    },\n    \"withdrawalIdentityNumber\": 1,\n    \"withdrawalIdentityAccumulatedAmount\": 0,\n    \"withdrawalIdentityValidityDays\": 0,\n    \"pldEnabled\": true,\n    \"pldWithdrawalNumber\": 1,\n    \"pldAccumulatedAmount\": 0,\n    \"pldPrivacyNoticeVersion\": \"\",\n    \"enabled\": false,\n    \"engine\": \"rules\",\n    \"rules\": {\n      \"amountRatio\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedClabe\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedRfc\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"requestFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"quickWithdrawal\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"depositFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"unusualAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"newAccountAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      }\n    },\n    \"quickWithdrawalMinutes\": 10,\n    \"depositWindowMinutes\": 20,\n    \"depositCount\": 6,\n    \"depositTotalMinimum\": 1000,\n    \"newAccountMinimum\": 10000,\n    \"currency\": \"MXN\",\n    \"periodDays\": 30,\n    \"minimumAmount\": 1000,\n    \"ratioMedium\": 3,\n    \"ratioHigh\": 10,\n    \"ratioCritical\": 100,\n    \"sharedPlayers\": 2,\n    \"sharedRfcMinimum\": 1,\n    \"velocityMinutes\": 15,\n    \"velocityCount\": 5,\n    \"historyMinimum\": 5,\n    \"historyMultiplier\": 5,\n    \"ranges\": [\n      {\n        \"maxScore\": 19,\n        \"action\": \"allow\"\n      },\n      {\n        \"maxScore\": 39,\n        \"action\": \"notify\"\n      },\n      {\n        \"maxScore\": 69,\n        \"action\": \"review\"\n      },\n      {\n        \"maxScore\": 100,\n        \"action\": \"reject\"\n      }\n    ]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6305,6 +6500,56 @@
               "_postman_previewlanguage": "json"
             }
           ]
+        },
+        {
+          "name": "GET /internal/backoffice/provider-services",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/provider-services?clientId={{clientId}}",
+            "description": "Catálogo local, capacidades realmente integradas, cobertura y advertencias de servicios. Puente interno, no expone credenciales ni llama proveedores."
+          },
+          "response": [
+            {
+              "name": "Respuesta capturada en prueba HTTP local",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{apiUrl}}/internal/backoffice/provider-services?clientId={{clientId}}",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "b98e2e2c-2a0d-4003-9c81-7f8e677e4db6"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"BACKOFFICE_ACCESS_DENIED\",\n  \"message\": \"Acceso al puente denegado.\",\n  \"requestId\": \"b98e2e2c-2a0d-4003-9c81-7f8e677e4db6\",\n  \"source\": \"perfect-flow\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
         }
       ]
     },
@@ -7489,6 +7734,109 @@
           "response": []
         },
         {
+          "name": "POST /withdrawal-api/:sessionId/pld/session/{{pldSessionId}}/aws-credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{pldIdempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/pld/session/{{pldSessionId}}/aws-credentials",
+            "description": "Inicia la sesión efímera AWS ligada al retiro y devuelve credenciales temporales de transmisión. Requiere consentimiento, política operativa, fotos preparadas y habilitación del adaptador. Ejecuta únicamente durante una captura autorizada; no guardes ni compartas credenciales de respuesta. Para QA usar fixtures locales y no repetir la emisión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Prueba HTTP local: sesión inexistente",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/pld/session/{{pldSessionId}}/aws-credentials",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}"
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Request-Id",
+                  "value": "bd6636dd-a63b-447d-9c5d-c36b19bc09ff"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"code\": \"SESSION_NOT_FOUND\",\n  \"data\": null,\n  \"message\": \"Sesión no encontrada.\",\n  \"requestId\": \"bd6636dd-a63b-447d-9c5d-c36b19bc09ff\",\n  \"source\": \"perfect-flow\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "POST /withdrawal-api/:sessionId/pld/session/{{pldSessionId}}/aws-complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{pldIdempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/pld/session/{{pldSessionId}}/aws-complete",
+            "description": "Finaliza la captura oficial en el portal de retiro. El servidor consulta la sesión AWS vinculada y valida el resultado real; no acepta declaraciones del navegador como prueba de vida. Conserva frente/reverso con mimeType/base64. Para pruebas de contrato usa exclusivamente datos sintéticos, no INE real. Opcionales: frontOriginalImage y backOriginalImage con mimeType/base64 (JPEG/PNG hasta 2 MiB cada una), capturas sin rectificar para evidencia cifrada; no generan servicios adicionales. El body de ejemplo sigue siendo valido; limite JSON 12 MiB.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frontImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"REPLACE_WITH_SYNTHETIC_INE_FRONT\"\n  },\n  \"backImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"REPLACE_WITH_SYNTHETIC_INE_BACK\"\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
           "name": "GET /withdrawal-api/:sessionId/pld/session/{{pldSessionId}}",
           "request": {
             "method": "GET",
@@ -7560,7 +7908,7 @@
               }
             ],
             "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/pld/expedient",
-            "description": "Estado de la sesi?n: withdrawalPld.pending, rfcOnFile y declarationConsent (si hay aviso del comercio y faltan declaraciones)."
+            "description": "Estado de la sesión: withdrawalPld.pending, rfcOnFile y declarationConsent (si hay aviso del comercio y faltan declaraciones)."
           },
           "response": [],
           "event": [
@@ -7701,7 +8049,7 @@
               }
             ],
             "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/pld/domicile",
-            "description": "Confirmaci?n expresa del domicilio le?do en INE validada. No requiere archivo adicional. S?lo en la sesi?n PLD vigente.",
+            "description": "Confirmaci?n expresa del domicilio le?do en INE validada. No requiere archivo adicional. S?lo en la sesión PLD vigente.",
             "body": {
               "mode": "raw",
               "raw": "{\n    \"matchesIne\": true\n}",
@@ -7750,6 +8098,957 @@
         }
       ],
       "description": "Usar la clave de portal de una sesion de retiro pendiente, despues de seleccionar la cuenta y confirmar RFC. No enviar credenciales de comercio ni identificadores de jugador al navegador."
+    },
+    {
+      "name": "Identidad independiente",
+      "item": [
+        {
+          "name": "POST · ine_ocr_front",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/ine_ocr_front",
+            "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida. Acepta opcionalmente originalImage ({ mimeType, base64 }) para conservar la captura original cifrada sin alterar el contrato existente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · ine_ocr_back",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/ine_ocr_back",
+            "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida. Acepta opcionalmente originalImage ({ mimeType, base64 }) para conservar la captura original cifrada sin alterar el contrato existente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityBackImageBase64}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · face_comparison",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/face_comparison",
+            "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida. Acepta opcionalmente sourceOriginalImage ({ mimeType, base64 }) para conservar la captura original del documento cifrada sin alterar el contrato existente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"sourceImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  },\n  \"targetImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identitySelfieImageBase64}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · ine_nominal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/ine_nominal",
+            "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"cic\": \"{{identityCic}}\",\n  \"idCiudadano\": \"{{identityCitizenId}}\",\n  \"model\": \"E\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · curp_renapo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/curp_renapo",
+            "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"curp\": \"{{identityCurp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · fiscal_rfc_validation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/fiscal_rfc_validation",
+            "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"rfc\": \"{{identityRfc}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Resultado de operación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/operations/{{identityOperationId}}",
+            "description": "Consulta por referencia del mismo comercio, sin reenviar al proveedor."
+          },
+          "response": []
+        },
+        {
+          "name": "POST · Sesión prueba de vida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/liveness/session",
+            "description": "Abre portalUrl en navegador mobile/HTTPS o localhost local. El participante debe consentir y capturar en vivo; no se envían im?genes como prueba de vida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.sessionId) pm.environment.set('identityLivenessSessionId', data.sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Estado prueba de vida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-services/liveness/session/{{identityLivenessSessionId}}",
+            "description": "Consulta misma sesión; no crea otra ni presenta una imagen como prueba de vida."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Política de identidad independiente",
+      "item": [
+        {
+          "name": "GET · Política independiente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{infrastructureSecret}}"
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-services?clientId={{clientId}}",
+            "description": "Sólo infraestructura. Devuelve policy, supported, configured y warnings."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const policy = pm.response.json().data?.policy;",
+                  "  if (policy) pm.environment.set('identityServicePolicyVersion', policy.version);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT · Política independiente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{infrastructureSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-services?clientId={{clientId}}",
+            "description": "Configuracion independiente del expediente PLD. Los servicios no seleccionados quedan desactivados; habilita solo el servicio contratado y revisa las tarifas. Envía una referencia UUID de cambio nueva. No ejecutar en lote sobre producci?n.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settings\": {\n    \"expectedVersion\": {{identityServicePolicyVersion}},\n    \"changeId\": \"{{identityServiceChangeId}}\",\n    \"reason\": \"Cambio revisado de servicios independientes\",\n    \"services\": {\n      \"ine_ocr_front\": {\n        \"enabled\": true,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"ine_ocr_back\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"face_comparison\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"face_liveness\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"ine_nominal\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"verificamex\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"curp_renapo\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"verificamex\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"fiscal_rfc_validation\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"verificamex\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      }\n    }\n  },\n  \"actor\": {\n    \"userId\": \"{{operatorId}}\",\n    \"username\": \"{{operatorName}}\",\n    \"role\": \"admin\"\n  },\n  \"context\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Identidad adicional en el portal de retiro",
+      "description": "Comprobaciones configuradas por comercio, dentro de la selección de cuenta confirmada. No envíes clientId ni usuario: se obtienen de la sesión.",
+      "item": [
+        {
+          "name": "GET /withdrawal-api/:sessionId/identity-check/state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente para el servicio privado."
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/identity-check/state",
+            "description": "Consulta estado, pending, completed, nextStep y ready. Sólo disponible tras seleccionar cuenta elegible, confirmar RFC cuando aplica y completar PLD requerido."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /withdrawal-api/:sessionId/identity-check/document (frente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente para el servicio privado."
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/identity-check/document",
+            "description": "Ejecuta OCR del frente y match en servidor. Usar captura consentida únicamente. Un resultado incierto se consulta con GET, no reenviar como otra operación. Opcional: originalImage con mimeType/base64 (JPEG/PNG hasta 2 MiB), captura sin rectificar destinada solo a evidencia cifrada. El body de ejemplo sigue siendo valido sin el original; limite JSON 6 MiB.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"front\",\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  },\n  \"consent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /withdrawal-api/:sessionId/identity-check/document (reverso)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente para el servicio privado."
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/identity-check/document",
+            "description": "Sólo cuando pending solicita ine_ocr_back. INE Lista Nominal/CURP contratados se ejecutan según política en servidor. Opcional: originalImage con mimeType/base64 (JPEG/PNG hasta 2 MiB), captura sin rectificar destinada solo a evidencia cifrada. El body de ejemplo sigue siendo valido sin el original; limite JSON 6 MiB.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"back\",\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityBackImageBase64}}\"\n  },\n  \"consent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /withdrawal-api/:sessionId/identity-check/liveness/start",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente para el servicio privado."
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/identity-check/liveness/start",
+            "description": "Abre la captura real AWS; use el portal oficial con cámara. No almacenar las credenciales temporales ni usar imágenes para simular una prueba de vida.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /withdrawal-api/:sessionId/identity-check/liveness/result",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente para el servicio privado."
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/identity-check/liveness/result",
+            "description": "Consulta el resultado del mismo proveedor desde el servidor; no permite enviar un resultado de cámara ni foto. Si procede, ejecuta comparación facial con referencia real.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /withdrawal-api/:sessionId/name-review/start",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{apiCloudRunToken}}",
+                "disabled": true
+              }
+            ],
+            "url": "{{apiUrl}}/withdrawal-api/{{withdrawalPortalId}}/name-review/start",
+            "description": "Inicia recopilación de evidencia para revisión únicamente si el servidor ofrece canCollectIdentityEvidence y reviewVerificationId de la sesión actual. Nunca autoriza el retiro. Usa el id mostrado en ese resultado, no otro registro. La confirmación y consentimiento documental permanecen en la captura; no se exige confirmar el RFC registrado antes de leer el INE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verificationId\": \"{{verificationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Servicios y Sesiones Compuestas",
+      "item": [
+        {
+          "name": "Crear sesión compuesta de identidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"externalReference\": \"ref-identidad-sintetica-001\",\n  \"requiredServices\": [\n    \"ine_ocr_front\",\n    \"curp_renapo\"\n  ],\n  \"expiresInMinutes\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar sesión compuesta de identidad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-sessions/{{identitySessionId}}"
+          }
+        },
+        {
+          "name": "Ejecutar paso de sesión compuesta de identidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-sessions/{{identitySessionId}}/steps/curp_renapo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent\": true,\n  \"curp\": \"GALA900101MDFRPN01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ejecuta un paso permitido de la sesión compuesta. En pasos documentales (ine_ocr_front, ine_ocr_back) acepta opcionalmente originalImage ({ mimeType, base64 }) y en face_comparison acepta opcionalmente sourceOriginalImage ({ mimeType, base64 }) para conservar evidencia original cifrada sin alterar el contrato existente."
+          }
+        },
+        {
+          "name": "Cerrar sesión compuesta de identidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/identity-sessions/{{identitySessionId}}/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Evaluación de riesgo independiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}",
+                "type": "text"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/risk-evaluations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"metrics\": {\n    \"withdrawalAmount\": 500,\n    \"deposits\": 1000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar evidencia autorizada de corrección (interno)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Backoffice-Secret",
+                "value": "{{bridgeSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Backoffice-Client-Id",
+                "value": "{{clientId}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/identity-corrections/{{identityCorrectionId}}/evidence?clientId={{clientId}}"
+          }
+        },
+        {
+          "name": "Aprovisionar o rotar clave de operador (interno)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Infrastructure-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/bridge-credentials/{{clientId}}/operator-assertion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorAssertionSecret\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar política comercial por comercio (interno)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Infrastructure-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/merchant-products?clientId={{clientId}}"
+          }
+        },
+        {
+          "name": "Guardar política comercial por comercio (interno)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Infrastructure-Secret",
+                "value": "{{infrastructureSecret}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{apiUrl}}/internal/backoffice/merchant-products?clientId={{clientId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"expectedVersion\": 0,\n  \"changeId\": \"{{$guid}}\",\n  \"reason\": \"Actualización de servicios y sesiones contratados\",\n  \"services\": {},\n  \"sessions\": {},\n  \"actor\": {\n    \"userId\": \"admin-1\",\n    \"username\": \"admin\",\n    \"role\": \"admin\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -8177,6 +9476,103 @@
       "value": "all",
       "type": "string",
       "description": "Identidad PLD: all, verified o unverified."
+    },
+    {
+      "key": "identityProviderVersion",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "identityServiceIdempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityOperationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityLivenessSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityServicePolicyVersion",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "identityServiceChangeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityFrontImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityBackImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identitySelfieImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCic",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCitizenId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCurp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityRfc",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCorrectionId",
+      "value": "00000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "identityProfileFingerprint",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "type": "string"
+    },
+    {
+      "key": "operatorAssertionToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identitySessionId",
+      "value": "11111111-2222-4333-8444-555555555555",
+      "type": "string"
+    },
+    {
+      "key": "realKycProvider",
+      "value": "",
+      "type": "string",
+      "description": "Proveedor real que verificó la identidad del titular"
+    },
+    {
+      "key": "realKycReferenceId",
+      "value": "",
+      "type": "string",
+      "description": "Referencia real de la evidencia KYC emitida por el proveedor"
     }
   ],
   "event": [

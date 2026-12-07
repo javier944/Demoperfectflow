@@ -1,4 +1,5 @@
 import { requireWithdrawalPld } from "../withdrawalPld.service.js";
+import { requireWithdrawalIdentity } from "../withdrawalIdentity.service.js";
 import { recordMerchantAction } from "../merchantAction.service.js";
 import { loadRiskAuthorizations } from "./riskAuthorization.service.js";
 import { applyRiskAuthorizations } from "./riskAuthorizationCalculation.js";
@@ -13,6 +14,8 @@ import WithdrawalRiskLock from "../../models/WithdrawalRiskLock.js";
 import WithdrawalSession from "../../models/WithdrawalSession.js";
 import RiskAlert from "../../models/RiskAlert.js";
 import { defaultRiskPolicy, withdrawalMoney } from "./riskPolicy.js";
+import { resolveIdentityMatchMode } from "./identityMatchPolicy.js";
+import { defaultWithdrawalIdentityPolicy, defaultWithdrawalIdentityServices } from "./withdrawalIdentityPolicy.js";
 import { calculateWithdrawalRisk } from "./riskCalculation.js";
 import { loadRiskMetrics } from "./riskMetrics.service.js";
 
@@ -65,7 +68,11 @@ export const getRiskPolicy = async (clientId, mongoSession = null) => {
     if (record) {
         // La URL de políticas antiguas ya no forma parte del contrato.
         const { pldPrivacyNoticeUrl, ...settings } = record.settings;
-        return { ...record, settings };
+        return { ...record, settings: {
+            ...defaultWithdrawalIdentityPolicy(), ...settings,
+            identityMatchMode: resolveIdentityMatchMode(settings.identityMatchMode),
+            withdrawalIdentityServices: { ...defaultWithdrawalIdentityServices(), ...(settings.withdrawalIdentityServices || {}) }
+        } };
     }
     return {
         clientId,
@@ -274,8 +281,12 @@ export const createRiskWithdrawalSession = async (values, body, suppliedKey) => 
                 throw error;
             }
             // La entrada al portal no autoriza; las sesiones aprobadas conservan el control PLD.
-            if (saved.status === "approved")
-                await requireWithdrawalPld(saved.clientId, saved.websiteUsernameId, undefined, saved, mongoSession);
+            if (saved.status === "approved") {
+                const profile = await WithdrawalProfile.findOne({ clientId: saved.clientId, websiteUsernameId: saved.websiteUsernameId }).session(mongoSession);
+                await requireWithdrawalPld(saved.clientId, saved.websiteUsernameId, profile, saved, mongoSession);
+                const account = profile?.accounts?.find(item => item.clabe === saved.selectedAccount?.clabe);
+                await requireWithdrawalIdentity(saved, profile, account, mongoSession);
+            }
             return {
                 session: saved,
                 transaction: existing,

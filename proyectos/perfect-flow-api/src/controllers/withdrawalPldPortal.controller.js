@@ -6,7 +6,7 @@ import PldIdentitySession from "../models/PldIdentitySession.js";
 import PldAudit from "../models/PldAudit.js";
 import { getSession, findAccount } from "../services/withdrawalPortal.service.js";
 import { assessAccount, getKycName } from "../services/accountEligibility.service.js";
-import { hasRfcConfirmation, pendingPldSelectionMatches } from "./withdrawalPortal.controller.js";
+import { pendingPldSelectionMatches } from "./withdrawalPortal.controller.js";
 import {
     getWithdrawalPldStatus,
     getPldPolicy,
@@ -19,8 +19,11 @@ import {
     presentIdentitySession,
     refreshIdentity,
     startIdentity,
+    openDeferredAwsIdentity,
+    completeAwsIdentity,
     uuid
 } from "../services/pldIdentity.service.js";
+import { readIdentityProviderPolicy } from "../services/identityProviderPolicy.service.js";
 import {
     getPldConsent,
     savePldDeclarations,
@@ -31,6 +34,7 @@ import { declarationConsent } from "../services/pldDeclarations.service.js";
 import { registeredPldRfc } from "../services/pldFiscal.service.js";
 import { getCurrentDomicile, saveWithdrawalDomicile } from "../services/pldDomicile.service.js";
 import { inTransaction } from "../utils/mongoTransaction.js";
+import { publicIdentityMessage } from "../utils/publicIdentityMessage.js";
 
 const SCOPE_FIELDS = [
     "clientId",
@@ -47,11 +51,20 @@ function hasSuppliedContext(req) {
     );
 }
 
-function presentPortalIdentity(row, captureRequired = true) {
+function presentPortalIdentity(row, captureRequired = true, withdrawalSessionId) {
     // Sólo una captura OPEN todavía necesaria puede mostrar su enlace firmado.
-    return presentIdentitySession(
-        row.status === "open" && captureRequired ? row : { ...row, verificationUrl: undefined }
+    const data = presentIdentitySession(
+        row.status === "open" && captureRequired ? row : { ...row, verificationUrl: undefined },
+        { withdrawalSessionId, captureRequired }
     );
+    if (["aws_only", "aws_verificamex_hybrid"].includes(data.providerMode)) {
+        // El jugador recibe el resultado de negocio, no el umbral ni la puntuación biométrica.
+        delete data.awsConfidence;
+        delete data.result;
+        delete data.faceMatch;
+        data.providerSteps = data.providerSteps.map(({ step, provider, status, at }) => ({ step, provider, status, at }));
+    }
+    return data;
 }
 
 async function findBoundAttempt(req, identitySessionId) {
@@ -64,7 +77,7 @@ async function findBoundAttempt(req, identitySessionId) {
         websiteUsernameId: req.perfectFlowCustomer.websiteUsernameId,
         sessionId: identitySessionId
     }).select("+verificationUrl").lean();
-    if (!row) {
+    if (!row || (row.providerMode !== "verificamex_v3" && row.awsWithdrawalSessionId && row.awsWithdrawalSessionId !== session.sessionId)) {
         throw pldError(404, "PLD_SESSION_NOT_FOUND", "Sesión de identidad no encontrada.");
     }
     return row;
@@ -124,12 +137,20 @@ export const authorizeWithdrawalPldPortal = async (req, res, next) => {
         }
 
         const eligibility = await assessAccount(profile, findAccount(profile, pending.clabe));
-        if (!pendingPldSelectionMatches(session, profile, eligibility, pending.clabe)) {
+        const selectionMatches = pendingPldSelectionMatches(session, profile, eligibility, pending.clabe);
+        const needsRevalidation = pending.requiresRevalidation === true || !selectionMatches;
+        const isBoundIdentityPoll = req.method === "GET" && Boolean(req.params?.identitySessionId) && pending.identitySessionId === req.params.identitySessionId;
+        if (needsRevalidation && !isBoundIdentityPoll) {
             const payload = {
                 success: false,
-                code: "PLD_PORTAL_ACCOUNT_CHANGED",
-                data: null,
-                message: "Selecciona nuevamente la cuenta antes de continuar.",
+                code: pending.requiresRevalidation === true ? "PLD_PORTAL_REVALIDATION_REQUIRED" : "PLD_PORTAL_ACCOUNT_CHANGED",
+                data: {
+                    clabe: pending.clabe,
+                    requiresAccountRevalidation: true
+                },
+                message: pending.requiresRevalidation === true
+                    ? "Tu identidad se actualizó correctamente. Revalidando la cuenta y controles vigentes antes de continuar..."
+                    : "Selecciona nuevamente la cuenta antes de continuar.",
                 requestId: req.requestId,
                 source: "perfect-flow"
             };
@@ -139,26 +160,13 @@ export const authorizeWithdrawalPldPortal = async (req, res, next) => {
             return res.status(409).json(payload);
         }
 
-        if (!pending.identitySessionId && !hasRfcConfirmation(session, profile, eligibility.evidence, pending.clabe)) {
-            const payload = {
-                success: false,
-                code: "PLD_PORTAL_RFC_CHANGED",
-                data: null,
-                message: "Confirma nuevamente tu RFC antes de continuar.",
-                requestId: req.requestId,
-                source: "perfect-flow"
-            };
-            if (res.locals) {
-                res.locals.processResult = { success: false, code: payload.code, message: payload.message, sessionId: session.sessionId };
-            }
-            return res.status(409).json(payload);
-        }
-
+        // La verificación de identidad PLD ocurre antes de confirmar un RFC calculado que podría recalcularse tras lectura INE.
         const required = withdrawalPldEnabled() && await withdrawalPldThreshold(clientId, websiteUsernameId, session);
         req.withdrawalPldPortal = {
             session,
             profile,
             eligibility,
+            requiresAccountRevalidation: needsRevalidation,
             state: required
                 ? await getWithdrawalPldStatus(clientId, websiteUsernameId, profile, undefined, session)
                 : { required: false, ready: true, pending: [] }
@@ -174,7 +182,7 @@ export const authorizeWithdrawalPldPortal = async (req, res, next) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -231,7 +239,7 @@ export const getWithdrawalPldConsent = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -270,23 +278,13 @@ export const createWithdrawalPldIdentity = async (req, res) => {
             });
         }
 
-        const { session, profile, eligibility, state } = req.withdrawalPldPortal;
+        const { session, state } = req.withdrawalPldPortal;
         if (!state.required || !state.pending.includes("identity")) {
             return res.status(409).json({
                 success: false,
                 code: "PLD_IDENTITY_NOT_REQUIRED",
                 data: null,
                 message: "La sesión ya no requiere otra verificación de identidad.",
-                requestId: req.requestId,
-                source: "perfect-flow"
-            });
-        }
-        if (!hasRfcConfirmation(session, profile, eligibility.evidence, session.pendingPldAccount.clabe)) {
-            return res.status(409).json({
-                success: false,
-                code: "PLD_PORTAL_RFC_CHANGED",
-                data: null,
-                message: "Confirma nuevamente tu RFC antes de continuar.",
                 requestId: req.requestId,
                 source: "perfect-flow"
             });
@@ -316,6 +314,7 @@ export const createWithdrawalPldIdentity = async (req, res) => {
             websiteUsernameId,
             customerName,
             idempotencyKey: scopedKey,
+            withdrawalSessionId: session.sessionId,
             body: {
                 biometricConsent,
                 consentVersion,
@@ -377,7 +376,7 @@ export const createWithdrawalPldIdentity = async (req, res) => {
         return res.status(status).json({
             success: true,
             code: "OK",
-            data: { ...presentPortalIdentity(row), reused },
+            data: { ...presentPortalIdentity(row, true, session.sessionId), reused },
             requestId: req.requestId,
             source: "perfect-flow"
         });
@@ -388,7 +387,7 @@ export const createWithdrawalPldIdentity = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -440,7 +439,10 @@ export const getWithdrawalPldIdentity = async (req, res) => {
         }
 
         const current = await refreshIdentity(row, { localOnly: true });
-        const data = presentPortalIdentity(current, req.withdrawalPldPortal.state.pending.includes("identity"));
+        const data = {
+            ...presentPortalIdentity(current, req.withdrawalPldPortal.state.pending.includes("identity"), req.withdrawalPldPortal.session.sessionId),
+            ...(req.withdrawalPldPortal.requiresAccountRevalidation ? { requiresAccountRevalidation: true } : {})
+        };
         if (res.locals) {
             res.locals.processResult = { success: true, code: "OK", sessionId: req.withdrawalPldPortal.session.sessionId };
         }
@@ -458,7 +460,7 @@ export const getWithdrawalPldIdentity = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -517,8 +519,9 @@ export const getWithdrawalPldExpedient = async (req, res) => {
         const summary = await caseSummary(clientId, websiteUsernameId);
         const identitySession = session.pendingPldAccount.identitySessionId
             ? presentPortalIdentity(
-                await findBoundAttempt(req, session.pendingPldAccount.identitySessionId),
-                state.pending.includes("identity")
+                await refreshIdentity(await findBoundAttempt(req, session.pendingPldAccount.identitySessionId), { localOnly: true }),
+                state.pending.includes("identity"),
+                session.sessionId
             )
             : null;
         const domicile = !state.pending.includes("identity") &&
@@ -558,7 +561,7 @@ export const getWithdrawalPldExpedient = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -655,7 +658,7 @@ export const validateWithdrawalPldRfc = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -712,7 +715,7 @@ export const saveWithdrawalPldDeclarations = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }
@@ -792,7 +795,113 @@ export const saveWithdrawalPldDomicile = async (req, res) => {
         }
         const status = expected ? error.status : 500;
         const code = expected ? error.code : "PLD_OPERATION_ERROR";
-        const message = expected ? error.message : "No fue posible completar la operación PLD.";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la operación PLD.") : "No fue posible completar la operación PLD.";
+        if (res.locals) {
+            res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
+        }
+        return res.status(status).json({
+            success: false,
+            code,
+            data: null,
+            message,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        });
+    }
+};
+
+/** Entrega exclusivamente una autorización STS temporal para la captura vinculada a este retiro. */
+export const openWithdrawalPldAwsCapture = async (req, res) => {
+    try {
+        const { session, state } = req.withdrawalPldPortal;
+        if (hasSuppliedContext(req) || !req.body || typeof req.body !== "object" || Array.isArray(req.body) || Object.keys(req.body).length) {
+            throw pldError(400, "AWS_CAPTURE_BODY_INVALID", "No envíes un identificador ni datos de identidad para abrir la captura.");
+        }
+        if (!state.required || !state.pending.includes("identity")) {
+            throw pldError(409, "PLD_IDENTITY_NOT_REQUIRED", "La sesión ya no requiere otra verificación de identidad.");
+        }
+        const row = await findBoundAttempt(req, req.params.identitySessionId);
+        const opened = await openDeferredAwsIdentity(row, { withdrawalSessionId: session.sessionId, requestId: req.requestId });
+        const current = await getSession(session.sessionId);
+        if (!current || current.status !== "pending" || current.portalClosedAt ||
+            current.pendingPldAccount?.identitySessionId !== row.sessionId ||
+            current.pendingPldAccount?.clabe !== session.pendingPldAccount.clabe ||
+            current.pendingPldAccount?.verificationId !== session.pendingPldAccount.verificationId ||
+            current.pendingPldAccount?.identityFingerprint !== session.pendingPldAccount.identityFingerprint) {
+            throw pldError(409, "PLD_PORTAL_SELECTION_CHANGED", "La selección cambió. Actualiza la sesión de retiro.");
+        }
+        res.setHeader("Cache-Control", "no-store, private");
+        res.setHeader("Pragma", "no-cache");
+        if (res.locals) res.locals.processResult = { success: true, code: "OK", sessionId: session.sessionId };
+        return res.status(200).json({
+            success: true,
+            code: "OK",
+            data: opened.identity ? { identity: presentPortalIdentity(opened.identity, true, session.sessionId) } : opened,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        });
+    } catch (error) {
+        const expected = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 && typeof error.code === "string";
+        if (!expected) console.error("WITHDRAWAL_PLD_AWS_CAPTURE_ERROR", { requestId: req.requestId, type: error.name });
+        const status = expected ? error.status : 500;
+        const code = expected ? error.code : "PLD_AWS_CAPTURE_ERROR";
+        const message = expected ? publicIdentityMessage(error, "No fue posible preparar la prueba de vida.") : "No fue posible preparar la prueba de vida.";
+        if (res.locals) res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
+        return res.status(status).json({ success: false, code, data: null, message, requestId: req.requestId, source: "perfect-flow" });
+    }
+};
+
+/** Completa captura AWS (INE frente/reverso + resultados Face Liveness + CompareFaces + INE/CURP oficial) dentro de la misma sesión de retiro. */
+export const completeWithdrawalPldAwsIdentity = async (req, res) => {
+    try {
+        const { session, state } = req.withdrawalPldPortal;
+        const row = await findBoundAttempt(req, req.params.identitySessionId);
+        const body = req.body;
+        const keys = body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [];
+        const imageKeys = ["frontImage", "backImage", "frontOriginalImage", "backOriginalImage"];
+        const imageShape = value => value && typeof value === "object" && !Array.isArray(value) &&
+            Object.keys(value).length === 2 && Object.keys(value).every(key => ["mimeType", "base64"].includes(key));
+        if (!keys.every(key => imageKeys.includes(key)) || !imageShape(body?.frontImage) || !imageShape(body?.backImage) ||
+            !keys.every(key => imageShape(body[key]))) {
+            throw pldError(400, "AWS_CAPTURE_BODY_INVALID", "Envía solamente las imágenes del INE frontal y reverso.");
+        }
+        if (row.awsWithdrawalSessionId !== session.sessionId) throw pldError(404, "PLD_SESSION_NOT_FOUND", "Sesión de identidad no encontrada.");
+        if ((!state.required || !state.pending.includes("identity")) && !["verified", "review", "failed", "unavailable"].includes(row.status)) {
+            throw pldError(409, "PLD_IDENTITY_NOT_REQUIRED", "La sesión ya no requiere otra verificación de identidad.");
+        }
+        let policy = row.policySnapshot || null;
+        if (!policy) {
+            try {
+                policy = await readIdentityProviderPolicy();
+            } catch {
+                policy = null;
+            }
+        }
+        const completed = await completeAwsIdentity(row, {
+            frontImage: req.body?.frontImage,
+            backImage: req.body?.backImage,
+            frontOriginalImage: req.body?.frontOriginalImage,
+            backOriginalImage: req.body?.backOriginalImage,
+            policy
+        });
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: "OK", sessionId: session.sessionId };
+        }
+        return res.status(200).json({
+            success: true,
+            code: "OK",
+            data: presentPortalIdentity(completed, state.required && state.pending.includes("identity"), session.sessionId),
+            requestId: req.requestId,
+            source: "perfect-flow"
+        });
+    } catch (error) {
+        const expected = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 && typeof error.code === "string";
+        if (!expected) {
+            console.error("WITHDRAWAL_PLD_AWS_ERROR", { requestId: req.requestId, type: error.name });
+        }
+        const status = expected ? error.status : 500;
+        const code = expected ? error.code : "PLD_AWS_COMPLETION_ERROR";
+        const message = expected ? publicIdentityMessage(error, "No fue posible completar la verificación de identidad.") : "No fue posible completar la verificación de identidad.";
         if (res.locals) {
             res.locals.processResult = { success: false, code, message, sessionId: req.withdrawalPldPortal?.session.sessionId };
         }

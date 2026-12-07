@@ -81,62 +81,42 @@ test("Borradores e importes inválidos devuelven errores públicos", () => {
         code: "INVALID_RISK_RANGES",
     });
 });
-test("STP desactivado y configuración incompleta: errores distintos, sin tráfico", async t => {
+test("STP falla cerrado en todos los entornos, no depende de STP_ENABLED ni de campos incompletos", async t => {
     t.mock.method(BankValidationPolicy, "findOne", () => ({lean: async () => null}));
-    const enabled = process.env.STP_ENABLED,
-        company = process.env.STP_EMPRESA;
+    const previous = {
+        NODE_ENV: process.env.NODE_ENV,
+        STP_ENABLED: process.env.STP_ENABLED,
+        STP_EMPRESA: process.env.STP_EMPRESA
+    };
+    const original = globalThis.fetch;
+    let requests = 0;
+    globalThis.fetch = async () => {
+        requests++;
+        throw new Error("No se permite enviar una orden STP sandbox");
+    };
     try {
-        process.env.STP_ENABLED = "false";
-        await assert.rejects(assertClabeProviderConfigured(), {
-            code: "STP_DISABLED",
-            status: 503,
-        });
-        process.env.STP_ENABLED = "true";
         process.env.STP_EMPRESA = "";
-        await assert.rejects(assertClabeProviderConfigured(), {
-            code: "STP_NOT_CONFIGURED",
-            status: 503,
-        });
-    } finally {
-        if (enabled === undefined) delete process.env.STP_ENABLED;
-        else process.env.STP_ENABLED = enabled;
-        if (company === undefined) delete process.env.STP_EMPRESA;
-        else process.env.STP_EMPRESA = company;
-    }
-});
-test("Orden aceptada devuelve ID; errores y payloads vacíos nunca fabrican aceptación", async () => {
-    const enabled = process.env.STP_ENABLED,
-        original = globalThis.fetch;
-    process.env.STP_ENABLED = "true";
-    try {
-        const order = { monto: "0.01", firma: "fixture-only" };
-        globalThis.fetch = async () => ({
-            ok: true,
-            json: async () => ({ resultado: { id: 123 } }),
-        });
-        assert.equal((await enviarOrdenStp(order)).stpOrderId, "123");
-        for (const body of [
-            {},
-            { resultado: {} },
-            { resultado: { id: 0 } },
-            { resultado: { descripcionError: "rechazo" } },
-        ]) {
-            globalThis.fetch = async () => ({
-                ok: true,
-                json: async () => body,
-            });
-            await assert.rejects(enviarOrdenStp(order), (error) => error.code.startsWith("STP_"));
+        for (const mode of ["development", "test", "production"]) {
+            process.env.NODE_ENV = mode;
+            for (const enabled of ["true", "false"]) {
+                process.env.STP_ENABLED = enabled;
+                await assert.rejects(assertClabeProviderConfigured(), {
+                    code: "STP_PRODUCTION_UNSUPPORTED", status: 503, reconciliationRequired: false,
+                });
+                // Ni siquiera un request perfectamente formado puede enviar un centavo.
+                await assert.rejects(enviarOrdenStp({ monto: "0.01", firma: "fixture-only" }), {
+                    code: "STP_PRODUCTION_UNSUPPORTED", status: 503, reconciliationRequired: false,
+                });
+                await assert.rejects(enviarOrdenStp({}), { code: "STP_PRODUCTION_UNSUPPORTED" });
+            }
         }
-        globalThis.fetch = async () => {
-            throw new Error("timeout");
-        };
-        await assert.rejects(enviarOrdenStp(order), {
-            code: "STP_RESULT_UNCERTAIN",
-        });
+        assert.equal(requests, 0);
     } finally {
         globalThis.fetch = original;
-        if (enabled === undefined) delete process.env.STP_ENABLED;
-        else process.env.STP_ENABLED = enabled;
+        for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
     }
 });
 test("No facturar errores, intentos antiguos ni aceptación no corroborada", async () => {
@@ -184,7 +164,7 @@ test("Una aprobación antigua no autoriza por status verified o nombre coinciden
     });
 });
 
-test("Resultado STP definitivo registra un solo evento y conserva origen manual/automático", async () => {
+test("Resultado Verificamex definitivo registra un solo evento y conserva origen manual/automático", async () => {
     const { installMemoryDatabase } = await import("./helpers/memoryDatabase.js");
     const { default: BillingEvent } = await import("../src/models/BillingEvent.js");
     const { default: ProviderBillingAttempt } = await import("../src/models/ProviderBillingAttempt.js");
@@ -193,7 +173,7 @@ test("Resultado STP definitivo registra un solo evento y conserva origen manual/
         for (const source of ["external_validation", "manual"]) {
             const attempt = {
                 id: source,
-                bankProvider: "stp",
+                bankProvider: "verificamex",
                 orderAccepted: true,
                 providerResponded: true,
                 billingState: "pending",
@@ -202,7 +182,7 @@ test("Resultado STP definitivo registra un solo evento y conserva origen manual/
                 websiteUsernameId: "user",
                 clabe: "646180157020911121",
                 trackingCode: "PF" + source,
-                providerStatus: "liquidated",
+                providerStatus: "FINISHED",
                 status: "completed",
                 providerEvidenceAppliedAt: new Date(),
                 activeClaim: false,
@@ -220,6 +200,29 @@ test("Resultado STP definitivo registra un solo evento y conserva origen manual/
             "manual_bank_account_verification",
         ]);
         assert.ok(events.every((event) => event.quantity === 1));
+    } finally {
+        memory.restore();
+    }
+});
+
+test("El historial STP de pruebas puede conservarse pero no genera un cargo nuevo al reconciliarse", async () => {
+    const { installMemoryDatabase } = await import("./helpers/memoryDatabase.js");
+    const { default: BillingEvent } = await import("../src/models/BillingEvent.js");
+    const { default: ProviderBillingAttempt } = await import("../src/models/ProviderBillingAttempt.js");
+    const memory = installMemoryDatabase([BillingEvent, ProviderBillingAttempt]);
+    try {
+        const attempt = {
+            id: "historic-stp-completed", bankProvider: "stp", orderAccepted: true,
+            providerResponded: true, billingState: "pending", source: "manual",
+            clientId: "merchant", websiteUsernameId: "user", clabe: "646180157020911121",
+            trackingCode: "PFHistoricSTP", providerStatus: "liquidated", status: "completed",
+            providerEvidenceAppliedAt: new Date(), activeClaim: false, date: "2026-11-16", time: "12:00:00"
+        };
+        await ProviderBillingAttempt.create(attempt);
+        assert.equal(await recordProviderCharge(attempt), null);
+        assert.equal(await recordProviderCharge(attempt), null);
+        assert.equal(await BillingEvent.countDocuments({ clientId: "merchant" }), 0);
+        assert.ok(await ProviderBillingAttempt.findOne({id: attempt.id, clientId: "merchant"}));
     } finally {
         memory.restore();
     }

@@ -206,7 +206,7 @@ export const validateUnconfirmedDepositAccount = async (req, res) => {
     }
 };
 
-/** Mantiene la simulación permitida y devuelve la evidencia con el estado real de PerfectFlow. */
+/** Mantiene el flujo del cajero y devuelve la evidencia con el estado real de PerfectFlow. */
 export const simulateNormalizedDeposit = async (req, res) => {
     try {
         const result = await processDeposit(req.body, false, req.get?.("Idempotency-Key"), req);

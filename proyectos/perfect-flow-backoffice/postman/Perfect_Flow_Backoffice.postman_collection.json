@@ -7733,6 +7733,81 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Correcciones de Identidad",
+      "item": [
+        {
+          "name": "Listar correcciones de identidad (paginado)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{backofficeToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{backofficeUrl}}/api/identity-corrections?status=pending_review&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Detalle de corrección de identidad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{backofficeToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{backofficeUrl}}/api/identity-corrections/{{identityCorrectionId}}"
+          }
+        },
+        {
+          "name": "Evidencia autorizada de corrección de identidad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{backofficeToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{backofficeUrl}}/api/identity-corrections/{{identityCorrectionId}}/evidence"
+          }
+        },
+        {
+          "name": "Resolver corrección de identidad (admin/superadmin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{backofficeToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{backofficeUrl}}/api/identity-corrections/{{identityCorrectionId}}/decision",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\",\n  \"reason\": \"Confirmado con evidencia documental oficial INE y RENAPO.\",\n  \"expectedProfileVersion\": 0,\n  \"expectedProfileFingerprint\": \"{{identityProfileFingerprint}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -7906,7 +7981,7 @@
     },
     {
       "key": "riskPolicySettings",
-      "value": "{\"enabled\":false,\"engine\":\"rules\",\"rules\":{\"amountRatio\":{\"enabled\":false,\"action\":null},\"sharedClabe\":{\"enabled\":false,\"action\":null},\"sharedRfc\":{\"enabled\":false,\"action\":null},\"requestFrequency\":{\"enabled\":false,\"action\":null},\"quickWithdrawal\":{\"enabled\":false,\"action\":null},\"depositFrequency\":{\"enabled\":false,\"action\":null},\"unusualAmount\":{\"enabled\":false,\"action\":null},\"newAccountAmount\":{\"enabled\":false,\"action\":null},\"sharedDevice\":{\"enabled\":false,\"action\":null},\"sharedIp\":{\"enabled\":false,\"action\":null},\"sharedMac\":{\"enabled\":false,\"action\":null}},\"quickWithdrawalMinutes\":10,\"depositWindowMinutes\":20,\"depositCount\":6,\"depositTotalMinimum\":1000,\"newAccountMinimum\":10000,\"currency\":\"MXN\",\"periodDays\":30,\"minimumAmount\":1000,\"ratioMedium\":3,\"ratioHigh\":10,\"ratioCritical\":100,\"sharedPlayers\":2,\"sharedRfcMinimum\":1,\"velocityMinutes\":15,\"velocityCount\":5,\"historyMinimum\":5,\"historyMultiplier\":5,\"ranges\":[{\"maxScore\":19,\"action\":\"allow\"},{\"maxScore\":39,\"action\":\"notify\"},{\"maxScore\":69,\"action\":\"review\"},{\"maxScore\":100,\"action\":\"reject\"}],\"pldWithdrawalNumber\":1,\"pldAccumulatedAmount\":0,\"pldEnabled\":true,\"pldPrivacyNoticeVersion\":\"\",\"sharedDeviceMinimum\":1,\"sharedIpMinimum\":2,\"sharedMacMinimum\":1}",
+      "value": "{\"enabled\":false,\"engine\":\"rules\",\"rules\":{\"amountRatio\":{\"enabled\":false,\"action\":null},\"sharedClabe\":{\"enabled\":false,\"action\":null},\"sharedRfc\":{\"enabled\":false,\"action\":null},\"requestFrequency\":{\"enabled\":false,\"action\":null},\"quickWithdrawal\":{\"enabled\":false,\"action\":null},\"depositFrequency\":{\"enabled\":false,\"action\":null},\"unusualAmount\":{\"enabled\":false,\"action\":null},\"newAccountAmount\":{\"enabled\":false,\"action\":null},\"sharedDevice\":{\"enabled\":false,\"action\":null},\"sharedIp\":{\"enabled\":false,\"action\":null},\"sharedMac\":{\"enabled\":false,\"action\":null}},\"quickWithdrawalMinutes\":10,\"depositWindowMinutes\":20,\"depositCount\":6,\"depositTotalMinimum\":1000,\"newAccountMinimum\":10000,\"currency\":\"MXN\",\"periodDays\":30,\"minimumAmount\":1000,\"ratioMedium\":3,\"ratioHigh\":10,\"ratioCritical\":100,\"sharedPlayers\":2,\"sharedRfcMinimum\":1,\"velocityMinutes\":15,\"velocityCount\":5,\"historyMinimum\":5,\"historyMultiplier\":5,\"ranges\":[{\"maxScore\":19,\"action\":\"allow\"},{\"maxScore\":39,\"action\":\"notify\"},{\"maxScore\":69,\"action\":\"review\"},{\"maxScore\":100,\"action\":\"reject\"}],\"pldWithdrawalNumber\":1,\"pldAccumulatedAmount\":0,\"pldEnabled\":true,\"pldPrivacyNoticeVersion\":\"\",\"sharedDeviceMinimum\":1,\"sharedIpMinimum\":2,\"sharedMacMinimum\":1,\"identityMatchMode\":\"balanced\"}",
       "type": "string",
       "description": "Configuración JSON completa. GET /api/risk/policy sustituye el ejemplo por la política actual. Revisa antes de guardar."
     },
@@ -8011,6 +8086,16 @@
       "value": "all",
       "type": "string",
       "description": "Identidad PLD: all, verified o unverified."
+    },
+    {
+      "key": "identityCorrectionId",
+      "value": "11111111-2222-4333-8444-555555555555",
+      "type": "string"
+    },
+    {
+      "key": "identityProfileFingerprint",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "type": "string"
     }
   ]
 }

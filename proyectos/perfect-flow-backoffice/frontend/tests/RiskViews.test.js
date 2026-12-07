@@ -194,7 +194,7 @@ test("Política antigua se conserva hasta preparar y guardar nuevas reglas", asy
     });
     await view.render(root);
     assert.match(root.textContent, /Configuración anterior por score/);
-    assert.equal(view.saveButton.textContent, "Guardar parámetros PLD");
+    assert.equal(view.saveButton.textContent, "Guardar parámetros de identidad");
     view.fields.pldWithdrawalNumber.value = "2";
     assert.equal(view.serialize().engine, "score");
     assert.equal(view.serialize().pldWithdrawalNumber, 2);
@@ -471,4 +471,126 @@ test("Aviso PLD muestra coincidencias y no ofrece aprobar una sesion de retiro",
     assert.match(card.textContent, /player2/);
     assert.match(card.textContent, /Marcar atendida/);
     assert.doesNotMatch(card.textContent, /Actualizar evaluaci.n del retiro|Autorizar retiro|Informaci.n financiera/);
+});
+
+test("Verificación adicional se configura por comercio sin activar PLD ni score", async () => {
+    const root = dom();
+    const settings = defaultRiskPolicy();
+    settings.pldEnabled = false;
+    const availability = {
+        ine_ocr_front: { contracted: true, available: true, primaryProvider: "aws" },
+        ine_ocr_back: { contracted: false, available: false },
+        face_liveness: { contracted: true, available: true, primaryProvider: "aws" },
+        face_comparison: { contracted: true, available: true, primaryProvider: "aws" },
+        ine_nominal: { contracted: false, available: false },
+        curp_renapo: { contracted: true, available: false }
+    };
+    const view = new RiskPolicyView({
+        ...mockHttp({ get: async () => ({ data: presentRiskPolicy({ clientId: "merchant-a", version: 2, settings }, availability) }) }),
+        url: "/api/risk/policy", editable: true
+    });
+    await view.render(root);
+    assert.match(root.textContent, /Verificación adicional de identidad en retiros/);
+    assert.match(root.textContent, /No habilitado en Enterprise/);
+    assert.match(root.textContent, /proveedor no configurado/);
+    assert.equal(view.withdrawalIdentityEnabled.checked, false);
+    assert.equal(view.withdrawalIdentityEnabled.disabled, false);
+    assert.equal(view.withdrawalIdentityControls.ine_ocr_front.disabled, true);
+    view.withdrawalIdentityEnabled.checked = true;
+    view.withdrawalIdentityEnabled.listeners.change();
+    assert.equal(view.withdrawalIdentityControls.ine_ocr_front.disabled, false);
+    assert.equal(view.withdrawalIdentityControls.face_liveness.disabled, true);
+    view.withdrawalIdentityControls.ine_ocr_front.checked = true;
+    view.withdrawalIdentityControls.ine_ocr_front.listeners.change();
+    assert.equal(view.withdrawalIdentityControls.face_liveness.disabled, false);
+    assert.equal(view.withdrawalIdentityControls.face_comparison.disabled, true);
+    assert.equal(view.withdrawalIdentityControls.ine_ocr_back.disabled, true);
+    assert.equal(view.withdrawalIdentityControls.curp_renapo.disabled, true);
+    view.withdrawalIdentityControls.face_liveness.checked = true;
+    view.withdrawalIdentityControls.face_liveness.listeners.change();
+    assert.equal(view.withdrawalIdentityControls.face_comparison.disabled, false);
+    view.withdrawalIdentityControls.face_comparison.checked = true;
+    view.withdrawalIdentityControls.face_comparison.listeners.change();
+    view.fields.withdrawalIdentityNumber.value = "4";
+    view.fields.withdrawalIdentityAccumulatedAmount.value = "5000.25";
+    view.fields.withdrawalIdentityValidityDays.value = "30";
+    const serialized = view.serialize();
+    assert.equal(serialized.enabled, false);
+    assert.equal(serialized.pldEnabled, false);
+    assert.equal(serialized.withdrawalIdentityEnabled, true);
+    assert.equal(serialized.withdrawalIdentityServices.face_comparison, true);
+    assert.equal(serialized.withdrawalIdentityNumber, 4);
+    assert.equal(serialized.withdrawalIdentityAccumulatedAmount, 5000.25);
+    assert.equal(serialized.withdrawalIdentityValidityDays, 30);
+    view.withdrawalIdentityEnabled.checked = false;
+    view.withdrawalIdentityEnabled.listeners.change();
+    assert.equal(view.fields.withdrawalIdentityNumber.disabled, true);
+    assert.equal(view.serialize().withdrawalIdentityServices.face_comparison, true);
+    assert.equal(view.serialize().withdrawalIdentityEnabled, false);
+});
+
+test("Sin disponibilidad confirmada no se activa identidad adicional y puede desactivarse una política existente", async () => {
+    const root = dom();
+    const settings = defaultRiskPolicy();
+    settings.withdrawalIdentityEnabled = true;
+    settings.withdrawalIdentityServices.ine_ocr_front = true;
+    const view = new RiskPolicyView({
+        ...mockHttp({ get: async () => ({ data: presentRiskPolicy({ clientId: "merchant-b", version: 2, settings }) }) }),
+        url: "/api/risk/policy", editable: true
+    });
+    await view.render(root);
+    assert.equal(view.withdrawalIdentityValid, false);
+    assert.match(root.textContent, /No se confirmó qué servicios/);
+    assert.equal(view.withdrawalIdentityControls.ine_ocr_front.checked, true);
+    assert.equal(view.withdrawalIdentityEnabled.disabled, false);
+    view.withdrawalIdentityEnabled.checked = false;
+    view.withdrawalIdentityEnabled.listeners.change();
+    assert.equal(view.withdrawalIdentityValid, true);
+    assert.equal(view.withdrawalIdentityEnabled.disabled, true);
+    assert.equal(view.serialize().withdrawalIdentityServices.ine_ocr_front, true);
+    assert.equal(view.serialize().withdrawalIdentityEnabled, false);
+});
+
+test("El modo de coincidencia muestra ejemplos sin porcentajes editables y conserva las demás reglas", async () => {
+    const root = dom();
+    const settings = { ...defaultRiskPolicy(), pldEnabled: false, withdrawalIdentityEnabled: false };
+    delete settings.identityMatchMode;
+    const view = new RiskPolicyView({
+        ...mockHttp({ get: async () => ({ data: presentRiskPolicy({ clientId: "merchant-a", version: 2, settings }) }) }),
+        url: "/api/risk/policy", editable: true
+    });
+    await view.render(root);
+    assert.equal(view.identityMatchMode.value, "balanced");
+    assert.equal(view.identityMatchMode.disabled, false);
+    assert.deepEqual(view.identityMatchMode.children.map(option => option.value), ["strict", "balanced", "flexible"]);
+    assert.match(root.textContent, /Ejemplo: una diferencia ortográfica/);
+    assert.match(root.textContent, /Ejemplo: una errata menor/);
+    assert.match(root.textContent, /Ejemplo: si faltan comprobaciones confiables/);
+    assert.match(root.textContent, /similitud del nombre, un RFC calculado/);
+    view.identityMatchMode.value = "strict";
+    const serialized = view.serialize();
+    assert.equal(serialized.identityMatchMode, "strict");
+    assert.equal(serialized.pldEnabled, false);
+    assert.equal(serialized.withdrawalIdentityEnabled, false);
+    assert.equal(serialized.enabled, false);
+});
+
+test("Auditor consulta el modo sin poder editar y conversión administrativa conserva la selección", async () => {
+    const settings = { ...defaultRiskPolicy(), identityMatchMode: "flexible", engine: "score" };
+    const record = presentRiskPolicy({ clientId: "merchant-b", version: 2, settings });
+    const readOnly = new RiskPolicyView({
+        ...mockHttp({ get: async () => ({ data: record }) }), url: "/api/risk/policy", editable: false
+    });
+    await readOnly.render(dom());
+    assert.equal(readOnly.identityMatchMode.value, "flexible");
+    assert.equal(readOnly.identityMatchMode.disabled, true);
+    const root = dom();
+    const view = new RiskPolicyView({
+        ...mockHttp({ get: async () => ({ data: record }) }), url: "/api/risk/policy", editable: true
+    });
+    await view.render(root);
+    view.identityMatchMode.value = "strict";
+    root.querySelectorAll("button").find(node => node.textContent === "Preparar reglas sencillas").listeners.click();
+    assert.equal(view.identityMatchMode.value, "strict");
+    assert.equal(view.serialize().identityMatchMode, "strict");
 });

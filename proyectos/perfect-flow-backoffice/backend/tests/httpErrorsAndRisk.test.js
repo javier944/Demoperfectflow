@@ -15,6 +15,22 @@ const manualVerificationId = "507f1f77bcf86cd799439019";
 const upstream = createServer((req, res) => {
     upstreamCalls.push({ url: new URL(req.url, "http://127.0.0.1"), headers: req.headers });
     res.setHeader("X-Request-Id", "upstream-header-id");
+    if (mode === "withdrawal-identity-policy") {
+        const call = upstreamCalls.at(-1);
+        const chunks = [];
+        req.on("data", chunk => chunks.push(chunk));
+        req.on("end", () => {
+            call.method = req.method;
+            call.body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ success: true, data: {
+                clientId: "merchant-a", version: req.method === "PUT" ? 2 : 1,
+                settings: call.body?.settings || { withdrawalIdentityEnabled: false },
+                withdrawalIdentityAvailability: { ine_ocr_front: { contracted: true, available: true } }
+            } }));
+        });
+        return;
+    }
     if (mode === "pld-write") {
         const chunks = [];
         const call = upstreamCalls.at(-1);
@@ -363,5 +379,35 @@ test("Exportar PDF y ZIP exige rol, comercio y conserva las referencias de evide
         role = "moderator";
         assert.equal((await fetch(url + endpoint + "zip", { headers })).status, 403);
         assert.equal(upstreamCalls.length, count);
+    } finally { role = previousRole; mode = previousMode; }
+});
+
+test("Backoffice: consulta y guardado de identidad adicional conservan alcance, rol y versión", async () => {
+    const previousRole = role, previousMode = mode;
+    try {
+        mode = "withdrawal-identity-policy";
+        role = "admin";
+        const endpoint = url + "/api/risk/policy";
+        const read = await fetch(endpoint, { headers });
+        assert.equal(read.status, 200);
+        assert.equal((await read.json()).data.withdrawalIdentityAvailability.ine_ocr_front.available, true);
+        const settings = { withdrawalIdentityEnabled: true, withdrawalIdentityServices: { ine_ocr_front: true },
+            withdrawalIdentityNumber: 3, withdrawalIdentityAccumulatedAmount: 1000, withdrawalIdentityValidityDays: 20, pldEnabled: false, enabled: false, identityMatchMode: "strict" };
+        const put = () => fetch(endpoint, { method: "PUT", headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ clientId: "forged-other", operator: "forged", version: 1, settings }) });
+        const count = upstreamCalls.length;
+        role = "auditor";
+        assert.equal((await put()).status, 403);
+        assert.equal(upstreamCalls.length, count);
+        role = "admin";
+        const saved = await put();
+        assert.equal(saved.status, 200, JSON.stringify(await saved.clone().json()));
+        assert.deepEqual((await saved.json()).data.settings, settings);
+        const call = upstreamCalls.at(-1);
+        assert.equal(call.body.clientId, "merchant-a");
+        assert.equal(call.body.operator, "operador-prueba");
+        assert.equal(call.body.version, 1);
+        assert.deepEqual(call.body.settings, settings);
+        assert.equal(call.headers["x-backoffice-client-id"], "merchant-a");
     } finally { role = previousRole; mode = previousMode; }
 });

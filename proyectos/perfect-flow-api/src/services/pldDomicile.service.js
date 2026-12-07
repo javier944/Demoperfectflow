@@ -69,7 +69,7 @@ export function prepareDomicileProof(body) {
 export async function getCurrentDomicile(owner, mongoSession) {
     const read = query => (mongoSession ? query.session(mongoSession) : query).lean();
     const dossier = await read(PldCase.findOne(owner).select("+domicile +profile"));
-    const row = dossier?.identitySessionId && await read(PldIdentitySession.findOne({ ...owner, sessionId: dossier.identitySessionId, status: "verified" }).select("+identity"));
+    const row = dossier?.identitySessionId && await read(PldIdentitySession.findOne({ ...owner, sessionId: dossier.identitySessionId, status: "verified", providerMode: { $ne: "aws_only" } }).select("+identity"));
     const profile = await read(WithdrawalProfile.findOne(owner));
     const identity = row?.identity && decryptJson(row.identity, evidenceContext(row, "identity"));
     if (!row || !identity || profile?.webSiteKycStatus !== "verified" || row.providerId !== profile.kycReferenceId || Number(identity.expiryYear) < new Date().getUTCFullYear() || !Number.isFinite(Number(identity.expiryYear)) || compareNames(identity.legalName, profile.customerName).decision !== "match")

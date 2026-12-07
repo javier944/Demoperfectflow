@@ -36,11 +36,24 @@ const sameIdentity = (profile, identity) => profile?.webSiteKycStatus === "verif
     matches(profile.customerName, name(identity)) &&
     matches(name(profile.fiscalIdentity), name(identity));
 
-/** Reutilización entre referencias KYC: el SAT original y las dos identidades deben coincidir. */
+const evidenceMatchesIdentityVersion = (evidence, profile) => {
+    const profileVersion = Number(profile?.identityVersion || 0);
+    const evidenceVersion = Number(evidence?.identityVersion || 0);
+    if (evidenceVersion !== profileVersion) return false;
+    const afterCorrection = profile?.lastIdentityCorrectedAt ? new Date(profile.lastIdentityCorrectedAt) : null;
+    if (afterCorrection && Number.isFinite(afterCorrection.getTime())) {
+        const evidenceAt = evidence?.checkedAt || evidence?.createdAt;
+        if (!evidenceAt || new Date(evidenceAt).getTime() < afterCorrection.getTime()) return false;
+    }
+    return true;
+};
+
+/** Reutilización entre referencias KYC: el SAT original y las dos identidades deben coincidir sin cruzar correcciones. */
 export function reusablePldFiscalEvidence(evidence, profile, identity) {
     const fiscal = profile?.fiscalIdentity;
     const rfc = registeredPldRfc(profile);
     return Boolean(evidence && fiscal?.rfcSource === "sat_provider" && rfc &&
+        evidenceMatchesIdentityVersion(evidence, profile) &&
         evidence.provider === "verificamex_sat" && evidence.status === "verified" &&
         evidence.satValid === true && evidence.nameMatch === true && evidence.birthDateMatch === true &&
         fiscal.satValidationId && evidence._id && Number.isFinite(new Date(evidence.checkedAt || 0).valueOf()) && Boolean(evidence.checkedAt) &&
@@ -61,7 +74,8 @@ export async function findPldFiscalEvidence(owner, profile, mongoSession, identi
     const reference = fiscal.satKycReferenceId || profile.kycReferenceId;
     const query = FiscalRfcValidation.findOne({ ...owner, _id: fiscal.satValidationId, status: "verified", kycReferenceId: reference, rfc });
     const row = await (mongoSession ? query.session(mongoSession) : query).lean();
-    if (!row || (row.provider && row.provider !== "verificamex_sat") || row.satValid === false || row.nameMatch === false || row.birthDateMatch === false ||
+    if (!row || !evidenceMatchesIdentityVersion(row, profile) ||
+        (row.provider && row.provider !== "verificamex_sat") || row.satValid === false || row.nameMatch === false || row.birthDateMatch === false ||
         (row.registeredName && !matches(name(profile.fiscalIdentity), row.registeredName)) ||
         (fiscal.fechaNacimiento && !dateMatches(rfc, fiscal)) ||
         (identity?.fechaNacimiento && !dateMatches(rfc, identity))) return null;

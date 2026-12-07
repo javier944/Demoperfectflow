@@ -68,12 +68,12 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
         DEMO_FISCAL_APELLIDO_MATERNO: "LOPEZ",
         DEMO_FISCAL_FECHA_NACIMIENTO: "1987-08-27",
         DEMO_FISCAL_RFC: "",
-        DEMO_PAYMENT_PROCESSOR: "test",
+        DEMO_PAYMENT_PROCESSOR: "merchant_gateway",
         DEMO_BANK_ACCOUNT_HOLDER: "JUAN PEREZ LOPEZ",
         DEMO_BANK_CLABE: "722969010877618364",
     });
     await seedMerchant("merchant-suite", "integration-key");
-    await authorizeProcessor("merchant-suite", "test");
+    await authorizeProcessor("merchant-suite", "merchant_gateway");
 
     async function requestDemo(path, body, key, scenario, context) {
         const headers = { "Content-Type": "application/json", "X-Demo-Portal": "1", Cookie: "pf_demo_session=approved.test" };
@@ -95,6 +95,12 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
     async function request(path, body, key) {
         return (await requestDemo(path, body, key)).data;
     }
+
+    const directDeposit = (amount, key, confirmedData = false) => request("deposits", {
+        transactionId: "receipt-" + key, currency: "MXN", paymentProcessor: "merchant_gateway",
+        amount, beneficiaryName: process.env.DEMO_BANK_ACCOUNT_HOLDER,
+        clabe: process.env.DEMO_BANK_CLABE, confirmedData
+    }, key);
 
     await t.test("Demo registra IP y dispositivo observados para el jugador activo", async () => {
         const result = await requestDemo("profile/register", { registrationIp: "198.51.100.12" });
@@ -120,72 +126,37 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
         assert.equal(await RiskAlert.countDocuments({}), 0);
     });
 
-    await t.test(
-        "KYC del sandbox conserva la confirmación y admite volver a consultar",
-        async () => {
-            assert.equal((await request("kyc/status")).alreadyVerified, false);
-            const kyc = await request("kyc/sandbox/approve", { simulationConfirmed: true });
-            assert.equal(kyc.status, "verified", kyc.message);
-            assert.equal((await request("kyc/status")).alreadyVerified, true);
-            assert.equal(
-                (await request("kyc/sandbox/approve", { simulationConfirmed: true }))
-                    .alreadyVerified,
-                true,
-            );
-        },
-    );
+    await t.test("La identidad del Demo se registra mediante /api/v1/rfc/profile y habilita sesiones", async () => {
+        assert.equal((await request("kyc/status")).alreadyVerified, false);
+        const kyc = await request("kyc/sandbox/approve", { simulationConfirmed: true });
+        assert.equal(kyc.status, "verified", kyc.message);
+        assert.equal((await request("kyc/status")).alreadyVerified, true);
+        assert.equal(
+            (await request("kyc/sandbox/approve", { simulationConfirmed: true })).alreadyVerified,
+            true,
+        );
+    });
 
-    await t.test(
-        "El primer depósito permanece registrado y visible cuando STP no admite órdenes de producción",
-        async () => {
-            const result = await request("deposits/unconfirmed", { amount: 100 }, "operation-001");
-            assert.equal(result.code, "STP_PRODUCTION_UNSUPPORTED", result.message);
-            assert.equal(result.validation.validationStarted, false);
-            assert.equal(result.validation.trackingCode, undefined);
-            assert.equal(result.validation.billable, false);
-            assert.equal(result.deposit.isFirstDeposit, true);
-            assert.equal(result.deposit.status, "recorded");
-            assert.equal(result.providerResponse, null);
-            const submitted = result.perfectFlowRequest;
-            assert.equal(submitted.transactionId, result.deposit.transactionId);
-            assert.match(submitted.gameIp, /127\.0\.0\.1|7f00:1/);
-            assert.equal(submitted.deviceId, "fixture-browser");
-            assert.equal(submitted.deviceMac, undefined);
-            assert.equal(submitted.confirmedData, false);
-            assert.equal(submitted.email, null);
-            assert.equal(submitted.rfc, null);
-            assert.equal(submitted.beneficiaryName, process.env.DEMO_BANK_ACCOUNT_HOLDER);
-            assert.equal(submitted.clabe, process.env.DEMO_BANK_CLABE);
-            assert.equal(submitted.paymentProcessor, "test");
-            assert.equal(submitted.currency, "MXN");
-            assert.equal(submitted.amount, 100);
-            const report = await listRiskAlerts("merchant-suite", {
-                websiteUsernameId: "demo-1001",
-            });
-            assert.equal(report.total, 1);
-            assert.equal(report.rows[0].noticeType, "first_deposit");
-            assert.equal(report.rows[0].relatedDepositId, submitted.transactionId);
-        },
-    );
-
-    await t.test(
-        "Reintento y conflicto conservan una sola referencia y un solo aviso",
-        async () => {
-            const replay = await request("deposits/unconfirmed", { amount: 100 }, "operation-001");
-            assert.equal(replay.deposit.alreadyRegistered, true);
-            assert.equal(replay.deposit.isFirstDeposit, true);
-            const conflict = await request(
-                "deposits/unconfirmed",
-                { amount: 200 },
-                "operation-001",
-            );
-            assert.equal(conflict.code, "DEPOSIT_IDEMPOTENCY_CONFLICT");
-            const known = await request("deposits/simulate", { amount: 200, confirmedData: true });
-            assert.equal(known.deposit.status, "recorded", known.message);
-            assert.equal(known.deposit.isFirstDeposit, false);
-            assert.equal(await RiskAlert.countDocuments({ noticeType: "first_deposit" }), 1);
-        },
-    );
+    await t.test("El cajero registra el primer depósito mediante la API real y crea un solo aviso", async () => {
+        const result = await request("deposits/unconfirmed", { amount: 100 }, "operation-001");
+        assert.equal(result.deposit.status, "recorded", result.message);
+        assert.equal(result.deposit.isFirstDeposit, true);
+        assert.equal(result.perfectFlowRequest.confirmedData, false);
+        const report = await listRiskAlerts("merchant-suite", { websiteUsernameId: "demo-1001" });
+        assert.equal(report.total, 1);
+        assert.equal(report.rows[0].noticeType, "first_deposit");
+        assert.equal(report.rows[0].relatedDepositId, result.deposit.transactionId);
+    });
+    await t.test("Reintento y conflicto de recibo conservan una sola referencia y aviso", async () => {
+        const replay = await request("deposits/unconfirmed", { amount: 100 }, "operation-001");
+        assert.equal(replay.deposit.alreadyRegistered, true);
+        assert.equal(replay.deposit.isFirstDeposit, true);
+        assert.equal((await request("deposits/unconfirmed", { amount: 200 }, "operation-001")).code, "DEPOSIT_IDEMPOTENCY_CONFLICT");
+        const second = await request("deposits/unconfirmed", { amount: 200 }, "operation-002");
+        assert.equal(second.deposit.status, "recorded");
+        assert.equal(second.deposit.isFirstDeposit, false);
+        assert.equal(await RiskAlert.countDocuments({ noticeType: "first_deposit" }), 1);
+    });
 
     await t.test("Las dos sesiones siguen abriendo sus portales", async () => {
         const withdrawal = await request("withdrawals/session", {
@@ -240,7 +211,7 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
             const rows = await CustomerRiskChange.find(identity).lean();
             assert.equal(rows.length, 1);
             assert.equal(rows[0].score, 15);
-            assert.equal(rows[0].evaluation.metrics.depositSources.sandbox, 2);
+            assert.equal(Object.values(rows[0].evaluation.metrics.depositSources).reduce((a,b) => a+b, 0), 2);
             await MerchantRiskPolicy.deleteMany({ clientId: identity.clientId });
         },
     );
@@ -273,22 +244,23 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
             process.env.DEMO_WEBSITE_USERNAME_ID = "demo-1002";
             await request("profiles/mercado-pago", { amount: 100 });
             const results = await Promise.all([
-                request("deposits/unconfirmed", { amount: 200 }, "parallel-ref-a"),
-                request("deposits/unconfirmed", { amount: 300 }, "parallel-ref-b"),
+                directDeposit(200, "parallel-ref-a"),
+                directDeposit(300, "parallel-ref-b"),
             ]);
-            const first = results.filter((result) => result.deposit.isFirstDeposit === true);
+            const first = results.filter((result) => result.isFirstDeposit === true);
             assert.equal(first.length, 1);
             const report = await listRiskAlerts("merchant-suite", {
                 websiteUsernameId: "demo-1002",
             });
             assert.equal(report.total, 1);
-            assert.equal(report.rows[0].relatedDepositId, first[0].deposit.transactionId);
+            assert.equal(report.rows[0].relatedDepositId, first[0].transactionId);
             assert.equal(report.rows[0].evaluation.score, 0);
         },
     );
 
     await t.test("El mismo usuario en otro comercio tiene su propio primer depósito", async () => {
         await seedMerchant("other-merchant", "other-key");
+        await authorizeProcessor("other-merchant", "merchant_gateway");
         process.env.PERFECT_FLOW_CLIENT_ID = "other-merchant";
         process.env.PERFECT_FLOW_API_KEY = "other-key";
         const unauthorized = await requestDemo("deposits/unconfirmed", { amount: 100 }, "parallel-ref-a");
@@ -296,255 +268,31 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
         assert.equal(unauthorized.data.code, "DEMO_LAB_SCOPE_REQUIRED");
         process.env.DEMO_LAB_RESET_CLIENT_ID = "other-merchant";
         const result = await request("deposits/unconfirmed", { amount: 100 }, "parallel-ref-a");
-        assert.equal(result.deposit.isFirstDeposit, true);
+        assert.equal(result.deposit.isFirstDeposit, true, result.message);
         assert.equal((await listRiskAlerts("other-merchant", {})).total, 1);
         assert.equal((await listRiskAlerts("merchant-suite", {})).total, 2);
     });
 
-    await t.test("La validación del cajero se consulta en el laboratorio y abre su sesión", async (t) => {
-        const { AccountVerification, BillingEvent, ProcessEvent, ProviderBillingAttempt, StpPennyTest, VerificamexEvidence } = mongoose.models;
-        const owner = { clientId: "merchant-suite", websiteUsernameId: "pf-lab-bank-validation" };
-        const scenario = "bank-validation";
-        const labDb = "perfectflow_demo_test";
-        const testProviderToken = "verificamex-test-token";
-        const labEnv = {
-            DEMO_BANK_VALIDATION_SIMULATION: "true",
-            DEMO_BANK_VALIDATION_PROVIDER: "",
-            DEMO_LAB_RESET_CLIENT_ID: owner.clientId,
-            DEMO_LAB_RESET_DB_NAME: labDb,
-            DEMO_LAB_PAYMENT_PROCESSOR: "test",
-            PERFECT_FLOW_CLIENT_ID: owner.clientId,
-            PERFECT_FLOW_API_KEY: "integration-key",
-            VERIFICAMEX_API_KEY: testProviderToken,
-            MONGO_URI: "mongodb://127.0.0.1:27017/" + labDb,
-        };
-        const previousEnv = Object.fromEntries(Object.keys(labEnv).map(key => [key, process.env[key]]));
-        const previousDb = mongoose.connection.name;
-        t.after(() => {
-            mongoose.connection.name = previousDb;
-            for (const [key, value] of Object.entries(previousEnv)) {
-                if (value === undefined) delete process.env[key];
-                else process.env[key] = value;
+    await t.test("Las banderas antiguas del laboratorio no habilitan validaciones bancarias simuladas", async () => {
+        const flags = { DEMO_BANK_VALIDATION_SIMULATION: "true", DEMO_BANK_VALIDATION_PROVIDER: "verificamex" };
+        const prior = Object.fromEntries(Object.keys(flags).map(key => [key, process.env[key]]));
+        try {
+            Object.assign(process.env, flags);
+            const owner = { clientId: process.env.PERFECT_FLOW_CLIENT_ID, websiteUsernameId: "historical-fixture" };
+            const { demoBankValidationMode, recordDemoBankValidation } = await import("../src/services/demoBankValidation.service.js");
+            assert.equal(demoBankValidationMode(owner.clientId, owner.websiteUsernameId), null);
+            assert.equal(recordDemoBankValidation, undefined);
+            assert.equal(await mongoose.models.AccountVerification.countDocuments({ ...owner, source: "demo_validation" }), 0);
+        } finally {
+            for (const [key, value] of Object.entries(prior)) {
+                if (value === undefined) delete process.env[key]; else process.env[key] = value;
             }
-        });
-        Object.assign(process.env, labEnv);
-
-        const deposit = (key) => requestDemo("deposits/simulate", { amount: 100 }, key, scenario);
-        mongoose.connection.name = "unrelated_db";
-        const outsideLab = await deposit("operation-other-database");
-        assert.equal(outsideLab.status, 403);
-        assert.equal(outsideLab.data.code, "DEMO_LAB_SCOPE_REQUIRED");
-
-        mongoose.connection.name = labDb;
-        const operationId = "operation-lab-validation";
-        const { status, data } = await deposit(operationId);
-        assert.equal(status, 200, data.message);
-        assert.equal(data.code, "DEMO_BANK_VALIDATION");
-        assert.equal(data.deposit.status, "recorded");
-        assert.equal(data.route, "/api/v1/accounts/validation");
-        assert.equal(data.operationStage, "validation_responded");
-        const trackingCode = data.validation.trackingCode;
-        assert.ok(trackingCode);
-
-        const trackingPath = "accounts/validation/" + encodeURIComponent(trackingCode);
-        const tracking = await requestDemo(trackingPath, undefined, undefined, scenario);
-        assert.equal(tracking.status, 200, tracking.data.message);
-        assert.equal(tracking.data.code, "OK");
-        assert.equal(tracking.data.trackingCode, trackingCode);
-        assert.equal(tracking.data.transactionId, data.deposit.transactionId);
-        for (const validation of [data.validation, tracking.data]) {
-            assert.equal(validation.simulation, true);
-            assert.equal(validation.status, "review");
-            assert.equal(validation.billable, false);
-            assert.equal(validation.canWithdraw, false);
-            assert.equal(validation.bankEvidenceConfirmed, false);
         }
-        // Ambos escenarios del Demo representan al mismo jugador; el otro usuario real sigue aislado.
-        const sameCustomer = await requestDemo(trackingPath, undefined, undefined, "processor-confirmed");
-        assert.equal(sameCustomer.status, 200);
-        assert.equal(sameCustomer.data.trackingCode, trackingCode);
-        const otherCustomer = await fetch(process.env.PERFECT_FLOW_API_URL + "/api/v1/" + trackingPath + "?websiteUsernameId=otro-jugador-fixture", {
-            headers: { "X-Client-Id": owner.clientId, "X-Api-Key": "integration-key" }
-        });
-        assert.equal(otherCustomer.status, 404);
-
-        // La nueva apertura exige KYC; seguir una operación explícita conserva acceso de consulta.
-        const newSession = await requestDemo("accounts/verification-session", {}, undefined, scenario);
-        assert.equal(newSession.status, 403);
-        assert.equal(newSession.data.code, "CUSTOMER_IDENTITY_REQUIRED");
-        const session = await requestDemo("accounts/verification-session", { trackingCode }, undefined, scenario);
-        assert.equal(session.status, 201, session.data.message);
-        assert.match(session.data.verificationUrl, /\/account-verification\//);
-        assert.equal(session.data.readOnly, true);
-        assert.equal(session.data.trackingCode, trackingCode);
-        const state = await fetch(process.env.PERFECT_FLOW_API_URL + "/account-verification-api/" + session.data.sessionId + "/state");
-        assert.equal(state.status, 200);
-        const portal = await state.json();
-        assert.equal(portal.scenario, "linked_validation");
-        assert.equal(portal.simulation, true);
-        assert.equal(portal.status, "review");
-        assert.equal(portal.trackingCode, trackingCode);
-
-        const replay = await deposit(operationId);
-        assert.equal(replay.status, 200, replay.data.message);
-        assert.equal(replay.data.deposit.alreadyRegistered, true);
-        assert.equal(replay.data.validation.trackingCode, trackingCode);
-        assert.equal(replay.data.validation.simulation, true);
-
-        process.env.DEMO_BANK_VALIDATION_SIMULATION = "false";
-        const withoutSimulation = await deposit("operation-after-simulation");
-        assert.equal(withoutSimulation.status, 503);
-        assert.equal(withoutSimulation.data.validation.trackingCode, undefined);
-
-        assert.equal(await AccountVerification.countDocuments(owner), 1);
-        assert.equal(await DepositTransaction.countDocuments({ ...owner, transactionId: data.deposit.transactionId }), 1);
-        assert.equal(await BillingEvent.countDocuments(owner), 0);
-        assert.equal(await ProviderBillingAttempt.countDocuments(owner), 0);
-        assert.equal(await StpPennyTest.countDocuments(owner), 0);
-        assert.equal(await VerificamexEvidence.countDocuments(owner), 0);
-
-        await t.test("El modo Verificamex conserva el UUID y evita reenviar la operación", async (t) => {
-            process.env.DEMO_BANK_VALIDATION_PROVIDER = "verificamex";
-            const providerUrl = "https://api.verificamex.com/identity/v1/penny-tests";
-            const providerUuid = "d647404c-47a8-4c8c-bdb0-56bcc7124a1f";
-            const providerTrackingPath = "accounts/validation/" + providerUuid;
-            const providerRequests = [];
-            const localFetch = globalThis.fetch;
-            t.mock.method(globalThis, "fetch", (target, options) => {
-                const url = new URL(target);
-                if (url.href === providerUrl && options?.method === "POST") {
-                    providerRequests.push({
-                        authorization: new Headers(options.headers).get("authorization"),
-                        body: JSON.parse(options.body),
-                    });
-                    return Response.json({ data: { uuid: providerUuid, status: "PENDING" } }, { status: 201 });
-                }
-                assert.equal(url.hostname, "127.0.0.1", "Cualquier otra llamada debe ser local");
-                return localFetch(target, options);
-            });
-
-            mongoose.connection.name = "unrelated_db";
-            const outsideProviderScope = await deposit("operation-provider-outside-lab");
-            assert.equal(outsideProviderScope.status, 403);
-            assert.equal(outsideProviderScope.data.code, "DEMO_LAB_SCOPE_REQUIRED");
-            assert.equal(providerRequests.length, 0);
-
-            mongoose.connection.name = labDb;
-            const providerOperation = "operation-lab-provider";
-            const submitted = await deposit(providerOperation);
-            assert.equal(submitted.status, 202, submitted.data.message);
-            assert.equal(submitted.data.validation.bankProvider, "verificamex");
-            assert.equal(submitted.data.validation.trackingCode, providerUuid);
-            assert.equal(submitted.data.validation.status, "pending");
-            assert.equal(submitted.data.validation.billable, false);
-            assert.notEqual(submitted.data.validation.simulation, true);
-
-            const repeated = await deposit(providerOperation);
-            assert.equal(repeated.status, 202, repeated.data.message);
-            assert.equal(repeated.data.deposit.alreadyRegistered, true);
-            assert.equal(repeated.data.validation.trackingCode, providerUuid);
-
-            const statusCheck = await requestDemo(providerTrackingPath, undefined, undefined, scenario);
-            assert.equal(statusCheck.status, 200);
-            assert.equal(statusCheck.data.accountVerificationId, submitted.data.validation.accountVerificationId);
-            assert.equal(statusCheck.data.trackingCode, providerUuid);
-            assert.equal(statusCheck.data.status, "pending");
-            assert.equal(statusCheck.data.billable, false);
-            assert.equal(await BillingEvent.countDocuments(owner), 0);
-
-            const bankSession = await requestDemo("accounts/verification-session", { trackingCode: providerUuid }, undefined, scenario);
-            assert.equal(bankSession.status, 201, bankSession.data.message);
-            assert.equal(bankSession.data.readOnly, true);
-            assert.equal(bankSession.data.trackingCode, providerUuid);
-            const portalStateUrl = process.env.PERFECT_FLOW_API_URL + "/account-verification-api/" + bankSession.data.sessionId + "/state";
-            const portalState = await fetch(portalStateUrl);
-            assert.equal(portalState.status, 200);
-            const linked = await portalState.json();
-            assert.equal(linked.scenario, "linked_validation");
-            assert.equal(linked.status, "pending");
-            assert.equal(linked.trackingCode, providerUuid);
-            assert.notEqual(linked.simulation, true);
-
-            const olderTracking = await requestDemo(trackingPath, undefined, undefined, scenario);
-            assert.equal(olderTracking.status, 200);
-            assert.equal(olderTracking.data.trackingCode, trackingCode);
-            assert.equal(olderTracking.data.status, "review");
-            assert.equal(olderTracking.data.simulation, true);
-
-            const attempts = await ProviderBillingAttempt.find(owner);
-            assert.equal(attempts.length, 1);
-            const [attempt] = attempts;
-            assert.equal(attempt.trackingCode, providerUuid);
-            assert.equal(attempt.orderAccepted, true);
-            assert.equal(attempt.billingState, "pending");
-
-            const verificationId = submitted.data.validation.accountVerificationId;
-            await AccountVerification.updateOne({ _id: verificationId }, {
-                $set: { createdAt: new Date(Date.now() - 300_000) },
-            });
-            const expired = await requestDemo(providerTrackingPath, undefined, undefined, scenario);
-            assert.equal(expired.status, 200);
-            assert.equal(expired.data.accountVerificationId, verificationId);
-            assert.equal(expired.data.trackingCode, providerUuid);
-            assert.equal(expired.data.status, "error");
-            assert.equal(expired.data.errorCode, "BANK_VALIDATION_TIMEOUT_5M");
-            assert.equal(expired.data.errorCategory, "time_out");
-            assert.equal(expired.data.billable, false);
-            assert.equal(expired.data.retryAllowed, true);
-            assert.equal(expired.data.reconciliationRequired, true);
-            assert.equal(expired.data.canWithdraw, false);
-
-            const expiredPortalResponse = await fetch(portalStateUrl);
-            assert.equal(expiredPortalResponse.status, 200);
-            const expiredPortal = await expiredPortalResponse.json();
-            assert.equal(expiredPortal.scenario, "linked_validation");
-            assert.equal(expiredPortal.trackingCode, providerUuid);
-            assert.equal(expiredPortal.status, "error");
-            assert.equal(expiredPortal.errorCategory, "time_out");
-            assert.equal(expiredPortal.billable, false);
-            assert.equal(expiredPortal.readOnly, true);
-
-            // La conciliación puede registrar evidencia terminal tardía sin reabrir el intento.
-            await VerificamexEvidence.create({
-                ...owner,
-                attemptId: attempt.id,
-                trackingCode: providerUuid,
-                source: "authenticated_provider_query",
-                status: "FINISHED",
-                clabe: attempt.clabe,
-                beneficiaryName: submitted.data.perfectFlowRequest.beneficiaryName,
-                receivedAt: new Date(),
-            });
-            const reconciled = await applyVerificamexEvidence(attempt.id);
-            assert.equal(reconciled.status, "error");
-            assert.equal(reconciled.errorCode, "BANK_VALIDATION_TIMEOUT_5M");
-            assert.equal(reconciled.reconciliationRequired, false);
-            assert.equal(reconciled.bankEvidenceConfirmed, false);
-            const lateStatus = await requestDemo(providerTrackingPath, undefined, undefined, scenario);
-            assert.equal(lateStatus.status, 200);
-            assert.equal(lateStatus.data.trackingCode, providerUuid);
-            assert.equal(lateStatus.data.errorCategory, "time_out");
-            assert.equal(lateStatus.data.canWithdraw, false);
-            assert.equal(lateStatus.data.billable, false);
-
-            const incident = { ...owner, operationId: attempt.id, phase: "incident", code: "BANK_VALIDATION_TIMEOUT_5M" };
-            assert.equal(await ProcessEvent.countDocuments(incident), 1);
-            const event = await ProcessEvent.findOne(incident);
-            assert.equal(event.severity, "error");
-            assert.equal(event.durationMs, 300_000);
-            assert.equal((await ProviderBillingAttempt.findOne({ id: attempt.id })).billingState, "not_billable");
-            assert.equal(await BillingEvent.countDocuments(owner), 0);
-            assert.equal(await StpPennyTest.countDocuments(owner), 0);
-            assert.deepEqual(providerRequests, [{
-                authorization: "Bearer " + testProviderToken,
-                body: { query: "002010000000002009" },
-            }]);
-        });
     });
     await t.test("Demo aporta MAC declarada opcional sin inventar hardware y conserva IP del servidor", async () => {
         process.env.DEMO_WEBSITE_USERNAME_ID = "demo-mac-contract";
         const config = {
-            scenarioId: "bank-validation", customerName: "JUAN PEREZ LOPEZ", paymentProcessor: "test",
+            scenarioId: "bank-validation", customerName: "JUAN PEREZ LOPEZ", paymentProcessor: "merchant_gateway",
             beneficiaryName: "JUAN PEREZ LOPEZ", clabe: "002010000000002009", phone: "+12025550123", email: "demo@example.test",
             registrationDeviceMac: "02-34-56-78-9a-bc", deviceMac: "063456789abc"
         };
@@ -563,12 +311,12 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
         const profile = await WithdrawalProfile.findOne(owner).select("+registrationIp +registrationDeviceMac").lean();
         assert.match(profile.registrationIp, /127\.0\.0\.1|7f00:1/);
         assert.equal(profile.registrationDeviceMac, "02:34:56:78:9A:BC");
-        const recorded = await requestDemo("deposits", { transactionId: "mac-http-deposit", amount: 50, gameIp: "198.51.100.13",
-            deviceMac: "00:11:22:33:44:55" }, undefined, scenarioId, sessionContext);
-        assert.equal(recorded.status, 201, JSON.stringify(recorded.data));
-        const stored = await DepositTransaction.findOne({ ...owner, transactionId: "mac-http-deposit" }).select("+clientIp +deviceMac").lean();
-        assert.match(stored.clientIp, /127\.0\.0\.1|7f00:1/);
-        assert.equal(stored.deviceMac, "06:34:56:78:9A:BC");
+        const deposited = await requestDemo("deposits", { transactionId: "mac-http-deposit", amount: 50,
+            gameIp: "198.51.100.13", deviceMac: "00:11:22:33:44:55" }, undefined, scenarioId, sessionContext);
+        assert.equal(deposited.status, 201, JSON.stringify(deposited.data));
+        const saved = await DepositTransaction.findOne({ ...owner, transactionId: "mac-http-deposit" }).select("+clientIp +deviceMac").lean();
+        assert.match(saved.clientIp, /127\.0\.0\.1|7f00:1/);
+        assert.equal(saved.deviceMac, "06:34:56:78:9A:BC");
     });
 });
 

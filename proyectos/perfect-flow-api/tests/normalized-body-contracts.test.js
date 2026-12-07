@@ -31,11 +31,11 @@ const headers = {
     "X-Client-Id": "test-client",
 };
 const customer = {
-    websiteUsernameId: "demo-1001",
+    websiteUsernameId: "merchant-user-1001",
     customerName: "ANA MARIA GARCIA LOPEZ",
 };
 const deposit = Object.assign({}, customer, {
-    transactionId: "deposito-demo-001",
+    transactionId: "deposit-registry-001",
     paymentProcessor: "procesador_ejemplo",
     amount: 1000,
     currency: "MXN",
@@ -52,7 +52,7 @@ const kyc = Object.assign({}, customer, {
     fechaNacimiento: "1990-05-15",
     webSiteKycStatus: "verified",
     kycProvider: "proveedor_kyc",
-    kycReferenceId: "KYC-DEMO-1001",
+    kycReferenceId: "KYC-REGISTRY-1001",
     rfc: null,
 });
 const models = [
@@ -148,7 +148,7 @@ test("KYC con RFC null genera uno local sin presentarlo como validación oficial
     assert.equal(result.status, 200, JSON.stringify(result.data));
     const profile = await Profile.findOne({
         clientId: "test-client",
-        websiteUsernameId: "demo-1001",
+        websiteUsernameId: "merchant-user-1001",
     });
     assert.match(profile.fiscalIdentity.rfc, /^[A-ZÑ&]{4}\d{6}[A-Z0-9]{3}$/);
     assert.equal(profile.fiscalIdentity.rfcSource, "calculated");
@@ -164,7 +164,7 @@ test("KYC conserva el RFC recibido, sin sustituir su homoclave por la calculada"
     assert.equal(generated.status, 200, JSON.stringify(generated.data));
     const profile = await Profile.findOne({
         clientId: "test-client",
-        websiteUsernameId: "demo-1001",
+        websiteUsernameId: "merchant-user-1001",
     });
     assert.equal(profile.fiscalIdentity.rfc, "GALA900515ABC");
     assert.equal(profile.fiscalIdentity.suppliedRfc, "GALA900515ABC");
@@ -334,7 +334,7 @@ test("Sin configuración bancaria no se reserva una verificación ni se exige co
     assert.equal((await request("/api/v1/deposits", deposit)).status, 201);
     const result = await request("/api/v1/accounts/validation", deposit);
     assert.equal(result.status, 503, JSON.stringify(result.data));
-    assert.equal(result.data.code, "STP_DISABLED");
+    assert.equal(result.data.code, "STP_PRODUCTION_UNSUPPORTED");
     assert.equal(result.data.reconciliationRequired, false);
     assert.equal(await Verification.countDocuments({}), 0);
     assert.equal(

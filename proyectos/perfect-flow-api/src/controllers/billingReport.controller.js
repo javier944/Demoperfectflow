@@ -12,7 +12,16 @@ const CONCEPT_LABELS = Object.freeze({
     rfc_calculation: "Cálculo de RFC",
     withdrawal_management: "Gestión de retiro",
     pld_identity_verification: "Validación de identidad PLD",
-    fiscal_rfc_validation: "Consulta de datos fiscales SAT"
+    pld_identity_verification_aws: "Validación de identidad PLD (AWS)",
+    fiscal_rfc_validation: "Consulta de datos fiscales SAT",
+    identity_ocr_front: "OCR frontal INE (independiente)",
+    identity_ocr_back: "OCR reverso INE (independiente)",
+    identity_face_comparison: "Comparación facial (independiente)",
+    identity_face_liveness: "Prueba de vida (independiente)",
+    identity_ine_nominal: "Consulta INE Lista Nominal (independiente)",
+    identity_curp_renapo: "Consulta CURP RENAPO (independiente)",
+    identity_fiscal_rfc_validation: "Consulta SAT (independiente)",
+    identity_verification_session: "Sesión compuesta de identidad (paquete)"
 });
 
 /**

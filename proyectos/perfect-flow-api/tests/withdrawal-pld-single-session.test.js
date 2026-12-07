@@ -22,7 +22,7 @@ const name = "ANA MARIA GARCIA LOPEZ";
 const clabe = "721180100045293748";
 const rfc = "GALA900515ABC";
 
-test("PLD: cuenta y RFC antes del expediente, mismo borrador hasta autorizar y controles finales", async () => {
+test("PLD: identificación y expediente antes de confirmar RFC, mismo borrador hasta autorizar y controles finales", async () => {
     const settings = {
         PLD_IDENTITY_ENABLED: "true", PLD_EVIDENCE_KEY: "a".repeat(64),
         PERFECT_FLOW_INTERNAL_BACKOFFICE_SECRET: "f".repeat(64), NODE_ENV: "test",
@@ -47,16 +47,16 @@ test("PLD: cuenta y RFC antes del expediente, mismo borrador hasta autorizar y c
     const countManagement = () => BillingEvent.countDocuments({ ...owner, eventType: "withdrawal_management" });
     try {
         await seedMerchant(owner.clientId, apiKey);
-        await authorizeProcessor(owner.clientId, "synthetic");
+        await authorizeProcessor(owner.clientId, "configured-processor");
         assert.equal((await request("/api/v1/withdrawals/session", payload)).data.code, "KYC_REQUIRED");
         const kyc = await request("/api/v1/rfc/profile", {
             ...payload, phone: "+12025550123", email: "player@example.test", nombres: "ANA MARIA", apellidoPaterno: "GARCIA", apellidoMaterno: "LOPEZ",
             fechaNacimiento: "1990-05-15", webSiteKycStatus: "verified",
-            kycProvider: "isolated-test", kycReferenceId: "fixture-kyc"
+            kycProvider: "verified-provider-fixture", kycReferenceId: "fixture-kyc"
         });
         assert.equal(kyc.status, 200, JSON.stringify(kyc.data));
         const bank = { ...payload, beneficiaryName: name, transactionId: "test-bank-deposit",
-            paymentProcessor: "synthetic", amount: 1000, clabe, confirmedData: true };
+            paymentProcessor: "configured-processor", amount: 1000, clabe, confirmedData: true };
         assert.equal((await request("/api/v1/deposits", bank)).status, 201);
         const account = await request("/api/v1/accounts/verified", bank);
         assert.equal(account.status, 201, JSON.stringify(account.data));
@@ -76,12 +76,10 @@ test("PLD: cuenta y RFC antes del expediente, mismo borrador hasta autorizar y c
 
         const wrong = await request(portal + "/select-account", { clabe: "002010000000000001" });
         assert.equal(wrong.status, 422);
-        const confirmation = await request(portal + "/select-account", { clabe });
-        assert.equal(confirmation.status, 428, JSON.stringify(confirmation.data));
-        assert.equal(confirmation.data.code, "KYC_IDENTITY_CONFIRMATION_REQUIRED");
-        assert.equal((await WithdrawalSession.findOne({ sessionId })).pendingPldAccount, null);
-        const confirm = await request(portal + "/confirm-identity", { clabe, rfc: confirmation.data.rfc, confirmed: true });
-        assert.equal(confirm.status, 200, JSON.stringify(confirm.data));
+        // No se permite confirmar RFC antes de verificar identidad PLD.
+        const earlyConfirm = await request(portal + "/confirm-identity", { clabe, rfc, confirmed: true });
+        assert.equal(earlyConfirm.status, 409, JSON.stringify(earlyConfirm.data));
+        assert.equal(earlyConfirm.data.code, "IDENTITY_VERIFICATION_REQUIRED_BEFORE_RFC");
         const pending = await request(portal + "/select-account", { clabe });
         assert.equal(pending.status, 403, JSON.stringify(pending.data));
         assert.equal(pending.data.scenario, "pld_required");
@@ -139,6 +137,12 @@ test("PLD: cuenta y RFC antes del expediente, mismo borrador hasta autorizar y c
         assert.equal(await WithdrawalTransaction.countDocuments(owner), 0);
         assert.equal(await countManagement(), 0);
 
+        // Tras completar identidad y expediente PLD, ahora corresponde confirmar el RFC calculado vigente.
+        const confirmation = await request(portal + "/select-account", { clabe });
+        assert.equal(confirmation.status, 428, JSON.stringify(confirmation.data));
+        assert.equal(confirmation.data.code, "KYC_IDENTITY_CONFIRMATION_REQUIRED");
+        const confirm = await request(portal + "/confirm-identity", { clabe, rfc: confirmation.data.rfc, confirmed: true });
+        assert.equal(confirm.status, 200, JSON.stringify(confirm.data));
         const approved = await request(portal + "/select-account", { clabe });
         assert.equal(approved.status, 200, JSON.stringify(approved.data));
         assert.equal(approved.data.scenario, "approved");

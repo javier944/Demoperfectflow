@@ -77,7 +77,7 @@ before(async () => {
         fechaNacimiento: "1990-05-15",
         rfc: "GALA900515ABC",
         webSiteKycStatus: "verified",
-        kycProvider: "isolated-test",
+        kycProvider: "verified-provider-fixture",
         kycReferenceId: "identity-test",
     });
     assert.equal(identity.status, 200);
@@ -111,9 +111,9 @@ test("HTTP: guardar política, crear sesión review y mostrar análisis únicame
     assert.equal(response.body.status, "pending");
     assert.equal(response.body.risk, null);
     sessionId = response.body.sessionId;
-    await authorizeProcessor("risk-http", "synthetic");
+    await authorizeProcessor("risk-http", "configured-processor");
     const evidence = { websiteUsernameId: body.websiteUsernameId, customerName: body.customerName, beneficiaryName: body.customerName,
-        transactionId: "risk-account-first", paymentProcessor: "synthetic", amount: 1000, currency: "MXN",
+        transactionId: "risk-account-first", paymentProcessor: "configured-processor", amount: 1000, currency: "MXN",
         clabe: "721180100045293748", rfc: "GALA900515ABC", confirmedData: true };
     assert.equal((await request("/api/v1/deposits", "POST", evidence)).status, 201);
     assert.equal((await request("/api/v1/accounts/verified", "POST", evidence)).status, 201);

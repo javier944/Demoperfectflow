@@ -232,3 +232,33 @@
     height: 20px;
     padding: 0;
 }
+
+/* Controles independientes de identidad: disponibilidad y dependencia de cada servicio. */
+.withdrawal-identity-control {
+    padding: 12px 14px;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #f8fafd;
+    border-radius: 10px;
+    min-width: 0;
+}
+.withdrawal-identity-control .risk-enable { font-size: .94rem; }
+.withdrawal-identity-control .infoText { margin: 7px 0 0; }
+.risk-policy-simple > #withdrawal-identity-policy { grid-column: 1 / -1; }
+.withdrawal-identity-controls {
+    align-items: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.withdrawal-identity-controls .risk-enable input {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    flex-shrink: 0;
+    accent-color: var(--brand-mid, #a91d61);
+}
+/* Ejemplos explicativos; no se ofrecen porcentajes ni umbrales editables. */
+.risk-policy-simple > #identity-match-mode-policy { grid-column: 1 / -1; }
+.identity-match-mode-examples {
+    align-items: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}

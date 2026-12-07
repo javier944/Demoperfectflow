@@ -5,9 +5,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import BankValidationPolicy from "../src/models/BankValidationPolicy.js";
 import BankValidationPolicyChange from "../src/models/BankValidationPolicyChange.js";
+import IdentityProviderPolicy from "../src/models/IdentityProviderPolicy.js";
+import IdentityProviderPolicyChange from "../src/models/IdentityProviderPolicyChange.js";
 import MerchantRiskPolicy from "../src/models/MerchantRiskPolicy.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
 import { defaultBankProviderPolicy } from "../src/utils/bankProviderPolicy.js";
+import { AWS_LIVENESS_CAPTURE_INTEGRATED } from "../src/utils/identityProviderConfiguration.js";
 import { getBankProviderConfiguration, validateBankProviderActivation } from "../src/utils/bankProviderConfiguration.js";
 import { buildProviderServicesOverview } from "../src/services/providerServices.service.js";
 import { readBankProviderPolicy, saveBankProviderPolicy } from "../src/services/bankProviderPolicy.service.js";
@@ -55,13 +58,20 @@ test("catálogo de solo lectura describe integración y candidatos sin declarar 
     assert.equal(findService(data, "bank_validation").editable, true);
     assert.ok(data.warnings.some(warning => warning.code === "BANK_PRIMARY_UNCONFIGURED"));
     assert.ok(data.warnings.some(warning => warning.code === "STP_TEST_ENDPOINTS"));
-    for (const id of ["aws", "adobe-sign"]) {
-        const provider = findProvider(data, id);
-        assert.equal(provider.status, "candidate");
-        assert.equal(provider.active, false);
-        assert.equal(provider.configured, false);
-        assert.ok(provider.capabilities.every(capability => !capability.integrated));
-    }
+    const awsProvider = findProvider(data, "aws");
+    assert.equal(awsProvider.status, "integrated");
+    assert.equal(awsProvider.active, false);
+    assert.equal(awsProvider.configured, false);
+    assert.equal(awsProvider.activatable, false);
+    assert.equal(awsProvider.captureIntegrated, AWS_LIVENESS_CAPTURE_INTEGRATED);
+    assert.ok(data.warnings.some(warning => warning.code === "AWS_LIVENESS_CAPTURE_UNAVAILABLE"));
+    assert.equal(awsProvider.capabilities.find(capability => capability.id === "face_liveness").integrated, AWS_LIVENESS_CAPTURE_INTEGRATED);
+    assert.ok(awsProvider.capabilities.some(capability => capability.integrated));
+    const adobe = findProvider(data, "adobe-sign");
+    assert.equal(adobe.status, "candidate");
+    assert.equal(adobe.active, false);
+    assert.equal(adobe.configured, false);
+    assert.ok(adobe.capabilities.every(capability => !capability.integrated));
     assert.equal(findService(data, "document_reading").enabled, false);
     assert.equal(findService(data, "electronic_signature").primaryProvider, null);
     assert.equal(findService(data, "email_verification").editable, false);
@@ -78,11 +88,11 @@ test("refleja política de banco y respaldo sin publicar valores de configuraci�
     assert.equal(bank.primaryProvider, "verificamex");
     assert.equal(bank.fallbackProvider, "stp");
     assert.equal(bank.configured, true);
-    assert.equal(findProvider(data, "stp").active, true);
+    assert.equal(findProvider(data, "stp").active, false);
     assert.equal(findProvider(data, "verificamex").active, true);
     assert.equal(findService(data, "identity_pld").configured, true);
     assert.ok(findService(data, "identity_pld").complementaryProviders.includes("gridfs"));
-    assert.equal(findService(data, "identity_pld").editable, false);
+    assert.equal(findService(data, "identity_pld").editable, true);
     const encoded = JSON.stringify(data);
     for (const privateValue of [configured.VERIFICAMEX_API_KEY, configured.PLD_EVIDENCE_KEY,
         configured.STP_PRIVATE_KEY_PATH, configured.STP_CUENTA_ORDENANTE, configured.AWS_ACCESS_KEY_ID]) {
@@ -113,7 +123,7 @@ test("STP de pruebas no se presenta como apto para producción aunque tenga los 
     const local = getBankProviderConfiguration(env);
     assert.equal(local.stp, true);
     assert.equal(local.stpEnvironmentSupported, false);
-    assert.match(validateBankProviderActivation(policy, local)[0], /producción/);
+    assert.match(validateBankProviderActivation(policy, local)[0], /pruebas/);
     const data = buildProviderServicesOverview(policy, env, {});
     const stp = findProvider(data, "stp");
     assert.equal(stp.configured, true);
@@ -129,6 +139,13 @@ test("PLD depende de entorno y política y exige el archivo seguro y webhook vá
     const disabled = buildProviderServicesOverview(policy, configured, { pldEnabled: false });
     assert.equal(findService(disabled, "identity_pld").enabled, false);
     assert.equal(findService(disabled, "identity_pld").required, false);
+    assert.equal(findService(disabled, "identity_pld").editable, false);
+    assert.equal(findService(disabled, "identity_pld").activatable, false);
+    assert.equal(findService(disabled, "bank_validation").editable, true);
+    for (const environment of [{ ...configured, PLD_IDENTITY_ENABLED: "false" }, { ...configured, PLD_IDENTITY_ENABLED: undefined }]) {
+        const off = buildProviderServicesOverview(policy, environment, { pldEnabled: true });
+        assert.equal(findService(off, "identity_pld").editable, false);
+    }
     assert.equal(findService(disabled, "pld_evidence_storage").enabled, true);
     const invalid = buildProviderServicesOverview(policy, {
         ...configured, PLD_EVIDENCE_KEY: "incorrecta", VERIFICAMEX_WEBHOOK_URL: "http://invalid.test",
@@ -170,7 +187,7 @@ test("nueva ruta GET exige infraestructura y no existe PUT para capacidades no e
 });
 
 test("versión y auditoría se conservan ante una activación inválida; los registros previos siguen consultables", async t => {
-    const memory = installMemoryDatabase([BankValidationPolicy, BankValidationPolicyChange, MerchantRiskPolicy]);
+    const memory = installMemoryDatabase([BankValidationPolicy, BankValidationPolicyChange, IdentityProviderPolicy, IdentityProviderPolicyChange, MerchantRiskPolicy]);
     t.after(() => memory.restore());
     const keys = Object.keys(configured).concat(["VERIFICAMEX_WEBHOOK_URL", "VERIFICAMEX_WEBHOOK_SECRET", "PERFECT_FLOW_DEPLOYMENT_CLIENT_ID"]);
     const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
@@ -206,7 +223,7 @@ test("versión y auditoría se conservan ante una activación inválida; los reg
     process.env.NODE_ENV = "production";
     await assert.rejects(saveBankProviderPolicy(fallback, actor), {
         code: "BANK_PROVIDER_CONFIGURATION_REQUIRED",
-        message: /producción/,
+        message: /pruebas/,
     });
     assert.equal((await readBankProviderPolicy()).version, 1);
     assert.equal(await BankValidationPolicyChange.countDocuments({}), 1);
@@ -304,4 +321,44 @@ test("Matriz de combinaciones inválidas y concurrencia optimista en política d
     assert.equal(rejected[0].reason.status, 409);
     assert.equal((await readBankProviderPolicy()).version, 2);
     assert.equal(await BankValidationPolicyChange.countDocuments({}), 2);
+});
+
+test("AWS histórico con región y credenciales presentes no equivale a captura operativa ni cobertura completa", () => {
+    const identity = {
+        version: 2, primaryProvider: "aws", officialComplement: "verificamex", fallbackEnabled: true,
+        providers: { aws: { enabled: true, timeoutSeconds: 15 }, verificamex: { enabled: true, timeoutSeconds: 15 } }
+    };
+    const data = buildProviderServicesOverview(vmexPrimary(), {
+        ...configured, AWS_SECRET_ACCESS_KEY: "fixture-secret", AWS_REGION: "us-east-2",
+        AWS_REKOGNITION_LIVENESS_REGION: "us-east-1",
+        AWS_LIVENESS_STREAM_ROLE_ARN: "arn:aws:iam::123456789012:role/perfectflow-liveness-fixture"
+    }, { pldEnabled: true }, identity);
+    const aws = findProvider(data, "aws"), pld = findService(data, "identity_pld");
+    assert.equal(aws.backendConfigured, true);
+    assert.equal(aws.configured, false);
+    assert.equal(aws.active, false);
+    assert.equal(pld.configured, false);
+    assert.equal(pld.coverage.completeCoverage, false);
+    assert.ok(pld.coverage.uncoveredServices.some(service => service.id === "face_liveness"));
+    assert.ok(data.warnings.some(warning => warning.code === "AWS_LIVENESS_CAPTURE_UNAVAILABLE"));
+});
+
+
+test("OCR AWS independiente activo aunque PLD esté apagado y liveness no esté habilitado", () => {
+    const independent = {
+        policy: { version: 1, services: {
+            ine_ocr_front: { enabled: true, primaryProvider: "aws", fallbackProvider: "verificamex" },
+            face_liveness: { enabled: false, primaryProvider: "aws", fallbackProvider: null }
+        } },
+        configured: { ine_ocr_front: { aws: true, verificamex: true }, face_liveness: { aws: false } },
+        warnings: []
+    };
+    const data = buildProviderServicesOverview(vmexPrimary(), { ...configured, PLD_IDENTITY_ENABLED: "false" },
+        { pldEnabled: false }, undefined, independent);
+    assert.equal(findService(data, "identity_pld").enabled, false);
+    assert.equal(findService(data, "standalone_ine_ocr_front").enabled, true);
+    assert.equal(findService(data, "standalone_ine_ocr_front").billingEventType, "identity_ocr_front");
+    assert.equal(findService(data, "standalone_face_liveness").enabled, false);
+    assert.equal(findProvider(data, "aws").active, true);
+    assert.equal(findProvider(data, "aws").configured, true);
 });

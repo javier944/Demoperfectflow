@@ -25,6 +25,8 @@ import {
 import {
     getBackofficeSecretStatus,
     generateBackofficeSecrets,
+    provisionOperatorAssertionSecret,
+    retryOperatorAssertionActivation,
     retryBackofficeActivation,
     revokeBackofficeBridge,
 } from "../controllers/backofficeSecrets.controller.js";
@@ -66,6 +68,8 @@ router.patch("/:clientId", allowRoles("admin"), updateCompany);
 router.post("/:clientId/credentials", allowRoles("admin"), issueCompanyCredential);
 router.get("/:clientId/backoffice-secrets", allowRoles("admin"), getBackofficeSecretStatus);
 router.post("/:clientId/backoffice-secrets", allowRoles("admin"), generateBackofficeSecrets);
+router.post("/:clientId/backoffice-secrets/operator-assertion", allowRoles("admin"), provisionOperatorAssertionSecret);
+router.post("/:clientId/backoffice-secrets/operator-assertion/activate", allowRoles("admin"), retryOperatorAssertionActivation);
 router.post("/:clientId/backoffice-secrets/activate", allowRoles("admin"), retryBackofficeActivation);
 router.post("/:clientId/backoffice-secrets/revoke", allowRoles("admin"), revokeBackofficeBridge);
 router.get("/:clientId/backoffice-superadmin", allowRoles("admin"), getBackofficeSuperadmin);

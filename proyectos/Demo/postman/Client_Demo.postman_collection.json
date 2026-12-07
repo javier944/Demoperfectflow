@@ -40,15 +40,15 @@
     },
     {
       "key": "demoScenario",
-      "value": "processor-confirmed",
+      "value": "bank-validation",
       "type": "string",
-      "description": "Seleccionar processor-confirmed o bank-validation, y leer demo/config."
+      "description": "Contexto de operaciones reales; no acredita depósitos."
     },
     {
       "key": "demoScenarioPreset",
-      "value": "processor-confirmed",
+      "value": "bank-validation",
       "type": "string",
-      "description": "ID del preset devuelto por demo/config."
+      "description": "Contexto de operaciones reales; no acredita depósitos."
     },
     {
       "key": "demoContext",
@@ -202,6 +202,89 @@
       "value": "",
       "type": "string",
       "description": "MAC opcional declarada por el comercio."
+    },
+    {
+      "key": "identityServiceIdempotencyKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityOperationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityLivenessSessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityServicePolicyVersion",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "identityServiceChangeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityFrontImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityBackImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identitySelfieImageBase64",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCic",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCitizenId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityCurp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identityRfc",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "identitySessionId",
+      "value": "11111111-2222-4333-8444-555555555555",
+      "type": "string"
+    },
+    {
+      "key": "demoRealCustomerName",
+      "value": "",
+      "type": "string",
+      "description": "Nombre real registrado"
+    },
+    {
+      "key": "demoRealBeneficiaryName",
+      "value": "",
+      "type": "string",
+      "description": "Titular real de la cuenta"
+    },
+    {
+      "key": "demoRealClabe",
+      "value": "",
+      "type": "string",
+      "description": "CLABE real"
     }
   ],
   "item": [
@@ -762,110 +845,7 @@
             },
             "description": "Selecciona {{demoScenario}} y lee la configuración efectiva. Guarda demoContext, escenario, cliente y procesador recibidos. Lee de nuevo al cambiar de escenario."
           },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/demo/config",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "demo",
-                    "config"
-                  ]
-                },
-                "description": "Selecciona {{demoScenario}} y lee la configuración efectiva. Guarda demoContext, escenario, cliente y procesador recibidos. Lee de nuevo al cambiar de escenario."
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"scenarios\": [\n    {\n      \"id\": \"processor-confirmed\",\n      \"selectionId\": \"processor-confirmed\",\n      \"label\": \"Mi procesador confirma que los datos bancarios son auténticos\",\n      \"description\": \"PerfectFlow recibe los datos de una cuenta cuyo titular fue confirmado por el procesador.\",\n      \"websiteUsernameId\": \"pf-lab-bank-validation\",\n      \"customerName\": \"ANA MARIA GARCIA LOPEZ\",\n      \"paymentProcessor\": \"fixture-processor\",\n      \"clabeLast4\": \"1000\",\n      \"confirmedData\": true\n    },\n    {\n      \"id\": \"bank-validation\",\n      \"selectionId\": \"processor-confirmed~bank-validation\",\n      \"label\": \"Mi procesador no puede confirmar los datos bancarios\",\n      \"description\": \"PerfectFlow recibe los datos declarados y confirma el estado mediante el flujo de validación bancaria.\",\n      \"websiteUsernameId\": \"pf-lab-bank-validation\",\n      \"customerName\": \"ANA MARIA GARCIA LOPEZ\",\n      \"paymentProcessor\": \"fixture-processor\",\n      \"clabeLast4\": \"1000\",\n      \"confirmedData\": false\n    }\n  ],\n  \"scenarioId\": \"processor-confirmed\",\n  \"scenarioPresetId\": \"processor-confirmed\",\n  \"profileScenarioId\": \"processor-confirmed\",\n  \"restoreScenarioId\": \"processor-confirmed\",\n  \"customScenario\": false,\n  \"scenarioDefaults\": {\n    \"websiteUsernameId\": \"pf-lab-bank-validation\",\n    \"customerName\": \"ANA MARIA GARCIA LOPEZ\",\n    \"paymentProcessor\": \"fixture-processor\",\n    \"clabe\": \"002010000000001000\",\n    \"beneficiaryName\": \"ANA MARIA GARCIA LOPEZ\",\n    \"bankRfc\": null,\n    \"email\": \"jugador.demo@example.test\",\n    \"phone\": \"+12025550123\"\n  },\n  \"kycDefaults\": {\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"rfc\": null\n  },\n  \"confirmedData\": true,\n  \"paymentProcessor\": \"fixture-processor\",\n  \"sessionContext\": \"c2f6d8696af5c1eeb5f974b6425ca44a10c2c3dc59e8790aaab88286e962622d\",\n  \"customerContext\": \"df3f15642561ef58289ceb1208af830285fe0e066ebf20e13aed377b2e3dd0ea\",\n  \"websiteUsernameId\": \"pf-lab-bank-validation\",\n  \"customerName\": \"ANA MARIA GARCIA LOPEZ\",\n  \"clabeLast4\": \"1000\",\n  \"processorConfigured\": true,\n  \"apiConfigured\": true\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/demo/config",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "demo",
-                    "config"
-                  ]
-                },
-                "description": "Selecciona {{demoScenario}} y lee la configuración efectiva. Guarda demoContext, escenario, cliente y procesador recibidos. Lee de nuevo al cambiar de escenario."
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            }
-          ],
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -935,10 +915,10 @@
                 "config"
               ]
             },
-            "description": "Captura los datos de un escenario existente. Mantiene el usuario activo. Actualiza la referencia de escenario y su contexto. Correo y teléfono del titular son obligatorios.",
+            "description": "Configura exclusivamente datos reales del titular; no declara pagos ni aprueba KYC.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"scenarioId\": \"{{demoScenarioPreset}}\",\n  \"websiteUsernameId\": \"{{demoWebsiteUsernameId}}\",\n  \"customerName\": \"CLIENTE DE PRUEBA\",\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"bankRfc\": null,\n  \"email\": \"{{demoCustomerEmail}}\",\n  \"phone\": \"{{demoCustomerPhone}}\",\n  \"registrationDeviceMac\": \"{{demoRegistrationDeviceMac}}\",\n  \"deviceMac\": \"{{demoDeviceMac}}\"\n}",
+              "raw": "{\n    \"scenarioId\": \"bank-validation\",\n    \"websiteUsernameId\": \"{{demoWebsiteUsernameId}}\",\n    \"customerName\": \"{{demoRealCustomerName}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"beneficiaryName\": \"{{demoRealBeneficiaryName}}\",\n    \"clabe\": \"{{demoRealClabe}}\",\n    \"bankRfc\": null,\n    \"email\": \"{{demoCustomerEmail}}\",\n    \"phone\": \"{{demoCustomerPhone}}\",\n    \"registrationDeviceMac\": \"{{demoRegistrationDeviceMac}}\",\n    \"deviceMac\": \"{{demoDeviceMac}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -946,180 +926,7 @@
               }
             }
           },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/demo/config",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "demo",
-                    "config"
-                  ]
-                },
-                "description": "Captura los datos de un escenario existente. Mantiene el usuario activo. Actualiza la referencia de escenario y su contexto.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"scenarioId\": \"processor-confirmed\",\n  \"websiteUsernameId\": \"pf-lab-bank-validation\",\n  \"customerName\": \"CLIENTE DE PRUEBA\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"bankRfc\": null,\n  \"email\": \"jugador.demo@example.test\",\n  \"phone\": \"+12025550123\",\n  \"registrationDeviceMac\": \"\",\n  \"deviceMac\": \"\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"scenarios\": [\n    {\n      \"id\": \"processor-confirmed\",\n      \"selectionId\": \"custom-2ec14a23-923e-42b6-b0db-e6b09202d995~processor-confirmed\",\n      \"label\": \"Mi procesador confirma que los datos bancarios son auténticos\",\n      \"description\": \"PerfectFlow recibe los datos de una cuenta cuyo titular fue confirmado por el procesador.\",\n      \"websiteUsernameId\": \"pf-lab-bank-validation\",\n      \"customerName\": \"CLIENTE DE PRUEBA\",\n      \"paymentProcessor\": \"fixture-processor\",\n      \"clabeLast4\": \"1000\",\n      \"confirmedData\": true\n    },\n    {\n      \"id\": \"bank-validation\",\n      \"selectionId\": \"custom-2ec14a23-923e-42b6-b0db-e6b09202d995~bank-validation\",\n      \"label\": \"Mi procesador no puede confirmar los datos bancarios\",\n      \"description\": \"PerfectFlow recibe los datos declarados y confirma el estado mediante el flujo de validación bancaria.\",\n      \"websiteUsernameId\": \"pf-lab-bank-validation\",\n      \"customerName\": \"CLIENTE DE PRUEBA\",\n      \"paymentProcessor\": \"fixture-processor\",\n      \"clabeLast4\": \"1000\",\n      \"confirmedData\": false\n    }\n  ],\n  \"scenarioId\": \"custom-2ec14a23-923e-42b6-b0db-e6b09202d995\",\n  \"scenarioPresetId\": \"processor-confirmed\",\n  \"profileScenarioId\": \"processor-confirmed\",\n  \"restoreScenarioId\": \"processor-confirmed\",\n  \"customScenario\": true,\n  \"scenarioDefaults\": null,\n  \"kycDefaults\": null,\n  \"confirmedData\": true,\n  \"paymentProcessor\": \"fixture-processor\",\n  \"sessionContext\": \"5b61901804ddeeffff073fb688b247f2006e1f46e690a0f6847392fdba77da5e\",\n  \"customerContext\": \"df3f15642561ef58289ceb1208af830285fe0e066ebf20e13aed377b2e3dd0ea\",\n  \"websiteUsernameId\": \"pf-lab-bank-validation\",\n  \"customerName\": \"CLIENTE DE PRUEBA\",\n  \"clabeLast4\": \"1000\",\n  \"processorConfigured\": true,\n  \"apiConfigured\": true\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/demo/config",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "demo",
-                    "config"
-                  ]
-                },
-                "description": "Captura los datos de un escenario existente. Mantiene el usuario activo. Actualiza la referencia de escenario y su contexto.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"scenarioId\": \"processor-confirmed\",\n  \"websiteUsernameId\": \"pf-lab-bank-validation\",\n  \"customerName\": \"CLIENTE DE PRUEBA\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"bankRfc\": null,\n  \"email\": \"jugador.demo@example.test\",\n  \"phone\": \"+12025550123\",\n  \"registrationDeviceMac\": \"\",\n  \"deviceMac\": \"\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/demo/config",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{,\n  \"registrationDeviceMac\": \"\",\n  \"deviceMac\": \"\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ],
+          "response": [],
           "event": [
             {
               "listen": "test",
@@ -2059,486 +1866,6 @@
           ]
         },
         {
-          "name": "POST /client-api/kyc/simulation/complete",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/kyc/simulation/complete",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "kyc",
-                "simulation",
-                "complete"
-              ]
-            },
-            "description": "Registra identidad de simulación para el cliente demo autorizado.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombres\": \"ANA MARIA\",\n  \"apellidoPaterno\": \"GARCIA\",\n  \"apellidoMaterno\": \"LOPEZ\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"rfc\": null,\n  \"simulationConfirmed\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/kyc/simulation/complete",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "kyc",
-                    "simulation",
-                    "complete"
-                  ]
-                },
-                "description": "Registra identidad de simulación para el cliente demo autorizado.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"nombres\": \"ANA MARIA\",\n  \"apellidoPaterno\": \"GARCIA\",\n  \"apellidoMaterno\": \"LOPEZ\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"rfc\": null,\n  \"simulationConfirmed\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Created",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"verified\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/kyc/simulation/complete",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "kyc",
-                    "simulation",
-                    "complete"
-                  ]
-                },
-                "description": "Registra identidad de simulación para el cliente demo autorizado.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"nombres\": \"ANA MARIA\",\n  \"apellidoPaterno\": \"GARCIA\",\n  \"apellidoMaterno\": \"LOPEZ\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"rfc\": null,\n  \"simulationConfirmed\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/kyc/simulation/complete",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ]
-        },
-        {
-          "name": "POST /client-api/kyc/sandbox/approve",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/kyc/sandbox/approve",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "kyc",
-                "sandbox",
-                "approve"
-              ]
-            },
-            "description": "Compatibilidad del flujo de identidad de prueba; requiere escenario autorizado o DEMO_SANDBOX_KYC configurado.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"simulationConfirmed\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/kyc/sandbox/approve",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "kyc",
-                    "sandbox",
-                    "approve"
-                  ]
-                },
-                "description": "Compatibilidad del flujo de identidad de prueba; requiere escenario autorizado o DEMO_SANDBOX_KYC configurado.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"simulationConfirmed\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Created",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"verified\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/kyc/sandbox/approve",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "kyc",
-                    "sandbox",
-                    "approve"
-                  ]
-                },
-                "description": "Compatibilidad del flujo de identidad de prueba; requiere escenario autorizado o DEMO_SANDBOX_KYC configurado.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"simulationConfirmed\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/kyc/sandbox/approve",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ]
-        },
-        {
           "name": "POST /client-api/profiles/mercado-pago",
           "request": {
             "method": "POST",
@@ -2830,1278 +2157,162 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "GET /client-api/kyc/real/consent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{demoCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/kyc/real/consent",
+            "description": "Consulta el consentimiento vigente. No ejecuta una validación."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; if (d && d.version) pm.environment.set('pldConsentVersion', d.version); }"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST /client-api/kyc/real/session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{demoCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{pldIdempotencyKey}}"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/kyc/real/session",
+            "description": "Inicia la verificación real con consentimiento; puede generar un cargo. Requiere producto de identidad integral habilitado y proveedor real. Nunca marca por sí sola el KYC como verificado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"biometricConsent\": true,\n    \"consentVersion\": \"{{pldConsentVersion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { const d = pm.response.json().data; if (d && d.sessionId) pm.environment.set('pldSessionId', d.sessionId); }"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET /client-api/kyc/real/session/{{pldSessionId}}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Serverless-Authorization",
+                "value": "Bearer {{demoCloudRunToken}}",
+                "disabled": true,
+                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/kyc/real/session/{{pldSessionId}}",
+            "description": "Consulta el resultado auténtico y evidencia confirmada. No reenvía ni simula la captura."
+          },
+          "response": []
         }
       ]
     },
     {
       "name": "Depósitos y validación bancaria",
       "item": [
-        {
-          "name": "POST /client-api/deposits",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{idempotencyKey}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/deposits",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "deposits"
-              ]
-            },
-            "description": "Registra el depósito del escenario. El contexto fija al cliente, los datos y la certeza. Conserva la referencia para reconciliación. El backend toma la IP observada de juego y el identificador opcional de la aplicacion. La MAC de juego opcional se declara en POST /client-api/demo/config.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"transactionId\": \"{{transactionId}}\",\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": true,\n    \"deviceId\": \"{{depositDeviceId}}\",\n    \"clientIp\": \"{{depositClientIp}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{idempotencyKey}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/deposits",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "deposits"
-                  ]
-                },
-                "description": "Registra el depósito del escenario. El contexto fija al cliente, los datos y la certeza. Conserva la referencia para reconciliación.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"transactionId\": \"postman-demo-0001\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Created",
-              "code": 201,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"recorded\",\n  \"transactionId\": \"postman-demo-0001\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{idempotencyKey}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/deposits",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "deposits"
-                  ]
-                },
-                "description": "Registra el depósito del escenario. El contexto fija al cliente, los datos y la certeza. Conserva la referencia para reconciliación.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"transactionId\": \"postman-demo-0001\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/deposits",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ]
-        },
-        {
-          "name": "POST /client-api/deposits/simulate",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{idempotencyKey}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/deposits/simulate",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "deposits",
-                "simulate"
-              ]
-            },
-            "description": "Envía datos de prueba del procesador a las operaciones reales de Perfect Flow, devuelve su resultado y evidencia.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": 100\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{idempotencyKey}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/deposits/simulate",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "deposits",
-                    "simulate"
-                  ]
-                },
-                "description": "Envía datos de prueba del procesador a las operaciones reales de Perfect Flow, devuelve su resultado y evidencia.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 100\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"verified\",\n  \"trackingCode\": \"tracking-fixture\",\n  \"message\": \"Cuenta de prueba confirmada.\",\n  \"deposit\": {\n    \"success\": true,\n    \"status\": \"recorded\",\n    \"transactionId\": \"postman-demo-0001\"\n  },\n  \"providerResponse\": {\n    \"reference\": \"spei-processor-confirmed-postman-demo-0001\",\n    \"paymentProcessor\": \"fixture-processor\",\n    \"amount\": 100,\n    \"currency\": \"MXN\",\n    \"beneficiaryName\": \"ANA MARIA GARCIA LOPEZ\",\n    \"clabe\": \"002010000000001000\",\n    \"email\": null,\n    \"rfc\": null,\n    \"confirmedData\": true\n  },\n  \"perfectFlowRequest\": {\n    \"websiteUsernameId\": \"pf-lab-bank-validation\",\n    \"customerName\": \"ANA MARIA GARCIA LOPEZ\",\n    \"transactionId\": \"spei-processor-confirmed-postman-demo-0001\",\n    \"paymentProcessor\": \"fixture-processor\",\n    \"amount\": 100,\n    \"currency\": \"MXN\",\n    \"beneficiaryName\": \"ANA MARIA GARCIA LOPEZ\",\n    \"clabe\": \"002010000000001000\",\n    \"email\": null,\n    \"rfc\": null,\n    \"confirmedData\": true\n  },\n  \"validation\": {\n    \"success\": true,\n    \"status\": \"verified\",\n    \"trackingCode\": \"tracking-fixture\",\n    \"message\": \"Cuenta de prueba confirmada.\"\n  },\n  \"processorDataSource\": \"demo_certainty\",\n  \"route\": \"/api/v1/accounts/verified\",\n  \"operationStage\": \"validation_responded\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{idempotencyKey}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/deposits/simulate",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "deposits",
-                    "simulate"
-                  ]
-                },
-                "description": "Envía datos de prueba del procesador a las operaciones reales de Perfect Flow, devuelve su resultado y evidencia.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 100\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/deposits/simulate",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const setValue = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); };",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "    const data = pm.response.json();",
-                  "    const code = data.trackingCode || data.validation?.trackingCode || data.data?.trackingCode;",
-                  "    if (code) setValue(\"trackingCode\", code);",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /client-api/deposits/unconfirmed",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{idempotencyKey}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/deposits/unconfirmed",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "deposits",
-                "unconfirmed"
-              ]
-            },
-            "description": "Registra evidencia sin certeza y consulta la validación real. Utiliza una clave única para una operación nueva.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": 100\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "bank-validation"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{idempotencyKey}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/deposits/unconfirmed",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "deposits",
-                    "unconfirmed"
-                  ]
-                },
-                "description": "Registra evidencia sin certeza y consulta la validación real. Utiliza una clave única para una operación nueva.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 100\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Accepted",
-              "code": 202,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"pending\",\n  \"trackingCode\": \"tracking-fixture\",\n  \"deposit\": {\n    \"success\": true,\n    \"status\": \"recorded\",\n    \"transactionId\": \"postman-demo-0001\"\n  },\n  \"providerResponse\": null,\n  \"perfectFlowRequest\": {\n    \"websiteUsernameId\": \"pf-lab-bank-validation\",\n    \"customerName\": \"DANIEL RIVERA MORALES\",\n    \"transactionId\": \"spei-bank-validation-postman-demo-0001\",\n    \"paymentProcessor\": \"fixture-processor\",\n    \"amount\": 100,\n    \"currency\": \"MXN\",\n    \"beneficiaryName\": \"DANIEL RIVERA MORALES\",\n    \"clabe\": \"002010000000002009\",\n    \"email\": null,\n    \"rfc\": null,\n    \"confirmedData\": false\n  },\n  \"validation\": {\n    \"success\": true,\n    \"status\": \"pending\",\n    \"trackingCode\": \"tracking-fixture\"\n  },\n  \"processorDataSource\": \"merchant_reported\",\n  \"route\": \"/api/v1/accounts/validation\",\n  \"operationStage\": \"validation_responded\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Idempotency-Key",
-                    "value": "{{idempotencyKey}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/deposits/unconfirmed",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "deposits",
-                    "unconfirmed"
-                  ]
-                },
-                "description": "Registra evidencia sin certeza y consulta la validación real. Utiliza una clave única para una operación nueva.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"amount\": 100\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/deposits/unconfirmed",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const setValue = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); };",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "    const data = pm.response.json();",
-                  "    const code = data.trackingCode || data.validation?.trackingCode || data.data?.trackingCode;",
-                  "    if (code) setValue(\"trackingCode\", code);",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST /client-api/accounts/verified",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/accounts/verified",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "accounts",
-                "verified"
-              ]
-            },
-            "description": "Registra evidencia confirmada por el procesador. Selecciona processor-confirmed y usa la misma transacción del depósito.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"transactionId\": \"{{transactionId}}\",\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/accounts/verified",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "accounts",
-                    "verified"
-                  ]
-                },
-                "description": "Registra evidencia confirmada por el procesador. Selecciona processor-confirmed y usa la misma transacción del depósito.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"transactionId\": \"postman-demo-0001\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"verified\",\n  \"trackingCode\": \"tracking-fixture\",\n  \"message\": \"Cuenta de prueba confirmada.\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/accounts/verified",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "accounts",
-                    "verified"
-                  ]
-                },
-                "description": "Registra evidencia confirmada por el procesador. Selecciona processor-confirmed y usa la misma transacción del depósito.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"transactionId\": \"postman-demo-0001\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": true\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/accounts/verified",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ]
-        },
-        {
-          "name": "POST /client-api/accounts/validation",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/accounts/validation",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "accounts",
-                "validation"
-              ]
-            },
-            "description": "Solicita validación bancaria con datos no confirmados. Selecciona bank-validation, lee nuevamente la configuración y conserva la misma transacción del depósito.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"transactionId\": \"{{transactionId}}\",\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "bank-validation"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/accounts/validation",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "accounts",
-                    "validation"
-                  ]
-                },
-                "description": "Solicita validación bancaria con datos no confirmados. Selecciona bank-validation, lee nuevamente la configuración y conserva la misma transacción del depósito.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"transactionId\": \"postman-demo-0001\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": false\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Accepted",
-              "code": 202,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"status\": \"pending\",\n  \"trackingCode\": \"tracking-fixture\"\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/accounts/validation",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "accounts",
-                    "validation"
-                  ]
-                },
-                "description": "Solicita validación bancaria con datos no confirmados. Selecciona bank-validation, lee nuevamente la configuración y conserva la misma transacción del depósito.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"transactionId\": \"postman-demo-0001\",\n  \"paymentProcessor\": \"fixture-processor\",\n  \"amount\": 100,\n  \"currency\": \"MXN\",\n  \"beneficiaryName\": \"CLIENTE DE PRUEBA\",\n  \"clabe\": \"002010000000001000\",\n  \"email\": null,\n  \"rfc\": null,\n  \"confirmedData\": false\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/accounts/validation",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const setValue = (key, value) => { pm.collectionVariables.set(key, value); if (pm.environment.has(key)) pm.environment.set(key, value); };",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "    const data = pm.response.json();",
-                  "    const code = data.trackingCode || data.validation?.trackingCode || data.data?.trackingCode;",
-                  "    if (code) setValue(\"trackingCode\", code);",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
         {
           "name": "GET /client-api/accounts/validation/{{trackingCode}}",
           "request": {
@@ -6172,246 +4383,6 @@
               "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
             }
           ]
-        },
-        {
-          "name": "POST /client-api/demo-lab/risk/preview",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Serverless-Authorization",
-                "value": "Bearer {{demoCloudRunToken}}",
-                "disabled": true,
-                "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-              },
-              {
-                "key": "Cookie",
-                "value": "pf_demo_session={{demoSession}}"
-              },
-              {
-                "key": "X-Demo-Scenario",
-                "value": "{{demoScenario}}"
-              },
-              {
-                "key": "X-Demo-Context",
-                "value": "{{demoContext}}"
-              },
-              {
-                "key": "X-Demo-Portal",
-                "value": "1"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{demoUrl}}/client-api/demo-lab/risk/preview",
-              "host": [
-                "{{demoUrl}}"
-              ],
-              "path": [
-                "client-api",
-                "demo-lab",
-                "risk",
-                "preview"
-              ]
-            },
-            "description": "Evalúa la muestra con el motor real de Perfect Flow y las reglas guardadas. Solo acepta sample.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sample\": {\n    \"withdrawalAmount\": 1000,\n    \"deposits\": 5000,\n    \"depositsCount\": 1,\n    \"pendingWithdrawals\": 0,\n    \"approvedWithdrawals\": 0,\n    \"paidWithdrawals\": 0,\n    \"unknownWithdrawals\": 0,\n    \"sharedPlayers\": 1,\n    \"clabeSelected\": true,\n    \"recentRequests\": 1,\n    \"historicalApprovedCount\": 0,\n    \"historicalPaidCount\": 0,\n    \"historicalMedian\": 0,\n    \"recentDepositsCount\": 1,\n    \"recentDepositTotal\": 5000,\n    \"minutesSinceDeposit\": 60,\n    \"trustedRfcAvailable\": false,\n    \"sharedRfcProfiles\": 0,\n    \"accountHasApprovedWithdrawal\": false,\n    \"accountHasPaidWithdrawal\": false,\n    \"accountApprovedMaximum\": 0,\n    \"approvedRules\": [],\n    \"previousApprovalAmount\": 0, \"sharedDeviceAvailable\": false, \"sharedDeviceProfiles\": 0, \"sharedIpAvailable\": false, \"sharedIpProfiles\": 0, \"sharedMacAvailable\": true, \"sharedMacProfiles\": 1\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Ejemplo local con servicios controlados",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "Cookie",
-                    "value": "pf_demo_session={{demoSession}}"
-                  },
-                  {
-                    "key": "X-Demo-Scenario",
-                    "value": "{{demoScenario}}"
-                  },
-                  {
-                    "key": "X-Demo-Context",
-                    "value": "{{demoContext}}"
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/demo-lab/risk/preview",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "demo-lab",
-                    "risk",
-                    "preview"
-                  ]
-                },
-                "description": "Evalúa la muestra con el motor real de Perfect Flow y las reglas guardadas. Solo acepta sample.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"sample\": {\n    \"withdrawalAmount\": 1000,\n    \"deposits\": 5000,\n    \"depositsCount\": 1,\n    \"pendingWithdrawals\": 0,\n    \"approvedWithdrawals\": 0,\n    \"paidWithdrawals\": 0,\n    \"unknownWithdrawals\": 0,\n    \"sharedPlayers\": 1,\n    \"clabeSelected\": true,\n    \"recentRequests\": 1,\n    \"historicalApprovedCount\": 0,\n    \"historicalPaidCount\": 0,\n    \"historicalMedian\": 0,\n    \"recentDepositsCount\": 1,\n    \"recentDepositTotal\": 5000,\n    \"minutesSinceDeposit\": 60,\n    \"trustedRfcAvailable\": false,\n    \"sharedRfcProfiles\": 0,\n    \"accountHasApprovedWithdrawal\": false,\n    \"accountHasPaidWithdrawal\": false,\n    \"accountApprovedMaximum\": 0,\n    \"approvedRules\": [],\n    \"previousApprovalAmount\": 0, \"sharedDeviceAvailable\": false, \"sharedDeviceProfiles\": 0, \"sharedIpAvailable\": false, \"sharedIpProfiles\": 0, \"sharedMacAvailable\": false, \"sharedMacProfiles\": 0\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-request-id",
-                  "value": "demo-example-fixture"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"code\": \"DEMO_LAB_RISK_PREVIEW\",\n  \"data\": {\n    \"policyVersion\": 1,\n    \"evaluation\": {\n      \"status\": \"evaluated\",\n      \"action\": \"review\",\n      \"rules\": []\n    }\n  }\n}"
-            },
-            {
-              "name": "Sesión requerida (verificado)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "X-Serverless-Authorization",
-                    "value": "Bearer {{demoCloudRunToken}}",
-                    "disabled": true,
-                    "description": "Activar únicamente cuando el servicio Cloud Run sea privado."
-                  },
-                  {
-                    "key": "X-Demo-Portal",
-                    "value": "1"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{demoUrl}}/client-api/demo-lab/risk/preview",
-                  "host": [
-                    "{{demoUrl}}"
-                  ],
-                  "path": [
-                    "client-api",
-                    "demo-lab",
-                    "risk",
-                    "preview"
-                  ]
-                },
-                "description": "Evalúa la muestra con el motor real de Perfect Flow y las reglas guardadas. Solo acepta sample.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"sample\": {\n    \"withdrawalAmount\": 1000,\n    \"deposits\": 5000,\n    \"depositsCount\": 1,\n    \"pendingWithdrawals\": 0,\n    \"approvedWithdrawals\": 0,\n    \"paidWithdrawals\": 0,\n    \"unknownWithdrawals\": 0,\n    \"sharedPlayers\": 1,\n    \"clabeSelected\": true,\n    \"recentRequests\": 1,\n    \"historicalApprovedCount\": 0,\n    \"historicalPaidCount\": 0,\n    \"historicalMedian\": 0,\n    \"recentDepositsCount\": 1,\n    \"recentDepositTotal\": 5000,\n    \"minutesSinceDeposit\": 60,\n    \"trustedRfcAvailable\": false,\n    \"sharedRfcProfiles\": 0,\n    \"accountHasApprovedWithdrawal\": false,\n    \"accountHasPaidWithdrawal\": false,\n    \"accountApprovedMaximum\": 0,\n    \"approvedRules\": [],\n    \"previousApprovalAmount\": 0, \"sharedDeviceAvailable\": false, \"sharedDeviceProfiles\": 0, \"sharedIpAvailable\": false, \"sharedIpProfiles\": 0, \"sharedMacAvailable\": false, \"sharedMacProfiles\": 0\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "cache-control",
-                  "value": "no-store"
-                },
-                {
-                  "key": "content-type",
-                  "value": "application/json; charset=utf-8"
-                },
-                {
-                  "key": "x-demo-session",
-                  "value": "required"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUIRED\",\n  \"message\": \"Inicia sesión con una cuenta aprobada del portal de documentación.\"\n}"
-            },
-            {
-              "name": "Respuesta capturada en prueba HTTP local",
-              "originalRequest": {
-                "method": "POST",
-                "url": "{{demoUrl}}/client-api/demo-lab/risk/preview",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "body": "{\n  \"success\": false,\n  \"code\": \"DEMO_PORTAL_REQUEST_FORBIDDEN\",\n  \"message\": \"Usa esta operación desde la página del Demo.\"\n}",
-              "_postman_previewlanguage": "json"
-            }
-          ]
         }
       ]
     },
@@ -8055,6 +6026,400 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Identidad independiente",
+      "item": [
+        {
+          "name": "POST · OCR frontal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-services/ine_ocr_front",
+            "description": "Demo cliente 1. Usa contexto autenticado. Puede consumir saldo real.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST · OCR reverso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-services/ine_ocr_back",
+            "description": "No inicia PLD ni requiere un retiro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityBackImageBase64}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.operationId) pm.environment.set('identityOperationId', data.operationId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Consultar OCR",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-services/operations/{{identityOperationId}}",
+            "description": "Consulta del jugador en el contexto autenticado."
+          },
+          "response": []
+        },
+        {
+          "name": "POST · Sesión prueba de vida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{identityServiceIdempotencyKey}}"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-services/liveness/session",
+            "description": "Abre portal HTTPS en navegador con cámara en vivo. El participante otorga consentimiento.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.sessionId) pm.environment.set('identityLivenessSessionId', data.sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET · Estado prueba de vida",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "pf_demo_session={{demoSession}}"
+              },
+              {
+                "key": "X-Demo-Portal",
+                "value": "1"
+              },
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}"
+              },
+              {
+                "key": "X-Demo-Scenario",
+                "value": "{{demoScenario}}"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-services/liveness/session/{{identityLivenessSessionId}}",
+            "description": "Consulta misma sesión asociada al jugador del contexto."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Servicios y Sesiones Compuestas",
+      "item": [
+        {
+          "name": "Demo crear sesión compuesta de identidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requiredServices\": [\n    \"ine_ocr_front\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demo consultar sesión compuesta de identidad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-sessions/{{identitySessionId}}"
+          }
+        },
+        {
+          "name": "Demo ejecutar paso de sesión de identidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-sessions/{{identitySessionId}}/steps/ine_ocr_front",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demo cerrar sesión compuesta de identidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/identity-sessions/{{identitySessionId}}/close",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demo evaluación de riesgo independiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Demo-Context",
+                "value": "{{demoContext}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{demoUrl}}/client-api/risk-evaluations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metrics\": {\n    \"withdrawalAmount\": 500,\n    \"deposits\": 1000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     }

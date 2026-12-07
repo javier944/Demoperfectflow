@@ -51,14 +51,38 @@ export const decryptBackofficeSecret = (payload, keyValue) => {
 /**
  * Solicita activar el enlace autenticado entre los servidores.
  */
-export const activateBackofficeBridge = async (clientId, encryptedSecret) => {
+export const activateBackofficeBridge = async (clientId, encryptedSecret, encryptedOperatorSecret = null, operatorAssertionVersion = undefined) => {
     const secret = decryptBackofficeSecret(encryptedSecret);
+    const operatorAssertionSecret = encryptedOperatorSecret?.ciphertext
+        ? decryptBackofficeSecret(encryptedOperatorSecret)
+        : undefined;
     return callPerfectFlow(
         `/bridge-credentials/${encodeURIComponent(clientId)}`,
         {
             method: "PUT",
             body: {
-                secret
+                secret,
+                ...(operatorAssertionSecret ? {
+                    operatorAssertionSecret,
+                    ...(Number.isInteger(operatorAssertionVersion) && operatorAssertionVersion >= 1 ? { operatorAssertionVersion } : {})
+                } : {})
+            }
+        },
+    );
+};
+
+/**
+ * Registra o rota únicamente el secreto independiente de aserción de operador en Perfect Flow API sin modificar el puente vigente.
+ */
+export const activateOperatorAssertionCredential = async (clientId, encryptedOperatorSecret, operatorAssertionVersion = undefined) => {
+    const operatorAssertionSecret = decryptBackofficeSecret(encryptedOperatorSecret);
+    return callPerfectFlow(
+        `/bridge-credentials/${encodeURIComponent(clientId)}/operator-assertion`,
+        {
+            method: "PUT",
+            body: {
+                operatorAssertionSecret,
+                ...(Number.isInteger(operatorAssertionVersion) && operatorAssertionVersion >= 1 ? { operatorAssertionVersion } : {})
             }
         },
     );

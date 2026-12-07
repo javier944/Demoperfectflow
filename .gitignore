@@ -1,4 +1,4 @@
-﻿# Configuration and private data: never commit real credentials or evidence.
+# Configuration and private data: never commit real credentials or evidence.
 **/.env
 **/.env.*
 !**/.env.example
@@ -17,3 +17,47 @@
 /proyectos/capturas-acceso/
 /proyectos/capturas-demo/
 **/*.bson
+
+# Local IDE, credentials, certificates and private configuration
+**/.aws/
+**/.codex/
+**/.agents/
+**/.vscode/
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.crt
+**/*.cer
+**/credentials.json
+**/secrets.json
+**/.npmrc.local
+
+# Generated Python dependencies, caches and OCR model downloads
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.cache/
+**/.onnx-cache/
+**/.rapidocr/
+
+# Generated test artifacts and browser output
+**/tests/results/
+**/test-results/
+**/playwright-report/
+**/coverage/
+**/resultados/
+
+# Exports, backups and local database artifacts
+**/EXPORTACION_PERFECTFLOW_IA_*/
+**/*.7z
+**/*.tar.gz
+**/*.bak
+**/*.dump
+**/*.sqlite
+**/*.sqlite3
+**/*.db

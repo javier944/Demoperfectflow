@@ -1,5 +1,15 @@
-import { getProviderCosts, saveProviderCostRate } from "../controllers/providerCosts.controller.js";
-import { getProviderServices, getValidationProviders, saveValidationProviders, getValidationProviderChanges } from "../controllers/validationProviders.controller.js";
+import { getIndependentIdentityServices, saveIndependentIdentityServices } from "../controllers/identityServices.controller.js";
+import { getMerchantProducts, saveMerchantProducts } from "../controllers/merchantProducts.controller.js";
+import { getBillingProviderCosts, updateBillingProviderRate, applyBillingProviderReferences } from "../controllers/billingProviderCosts.controller.js";
+import {
+    getProviderServices,
+    getValidationProviders,
+    saveValidationProviders,
+    getValidationProviderChanges,
+    getIdentityProviders,
+    saveIdentityProviders,
+    getIdentityProviderChanges,
+} from "../controllers/validationProviders.controller.js";
 import { readCustomerRisk, getEnterpriseRiskAlerts } from "../controllers/withdrawalRisk.controller.js";
 import {
     getMonitor,
@@ -38,8 +48,13 @@ import {
 } from "../config/roles.js";
 const router = Router();
 router.get("/api/provider-services", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getProviderServices);
-router.get("/api/provider-costs", allowRoles(ROLES.ADMIN, ROLES.AUDITOR), getProviderCosts);
-router.put("/api/provider-costs", allowRoles(ROLES.ADMIN), saveProviderCostRate);
+router.get("/api/identity-providers", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getIdentityProviders);
+router.get("/api/identity-providers/history", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getIdentityProviderChanges);
+router.put("/api/identity-providers", allowRoles(ROLES.ADMIN), saveIdentityProviders);
+router.get("/api/identity-services", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getIndependentIdentityServices);
+router.put("/api/identity-services", allowRoles(ROLES.ADMIN), saveIndependentIdentityServices);
+router.get("/api/merchant-products", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getMerchantProducts);
+router.put("/api/merchant-products", allowRoles(ROLES.ADMIN), saveMerchantProducts);
 router.get("/api/validation-providers", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getValidationProviders);
 router.get("/api/validation-providers/history", allowRoles(ROLES.ADMIN, ROLES.AUDITOR, ROLES.SYSTEMS), getValidationProviderChanges);
 router.put("/api/validation-providers", allowRoles(ROLES.ADMIN), saveValidationProviders);
@@ -50,6 +65,9 @@ router.get(
 );
 /** Rutas operativas: app.js exige autenticación antes de montar este router. */
 router.get("/api/billing/preview", allowRoleList(FINANCE_ROLES), billingPreview);
+router.get("/api/billing/provider-costs", allowRoles(ROLES.ADMIN, ROLES.AUDITOR), getBillingProviderCosts);
+router.put("/api/billing/provider-rates", allowRoles(ROLES.ADMIN), updateBillingProviderRate);
+router.post("/api/billing/provider-rates/apply-references", allowRoles(ROLES.ADMIN), applyBillingProviderReferences);
 router.get("/api/reports/dashboard", allowRoleList(REPORT_ROLES), dashboard);
 router.get("/api/reports/daily", allowRoleList(FINANCE_ROLES.concat([ROLES.USER])), daily);
 router.get("/api/reports/shared-clabes", allowRoleList(FINANCE_ROLES), sharedClabes);

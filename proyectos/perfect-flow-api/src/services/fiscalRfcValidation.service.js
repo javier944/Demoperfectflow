@@ -67,20 +67,41 @@ export const isDeferredFiscalFailure = row => row?.status === "unavailable" && [
 
 const deferredFiscalError = () => failure(503, "RFC_PROVIDER_DEFERRED", "La consulta SAT quedó pendiente para tu próximo retiro.");
 
-/** El resultado más reciente pertenece al mismo comercio, titular y referencia KYC. */
+/** El resultado más reciente pertenece al mismo comercio, titular, referencia KYC e identidad vigente. */
 export async function latestFiscalAttempt(owner, profile, mongoSession, model = FiscalRfcValidation, before = null) {
     if (!profile?.kycReferenceId || profile.webSiteKycStatus !== "verified") return null;
-    const query = model.find({ ...owner, kycReferenceId: profile.kycReferenceId, ...(before && { createdAt: { $lte: before } }) })
-        .select("sessionId rfc status diagnostic createdAt checkedAt").sort({ createdAt: -1, _id: -1 }).limit(1);
+    const currentIdentityVersion = Number(profile.identityVersion || 0);
+    const afterCorrection = profile.lastIdentityCorrectedAt ? new Date(profile.lastIdentityCorrectedAt) : null;
+    const createdFilter = {};
+    if (before) createdFilter.$lte = before;
+    if (afterCorrection && Number.isFinite(afterCorrection.getTime())) createdFilter.$gte = afterCorrection;
+    const query = model.find({
+        ...owner,
+        kycReferenceId: profile.kycReferenceId,
+        ...(currentIdentityVersion > 0 ? { identityVersion: currentIdentityVersion } : {}),
+        ...(Object.keys(createdFilter).length ? { createdAt: createdFilter } : {})
+    })
+        .select("sessionId rfc status diagnostic identityVersion createdAt checkedAt").sort({ createdAt: -1, _id: -1 }).limit(1);
     const rows = await (mongoSession ? query.session(mongoSession) : query).lean();
     return rows[0] || null;
 }
 
-/** Una consulta por RFC y retiro; no reintentar fallos en la misma sesión. */
+/** Una consulta por RFC y retiro; no reintentar fallos ni reutilizar evidencias previas a una corrección de identidad. */
 export async function validateCapturedRfc({ session, profile, verificationId, rfc, requestId }, { model = FiscalRfcValidation, query = querySatRfc } = {}) {
+    const currentIdentityVersion = Number(profile.identityVersion || 0);
+    const afterCorrection = profile.lastIdentityCorrectedAt ? new Date(profile.lastIdentityCorrectedAt) : null;
+    const validAfterCorrection = Boolean(afterCorrection && Number.isFinite(afterCorrection.getTime()));
     const scope = { clientId: session.clientId, sessionId: session.sessionId, rfc };
-    const existing = await model.findOne(scope).lean();
+    const existing = await model.findOne(scope).sort({ createdAt: -1, _id: -1 }).lean();
     if (existing) {
+        const existingVersion = Number(existing.identityVersion || 0);
+        const versionChanged = existingVersion !== currentIdentityVersion;
+        const beforeCorrection = validAfterCorrection && existing.createdAt &&
+            new Date(existing.createdAt).getTime() < afterCorrection.getTime();
+        if (versionChanged || beforeCorrection) {
+            // Jamás reaplicar una validación SAT anterior a una corrección de identidad.
+            throw failure(409, "RFC_IDENTITY_CHANGED", "La identidad cambió tras una validación previa de este RFC. Inicia una nueva sesión.");
+        }
         if (existing.kycReferenceId !== profile.kycReferenceId || existing.websiteUsernameId !== session.websiteUsernameId)
             throw failure(409, "RFC_IDENTITY_CHANGED", "La identidad cambió. Inicia una nueva sesión.");
         if (existing.status === "pending") throw failure(409, "RFC_VALIDATION_PENDING", "La validación ya se encuentra en proceso.");
@@ -88,18 +109,24 @@ export async function validateCapturedRfc({ session, profile, verificationId, rf
         if (existing.status === "unavailable") throw failure(503, "RFC_PROVIDER_UNAVAILABLE", "No se pudo comprobar el RFC. Contacta a soporte.");
         return existing;
     }
-    // Un fallo técnico de cualquier RFC en este retiro impide abrir nuevas consultas.
+    // Un fallo técnico de cualquier RFC en este retiro impide abrir nuevas consultas para la misma identidad.
     const failed = await model.find({ clientId: session.clientId, websiteUsernameId: session.websiteUsernameId,
-        sessionId: session.sessionId, kycReferenceId: profile.kycReferenceId, status: "unavailable" }).lean();
+        sessionId: session.sessionId, kycReferenceId: profile.kycReferenceId, status: "unavailable",
+        ...(currentIdentityVersion > 0 ? { identityVersion: currentIdentityVersion } : {}),
+        ...(validAfterCorrection ? { createdAt: { $gte: afterCorrection } } : {}) }).lean();
     if (failed.some(isDeferredFiscalFailure)) throw deferredFiscalError();
     if (rfc.slice(4, 10) !== generarRfc(profile.fiscalIdentity).rfcBase.slice(4, 10))
         throw failure(422, "RFC_DATE_MISMATCH", "El RFC no corresponde a los datos de identidad registrados.");
-    if (await model.countDocuments({ clientId: session.clientId, sessionId: session.sessionId }) >= 3)
+    if (await model.countDocuments({
+        clientId: session.clientId, sessionId: session.sessionId,
+        ...(currentIdentityVersion > 0 ? { identityVersion: currentIdentityVersion } : {}),
+        ...(validAfterCorrection ? { createdAt: { $gte: afterCorrection } } : {})
+    }) >= 3)
         throw failure(429, "RFC_ATTEMPTS_EXHAUSTED", "Se alcanzó el límite de consultas fiscales de esta sesión.");
     let record;
     try {
         record = await model.create({ ...scope, websiteUsernameId: session.websiteUsernameId, kycReferenceId: profile.kycReferenceId,
-            verificationId, requestId, attempts: 1, status: "pending" });
+            identityVersion: currentIdentityVersion, verificationId, requestId, attempts: 1, status: "pending" });
     } catch (error) {
         if (error.code === 11000) throw failure(409, "RFC_VALIDATION_PENDING", "La validación ya se encuentra en proceso.");
         throw error;

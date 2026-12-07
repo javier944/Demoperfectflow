@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { customerPldPipeline, listPldCustomers } from "../src/services/pldCustomerList.service.js";
 
@@ -8,7 +8,7 @@ test("La lista PLD filtra antes de paginar y une sólo expedientes/sesiones del 
         const pipeline = customerPldPipeline(filter);
         assert.deepEqual(pipeline[0].$match, { clientId: filter.clientId, websiteUsernameId: "player" });
         assert.ok(pipeline.filter(stage => stage.$lookup).every(stage => stage.$lookup.pipeline[0].$match.clientId === filter.clientId));
-        assert.deepEqual(pipeline.find(stage => stage.$lookup?.as === "identities").$lookup.pipeline[0].$match, { clientId: filter.clientId, status: "verified" });
+        assert.deepEqual(pipeline.find(stage => stage.$lookup?.as === "identities").$lookup.pipeline[0].$match, { clientId: filter.clientId, status: "verified", providerMode: { $ne: "aws_only" } });
         assert.ok(pipeline.find(stage => stage.$set?.identityVerified).$set.identityVerified.$and.some(condition => JSON.stringify(condition).includes("$identity.providerId")));
         const stateMatch = pipeline.find(stage => stage.$match && Object.hasOwn(stage.$match, "identityVerified"));
         assert.equal(stateMatch?.$match.identityVerified, identityStatus === "all" ? undefined : identityStatus === "verified");

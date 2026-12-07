@@ -10,6 +10,10 @@ import FiscalRfcValidation from "../src/models/FiscalRfcValidation.js";
 import BillingEvent from "../src/models/BillingEvent.js";
 import BankValidationPolicy from "../src/models/BankValidationPolicy.js";
 import BankValidationPolicyChange from "../src/models/BankValidationPolicyChange.js";
+import IdentityProviderPolicy from "../src/models/IdentityProviderPolicy.js";
+import IdentityProviderPolicyChange from "../src/models/IdentityProviderPolicyChange.js";
+import PldIdentitySession from "../src/models/PldIdentitySession.js";
+import PldAudit from "../src/models/PldAudit.js";
 import { validateCapturedRfc } from "../src/services/fiscalRfcValidation.service.js";
 import { ensureWithdrawalProfile } from "../src/services/withdrawalProfile.service.js";
 import {
@@ -18,6 +22,10 @@ import {
 } from "../src/services/bankAccountControl.service.js";
 import { readBankProviderPolicy, saveBankProviderPolicy } from "../src/services/bankProviderPolicy.service.js";
 import { defaultBankProviderPolicy } from "../src/utils/bankProviderPolicy.js";
+import { readIdentityProviderPolicy, saveIdentityProviderPolicy } from "../src/services/identityProviderPolicy.service.js";
+import { defaultIdentityProviderPolicy } from "../src/utils/identityProviderPolicy.js";
+import { recordPldBilling, recordPldExecutionStep } from "../src/services/pldOperationalEvents.service.js";
+import { openAwsIdentityCapture } from "../src/services/pldAwsIdentity.service.js";
 const uri = process.env.TEST_MONGO_URI;
 before(async () => {
     if (!uri) return;
@@ -29,7 +37,7 @@ before(async () => {
     )
         throw new Error("Usa exclusivamente una base local pf_test_ y replica set.");
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
-    for (const model of [Profile, Control, Action, FiscalRfcValidation, BillingEvent, BankValidationPolicy, BankValidationPolicyChange]) await model.init();
+    for (const model of [Profile, Control, Action, FiscalRfcValidation, BillingEvent, BankValidationPolicy, BankValidationPolicyChange, IdentityProviderPolicy, IdentityProviderPolicyChange, PldIdentitySession, PldAudit]) await model.init();
 });
 after(async () => {
     if (uri) await mongoose.disconnect();
@@ -150,5 +158,132 @@ test("MongoDB real: cambios concurrentes de política bancaria solo permiten una
     } finally {
         if (previousKey === undefined) delete process.env.VERIFICAMEX_API_KEY;
         else process.env.VERIFICAMEX_API_KEY = previousKey;
+    }
+});
+
+test("Concurrencia real en MongoDB: cambios simultáneos de política de identidad PLD conservan versión única y auditoría íntegra", { skip: !uri }, async () => {
+    const keys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION", "AWS_REKOGNITION_LIVENESS_REGION", "AWS_LIVENESS_STREAM_ROLE_ARN", "VERIFICAMEX_API_KEY"];
+    const prev = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+    Object.assign(process.env, {
+        AWS_ACCESS_KEY_ID: "synthetic-key",
+        AWS_SECRET_ACCESS_KEY: "synthetic-secret",
+        AWS_REGION: "us-east-2",
+        AWS_REKOGNITION_LIVENESS_REGION: "us-east-1",
+        AWS_LIVENESS_STREAM_ROLE_ARN: "arn:aws:iam::123456789012:role/perfectflow-liveness-fixture",
+        VERIFICAMEX_API_KEY: "token-sintetico-mongo-identity",
+    });
+    const actor = { role: "admin", userId: "mongo-admin", username: "admin-mongo" };
+    const makeIdPolicy = timeoutSeconds => {
+        const policy = defaultIdentityProviderPolicy();
+        // La captura AWS aún no se puede activar. La concurrencia se comprueba con el proveedor operativo.
+        policy.providers.verificamex.timeoutSeconds = timeoutSeconds;
+        return policy;
+    };
+    try {
+        const round1 = await Promise.allSettled([
+            saveIdentityProviderPolicy({ ...makeIdPolicy(12), expectedVersion: 0, changeId: randomUUID(), reason: "Identidad concurrente inicial A" }, actor),
+            saveIdentityProviderPolicy({ ...makeIdPolicy(18), expectedVersion: 0, changeId: randomUUID(), reason: "Identidad concurrente inicial B" }, actor),
+        ]);
+        const ok1 = round1.filter(item => item.status === "fulfilled");
+        const err1 = round1.filter(item => item.status === "rejected");
+        assert.equal(ok1.length, 1);
+        assert.equal(ok1[0].value.version, 1);
+        assert.equal(err1.length, 1);
+        assert.equal(err1[0].reason.status, 409);
+        const persisted = await readIdentityProviderPolicy();
+        assert.equal(persisted.version, 1);
+        assert.equal(Object.keys(persisted.serviceAssignments).length, 6);
+        assert.ok(Object.values(persisted.serviceAssignments).every(value => value === "verificamex"));
+        assert.equal(await IdentityProviderPolicyChange.countDocuments({}), 1);
+    } finally {
+        for (const [k, v] of Object.entries(prev)) {
+            if (v === undefined) delete process.env[k];
+            else process.env[k] = v;
+        }
+    }
+});
+
+test("MongoDB real: una referencia de identidad conserva un único concepto aunque se registren modos concurrentemente", { skip: !uri }, async () => {
+    const owner = { clientId: "mongo-tenant", websiteUsernameId: "mongo-identity-billing" };
+    const row = { ...owner, sessionId: randomUUID(), providerId: "fixture-confirmed" };
+    // Se protege la unicidad por sesión incluso si llegan dos observadores con distinto modo.
+    await Promise.all([
+        recordPldBilling({ ...row, providerMode: "aws_verificamex_hybrid" }, "FINISHED"),
+        recordPldBilling({ ...row, providerMode: "verificamex_v3" }, "FINISHED")
+    ]);
+    const events = await BillingEvent.find({ ...owner, referenceId: row.sessionId }).lean();
+    assert.equal(events.length, 1);
+    assert.equal(events[0].billingKey, `pld_identity_session:${row.sessionId}`);
+    assert.equal(events[0].quantity, 1);
+});
+
+
+test("MongoDB real: completar pasos observados conserva cantidad comercial y una referencia", { skip: !uri }, async () => {
+    const row = { clientId: "mongo-tenant", websiteUsernameId: "mongo-identity-cost", sessionId: randomUUID(),
+        providerId: "fixture-aws", providerMode: "aws_verificamex_hybrid", policySnapshot: { version: 6 } };
+    await recordPldBilling(row, "FINISHED", [{ provider: "aws", service: "face_liveness", status: "accepted" }]);
+    const firstPage = { provider: "aws", service: "ine_ocr_front", status: "accepted" };
+    await recordPldExecutionStep(row, firstPage);
+    await recordPldExecutionStep(row, firstPage);
+    await recordPldExecutionStep(row, { provider: "aws", service: "ine_ocr_back", status: "uncertain" });
+    await recordPldBilling(row, "FINISHED");
+    const events = await BillingEvent.find({ clientId: row.clientId, referenceId: row.sessionId }).lean();
+    assert.equal(events.length, 1);
+    assert.equal(events[0].quantity, 1);
+    assert.equal(events[0].providerExecution.policyVersion, 6);
+    assert.deepEqual(events[0].providerExecution.steps.map(step => step.status), ["accepted", "accepted", "uncertain"]);
+});
+
+test("MongoDB real: una sola autorización Face Liveness por identidad, sin guardar credenciales temporales", { skip: !uri }, async () => {
+    const env = {
+        AWS_ACCESS_KEY_ID: "synthetic-access-key", AWS_SECRET_ACCESS_KEY: "synthetic-secret-key", AWS_REGION: "us-east-1",
+        AWS_REKOGNITION_LIVENESS_REGION: "us-east-1", AWS_LIVENESS_CAPTURE_ENABLED: "false",
+        AWS_LIVENESS_STREAM_ROLE_ARN: "arn:aws:iam::123456789012:role/perfectflow-liveness-fixture"
+    };
+    const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+    Object.assign(process.env, env);
+    try {
+        const withdrawalSessionId = randomUUID();
+        const row = await PldIdentitySession.create({
+            clientId: "mongo-tenant", websiteUsernameId: "mongo-aws-portal", sessionId: randomUUID(), idempotencyKey: randomUUID(),
+            customerName: "ANA GARCIA LOPEZ", activeKey: randomUUID(), consent: { synthetic: true }, providerMode: "aws_verificamex_hybrid",
+            status: "open", providerStatus: "PREPARED", awsWithdrawalSessionId: withdrawalSessionId,
+            awsLivenessRegion: "us-east-1", awsPreparationExpiresAt: new Date(Date.now() + 60000)
+        });
+        let stsCalls = 0, awsCalls = 0;
+        const aws = {
+            stsClient: { send: async () => {
+                stsCalls++;
+                return { Credentials: { AccessKeyId: "fixture-access-only", SecretAccessKey: "fixture-private-stream-secret",
+                    SessionToken: "fixture-private-stream-token", Expiration: new Date(Date.now() + 900000) } };
+            } },
+            livenessClient: { send: async command => {
+                assert.equal(command.constructor.name, "CreateFaceLivenessSessionCommand");
+                awsCalls++;
+                return { SessionId: randomUUID() };
+            } }
+        };
+        const [first, second] = await Promise.allSettled([
+            openAwsIdentityCapture(row.toObject(), { withdrawalSessionId }, { aws }),
+            openAwsIdentityCapture(row.toObject(), { withdrawalSessionId }, { aws })
+        ]);
+        const results = [first, second];
+        assert.equal(results.filter(item => item.status === "fulfilled").length, 1);
+        assert.equal(results.find(item => item.status === "rejected").reason.code, "AWS_LIVENESS_CAPTURE_ALREADY_STARTED");
+        assert.equal(stsCalls, 1);
+        assert.equal(awsCalls, 1);
+        const persisted = await PldIdentitySession.findById(row._id).lean();
+        assert.ok(persisted.awsCredentialsIssuedAt);
+        assert.equal(persisted.awsLivenessSessionId, results.find(item => item.status === "fulfilled").value.awsLiveness.sessionId);
+        const raw = JSON.stringify(await PldIdentitySession.collection.findOne({ _id: row._id }));
+        assert.ok(!raw.includes("fixture-private-stream-secret"));
+        assert.ok(!raw.includes("fixture-private-stream-token"));
+        assert.equal(await PldAudit.countDocuments({ sessionId: row.sessionId, action: "identity_aws_capture_authorized" }), 1);
+        assert.equal(await BillingEvent.countDocuments({ referenceId: row.sessionId }), 0);
+    } finally {
+        for (const [key, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+        }
     }
 });
