@@ -27,6 +27,7 @@ import { validateCurpRenapo } from "../src/services/verificamexOfficial.service.
 import { evidenceKey } from "../src/services/pldEvidence.service.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
 import { seedMerchant, authorizeProcessor } from "./helpers/authFixtures.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import BackofficeBridgeCredential from "../src/models/BackofficeBridgeCredential.js";
 
 const JPEG = { mimeType: "image/jpeg", base64: Buffer.from("ffd8ffe000104a4649460001ffd9", "hex").toString("base64") };
@@ -90,7 +91,7 @@ async function startHarness({ providerHandler }) {
                 "X-API-Key": apiKey,
                 ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {})
             },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) })
+            ...(body === undefined ? {} : { body: JSON.stringify(withProfileContactFixture(path, body)) })
         });
         return { status: response.status, data: await response.json() };
     };

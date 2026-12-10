@@ -14,6 +14,7 @@ import StandaloneIdentityServicePolicy from "../src/models/StandaloneIdentitySer
 import { defaultRiskPolicy } from "../src/services/risk/riskPolicy.js";
 import { defaultStandaloneIdentityServices } from "../src/services/standaloneIdentityPolicy.service.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import { seedMerchant, authorizeProcessor } from "./helpers/authFixtures.js";
 
 for (const mode of ["balanced", "flexible"]) test(mode + ": ISAS/ISLAS permite recopilar evidencia sin autorizar, reescribir el perfil o duplicar cargos", async () => {
@@ -52,7 +53,7 @@ for (const mode of ["balanced", "flexible"]) test(mode + ": ISAS/ISLAS permite r
     const request=async(path,body,key)=>{
         const response=await originalFetch(base+path,{method:body===undefined?"GET":"POST",
             headers:{"Content-Type":"application/json","X-Client-Id":owner.clientId,"X-API-Key":apiKey,...(key?{"Idempotency-Key":key}:{})},
-            ...(body===undefined?{}:{body:JSON.stringify(body)})});
+            ...(body===undefined?{}:{body:JSON.stringify(withProfileContactFixture(path, body))})});
         return {status:response.status,data:await response.json()};
     };
     const payload={...owner,customerName:registered,withdrawalAmount:100,currency:"MXN"};

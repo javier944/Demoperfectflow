@@ -1,4 +1,4 @@
-/** Controlador HTTP para sesiones compuestas de verificación de identidad independientes de PLD (API comercio + portal usuario). */
+/** Controlador HTTP para sesiones compuestas KYC / verificación de identidad independientes de PLD (API comercio + portal usuario). */
 import {
     createIdentityVerificationSession,
     getIdentityVerificationSession,
@@ -10,27 +10,7 @@ import {
 import { publicBaseUrl } from "../utils/publicUrl.js";
 import { publicIdentityMessage } from "../utils/publicIdentityMessage.js";
 
-const portalToken = req => /^Bearer ([a-f0-9]{64})$/.exec(req.get("Authorization") || "")?.[1] || null;
-
-const respondError = (req, res, error, portal = false) => {
-    const controlled = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599 && typeof error?.code === "string";
-    if (!controlled) {
-        console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
-    }
-    const payload = {
-        success: false,
-        code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
-        message: controlled
-            ? (portal ? publicIdentityMessage(error, error.message) : error.message)
-            : "No fue posible procesar la sesión de identidad.",
-        data: null,
-        requestId: req.requestId,
-        source: "perfect-flow"
-    };
-    if (res.locals) res.locals.processResult = payload;
-    return res.status(controlled ? error.status : 500).json(payload);
-};
-
+/** Crea o recupera por idempotencia una sesión KYC / verificación de identidad. */
 export const postIdentityVerificationSession = async (req, res) => {
     try {
         const result = await createIdentityVerificationSession({
@@ -44,22 +24,45 @@ export const postIdentityVerificationSession = async (req, res) => {
             success: true,
             code: result.reused ? "IDENTITY_SESSION_REUSED" : "IDENTITY_SESSION_CREATED",
             data: result.session,
-            message: result.reused ? "Sesión de identidad recuperada por idempotencia." : "Sesión de identidad creada correctamente.",
+            message: result.reused
+                ? "Sesión de identidad recuperada por idempotencia."
+                : "Sesión de identidad creada correctamente.",
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: payload.code, sessionId: result.session.sessionId };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: payload.code, sessionId: result.session.sessionId };
+        }
         return res.status(result.reused ? 200 : 201).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Consulta el estado y resultado de una sesión KYC del comercio autenticado. */
 export const readIdentityVerificationSession = async (req, res) => {
     try {
+        const sessionId = String(req.params.sessionId || "").trim();
         const session = await getIdentityVerificationSession({
             clientId: req.perfectFlowClientId,
-            sessionId: String(req.params.sessionId || "").trim(),
+            sessionId,
             baseUrl: publicBaseUrl(req)
         });
         const payload = {
@@ -70,19 +73,41 @@ export const readIdentityVerificationSession = async (req, res) => {
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: "OK", status: session.status };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: "OK", status: session.status };
+        }
         return res.status(200).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Ejecuta un paso específico (OCR, match, matemática INE, liveness, oficial) dentro de la sesión KYC. */
 export const postIdentityVerificationSessionStep = async (req, res) => {
     try {
+        const sessionId = String(req.params.sessionId || "").trim();
+        const serviceId = String(req.params.serviceId || "").trim();
         const result = await executeIdentitySessionStep({
             clientId: req.perfectFlowClientId,
-            sessionId: String(req.params.sessionId || "").trim(),
-            serviceId: String(req.params.serviceId || "").trim(),
+            sessionId,
+            serviceId,
             body: req.body,
             baseUrl: publicBaseUrl(req)
         });
@@ -98,18 +123,39 @@ export const postIdentityVerificationSessionStep = async (req, res) => {
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: payload.code, status: result.session.status };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: payload.code, status: result.session.status };
+        }
         return res.status(200).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Cierra explícitamente una sesión KYC abierta del comercio. */
 export const postCloseIdentityVerificationSession = async (req, res) => {
     try {
+        const sessionId = String(req.params.sessionId || "").trim();
         const session = await closeIdentityVerificationSession({
             clientId: req.perfectFlowClientId,
-            sessionId: String(req.params.sessionId || "").trim()
+            sessionId
         });
         const payload = {
             success: true,
@@ -119,18 +165,39 @@ export const postCloseIdentityVerificationSession = async (req, res) => {
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: payload.code, status: session.status };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: payload.code, status: session.status };
+        }
         return res.status(200).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Reintenta la entrega de notificación webhook de una sesión KYC completada. */
 export const postRetryIdentitySessionNotification = async (req, res) => {
     try {
+        const sessionId = String(req.params.sessionId || "").trim();
         const session = await retryIdentitySessionNotification({
             clientId: req.perfectFlowClientId,
-            sessionId: String(req.params.sessionId || "").trim()
+            sessionId
         });
         const payload = {
             success: true,
@@ -142,18 +209,40 @@ export const postRetryIdentitySessionNotification = async (req, res) => {
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: payload.code, notificationStatus: session.notificationStatus };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: payload.code, notificationStatus: session.notificationStatus };
+        }
         return res.status(200).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
 // --- Endpoints del portal público autenticado por token de sesión (marca Perfect Flow, sin nombres de proveedor) ---
 
+/** Consulta el estado de la sesión desde el portal público autenticado por Bearer token. */
 export const getPortalIdentitySessionState = async (req, res) => {
     try {
-        const auth = await authorizeIdentitySessionPortal(String(req.params.sessionId || "").trim(), portalToken(req));
+        const sessionId = String(req.params.sessionId || "").trim();
+        const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("Authorization") || "")?.[1] || null;
+        const auth = await authorizeIdentitySessionPortal(sessionId, token);
         const session = await getIdentityVerificationSession({
             clientId: auth.clientId,
             sessionId: auth.sessionId,
@@ -168,17 +257,40 @@ export const getPortalIdentitySessionState = async (req, res) => {
             source: "perfect-flow"
         });
     } catch (error) {
-        return respondError(req, res, error, true);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled
+                ? publicIdentityMessage(error, error.message)
+                : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Ejecuta un paso de captura o validación desde el portal público de la sesión KYC. */
 export const postPortalIdentitySessionStep = async (req, res) => {
     try {
-        const auth = await authorizeIdentitySessionPortal(String(req.params.sessionId || "").trim(), portalToken(req));
+        const sessionId = String(req.params.sessionId || "").trim();
+        const serviceId = String(req.params.serviceId || "").trim();
+        const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("Authorization") || "")?.[1] || null;
+        const auth = await authorizeIdentitySessionPortal(sessionId, token);
         const result = await executeIdentitySessionStep({
             clientId: auth.clientId,
             sessionId: auth.sessionId,
-            serviceId: String(req.params.serviceId || "").trim(),
+            serviceId,
             body: req.body,
             baseUrl: publicBaseUrl(req),
             publicPortal: true
@@ -196,13 +308,35 @@ export const postPortalIdentitySessionStep = async (req, res) => {
             source: "perfect-flow"
         });
     } catch (error) {
-        return respondError(req, res, error, true);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled
+                ? publicIdentityMessage(error, error.message)
+                : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Cierra la sesión desde el portal público del usuario. */
 export const postPortalIdentitySessionClose = async (req, res) => {
     try {
-        const auth = await authorizeIdentitySessionPortal(String(req.params.sessionId || "").trim(), portalToken(req));
+        const sessionId = String(req.params.sessionId || "").trim();
+        const token = /^Bearer ([a-f0-9]{64})$/.exec(req.get("Authorization") || "")?.[1] || null;
+        const auth = await authorizeIdentitySessionPortal(sessionId, token);
         const session = await closeIdentityVerificationSession({
             clientId: auth.clientId,
             sessionId: auth.sessionId,
@@ -217,6 +351,25 @@ export const postPortalIdentitySessionClose = async (req, res) => {
             source: "perfect-flow"
         });
     } catch (error) {
-        return respondError(req, res, error, true);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_SESSION_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_SESSION_ERROR",
+            message: controlled
+                ? publicIdentityMessage(error, error.message)
+                : "No fue posible procesar la sesión de identidad.",
+            data: null,
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = payload;
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };

@@ -2,7 +2,7 @@
 import { readBankProviderPolicy } from "./bankProviderPolicy.service.js";
 import { readIdentityProviderPolicy } from "./identityProviderPolicy.service.js";
 import { readStandaloneIdentityPolicy, STANDALONE_IDENTITY_SERVICES } from "./standaloneIdentityPolicy.service.js";
-import { readMerchantProductPolicy, buildDefaultMerchantProductPolicy } from "./merchantProductPolicy.service.js";
+import { readMerchantProductPolicy, buildDefaultMerchantProductPolicy, KYC_SESSION_PRESETS, KYC_COMPOSABLE_SERVICE_IDS } from "./merchantProductPolicy.service.js";
 import { getPldPolicy, withdrawalPldEnabled } from "./withdrawalPld.service.js";
 import MerchantRiskPolicy from "../models/MerchantRiskPolicy.js";
 import { getBankProviderConfiguration, bankProviderConfigured } from "../utils/bankProviderConfiguration.js";
@@ -27,22 +27,61 @@ export const INDIVIDUAL_SERVICE_DEFINITIONS = Object.freeze([
         label: "Consulta fiscal SAT",
         category: "fiscal",
         endpoint: "/api/v1/identity-services/fiscal_rfc_validation",
-        providers: ["verificamex"],
+        providers: [...STANDALONE_IDENTITY_SERVICES.fiscal_rfc_validation],
         billingEventType: "identity_fiscal_rfc_validation",
         integrated: true,
         dependencies: [],
-        notes: "Validación oficial del RFC ante el SAT vía Verificamex."
+        notes: "Validación oficial del RFC ante el SAT por el proveedor configurado."
     },
     {
         id: "bank_validation",
-        label: "Verificación bancaria (automática / manual)",
+        label: "Verificación bancaria automática",
         category: "bank",
+        executionModel: "async_bank",
         endpoint: "/api/v1/accounts/verification-session",
         providers: ["verificamex", "stp"],
         billingEventType: "bank_account_verification",
         integrated: true,
+        dependencies: ["name_matching"],
+        notes: "Validación automática asíncrona (STP / Verificamex). Funciona de forma independiente sin depósito ni retiro."
+    },
+    {
+        id: "bank_validation_manual",
+        label: "Verificación bancaria manual",
+        category: "bank",
+        executionModel: "manual_review",
+        endpoint: "/api/v1/accounts/manual-verification",
+        providers: ["verificamex", "stp"],
+        billingEventType: "manual_bank_account_verification",
+        integrated: true,
+        dependencies: ["name_matching"],
+        notes: "Validación bancaria solicitada manualmente por operador desde Backoffice o API; facturación separada de la automática."
+    },
+    {
+        id: "name_matching",
+        label: "Match de nombres (v3.1)",
+        category: "core_validation",
+        executionModel: "sync_internal",
+        mandatoryInSessions: ["identity_verification", "account_verification", "pld_expedient", "withdrawal"],
+        endpoint: "/api/v1/identity-services/name_matching",
+        providers: ["perfectflow"],
+        billingEventType: "name_matching",
+        integrated: true,
         dependencies: [],
-        notes: "Puede utilizarse de forma independiente sin depósito ni retiro."
+        notes: "Motor interno ($0 externo). Obligatorio en KYC, Validación bancaria, PLD y Retiro. Solo factura por separado al usarse por API independiente o paso explícito."
+    },
+    {
+        id: "ine_document_math",
+        label: "Validación matemática INE (CURP / MRZ / cruce)",
+        category: "core_validation",
+        executionModel: "sync_internal",
+        mandatoryInSessions: ["identity_verification", "pld_expedient"],
+        endpoint: "/api/v1/identity-services/ine_document_math",
+        providers: ["perfectflow"],
+        billingEventType: "ine_document_math",
+        integrated: true,
+        dependencies: [],
+        notes: "Motor interno ($0 externo). Valida dígito verificador CURP RENAPO, dígitos ICAO-9303 MRZ y cruce frente/reverso. Obligatorio cuando KYC usa OCR."
     },
     {
         id: "ine_ocr_front",
@@ -86,7 +125,7 @@ export const INDIVIDUAL_SERVICE_DEFINITIONS = Object.freeze([
         billingEventType: "identity_face_liveness",
         integrated: true,
         dependencies: [],
-        notes: "Sólo mediante captura en vivo; AWS conserva imágenes de auditoría, no video completo."
+        notes: "Sólo mediante captura en vivo; admite motor interno ONNX Perfect Flow o AWS Rekognition Face Liveness."
     },
     {
         id: "ine_nominal",
@@ -116,13 +155,29 @@ export const INDIVIDUAL_SERVICE_DEFINITIONS = Object.freeze([
         id: "risk_evaluation",
         label: "Evaluación de riesgo",
         category: "risk",
+        executionModel: "sync_internal",
+        mandatoryInSessions: ["withdrawal"],
         kind: "commercial_service",
         endpoint: "/api/v1/risk-evaluations",
         providers: ["perfectflow"],
         billingEventType: null,
         integrated: true,
         dependencies: [],
-        notes: "Motor de reglas de riesgo y autorización configurable por comercio."
+        notes: "Motor de reglas de riesgo y autorización configurable por comercio. Obligatorio en Sesión de retiro."
+    },
+    {
+        id: "withdrawal_management",
+        label: "Gestión de retiro",
+        category: "withdrawal",
+        executionModel: "transactional",
+        mandatoryInSessions: ["withdrawal"],
+        kind: "commercial_service",
+        endpoint: "/api/v1/withdrawals/session",
+        providers: ["perfectflow"],
+        billingEventType: "withdrawal_management",
+        integrated: true,
+        dependencies: ["bank_validation", "rfc_calculation", "risk_evaluation", "name_matching"],
+        notes: "Control operativo y evento facturable de gestión de retiro (motor interno)."
     },
     {
         id: "evidence_storage",
@@ -239,14 +294,84 @@ export function buildSessionCompositionOverview({
         pldWarnings.push("Falta configurar clave de cifrado de evidencias PLD.");
     }
 
-    const accountSessionEnabled = sessionEnabled("account_verification") && serviceEnabled("bank_validation");
+    const hasAnyBankEnabled = serviceEnabled("bank_validation") || serviceEnabled("bank_validation_manual");
+    const accountSessionEnabled = sessionEnabled("account_verification") && hasAnyBankEnabled;
+    const kycComposition = effectiveProducts.sessionCompositions?.identity_verification || {
+        preset: "custom",
+        requiredServices: enabledStandaloneIds
+    };
     const identitySessionEnabled = sessionEnabled("identity_verification") && enabledStandaloneIds.length > 0;
-    const withdrawalSessionEnabled = sessionEnabled("withdrawal") && serviceEnabled("bank_validation") && serviceEnabled("rfc_calculation") && serviceEnabled("risk_evaluation");
+    const withdrawalSessionEnabled = sessionEnabled("withdrawal") && hasAnyBankEnabled && serviceEnabled("rfc_calculation") && serviceEnabled("risk_evaluation");
     const withdrawalComplete = withdrawalSessionEnabled && bankConfigured && wdIdentityReady && (!pldActive || pldComplete);
 
     const sessions = [
         {
+            id: "identity_verification",
+            block: "kyc",
+            executionModel: "interactive_guided",
+            executionModelLabel: "Captura interactiva y paso a paso",
+            label: "Sesión KYC (Identidad independiente)",
+            endpoint: "/api/v1/identity-sessions",
+            aliasEndpoint: "/api/v1/kyc-sessions",
+            statusEndpoint: "/api/v1/identity-sessions/:sessionId",
+            stepEndpoint: "/api/v1/identity-sessions/:sessionId/steps/:serviceId",
+            closeEndpoint: "/api/v1/identity-sessions/:sessionId/close",
+            retryNotificationEndpoint: "/api/v1/identity-sessions/:sessionId/retry-notification",
+            portalPath: "/kyc-session/:sessionId",
+            livenessEndpoint: "/api/v1/identity-services/liveness/session",
+            livenessStatusEndpoint: "/api/v1/identity-services/liveness/session/:sessionId",
+            billingMode: effectiveProducts.sessionBillingModes?.identity_verification || "per_service",
+            composition: kycComposition,
+            composableServices: [...KYC_COMPOSABLE_SERVICE_IDS],
+            presets: KYC_SESSION_PRESETS,
+            mandatoryServices: ["name_matching", "ine_document_math"],
+            policyVersion: standalone?.policy?.version ?? 0,
+            contracted: sessionContracted("identity_verification"),
+            enabled: identitySessionEnabled,
+            configured: standaloneComplete,
+            coverageStatus: coverageFrom(identitySessionEnabled, standaloneComplete, standaloneWarnings.length > 0),
+            requiresDeposit: false,
+            requiresWithdrawal: false,
+            createsPldExpedient: false,
+            independentFromPld: true,
+            requiredServices: kycComposition.requiredServices?.length ? kycComposition.requiredServices : enabledStandaloneIds,
+            conditionalServices: KYC_COMPOSABLE_SERVICE_IDS.filter(id => !(kycComposition.requiredServices?.length ? kycComposition.requiredServices : enabledStandaloneIds).includes(id)),
+            warnings: standaloneWarnings,
+            notes: "Orquesta pasos KYC configurables por comercio (OCR, validación matemática obligatoria, match de nombres obligatorio, prueba de vida y comparación facial) sin crear expediente PLD."
+        },
+        {
+            id: "pld_expedient",
+            block: "kyc_pld",
+            executionModel: "regulatory_expedient",
+            executionModelLabel: "Expediente regulatorio auditable",
+            label: "Sesión KYC + PLD (Expediente integral)",
+            endpoint: "/api/v1/kyc/session",
+            statusEndpoint: "/api/v1/pld/status/:websiteUsernameId",
+            policyVersion: identityPolicy?.version ?? 0,
+            contracted: sessionContracted("pld_expedient"),
+            enabled: pldActive,
+            configured: pldComplete,
+            coverageStatus: coverageFrom(pldActive, pldComplete, pldWarnings.length > 0),
+            requiresDeposit: false,
+            requiresWithdrawal: false,
+            createsPldExpedient: true,
+            independentFromPld: false,
+            mandatoryServices: ["name_matching", "ine_document_math", "ine_ocr_front", "ine_ocr_back", "face_liveness", "face_comparison", "ine_nominal", "curp_renapo"],
+            requiredServices: ["ine_ocr_front", "ine_ocr_back", "ine_document_math", "name_matching", "face_liveness", "face_comparison", "ine_nominal", "curp_renapo", "evidence_storage"],
+            conditionalServices: ["fiscal_rfc_validation"],
+            providers: {
+                primary: idCoverage.primaryProvider,
+                complement: idCoverage.officialComplement || null,
+                fallback: identityPolicy?.fallbackProvider || null
+            },
+            warnings: pldWarnings,
+            notes: "Orquesta identidad integral, comprobante de domicilio, perfil transaccional y declaraciones dentro de Expedientes PLD."
+        },
+        {
             id: "account_verification",
+            block: "additional",
+            executionModel: "async_bank_validation",
+            executionModelLabel: "Asíncrona bancaria (STP / Verificamex) o manual",
             label: "Sesión de verificación de cuenta bancaria",
             endpoint: "/api/v1/accounts/verification-session",
             statusEndpoint: "/api/v1/accounts/verification-session/:sessionId",
@@ -260,64 +385,23 @@ export function buildSessionCompositionOverview({
             requiresWithdrawal: false,
             createsPldExpedient: false,
             independentFromPld: true,
-            requiredServices: ["bank_validation"],
+            mandatoryServices: ["name_matching"],
+            requiredServices: [
+                ...(serviceEnabled("bank_validation") ? ["bank_validation"] : []),
+                ...(serviceEnabled("bank_validation_manual") ? ["bank_validation_manual"] : []),
+                ...(!hasAnyBankEnabled ? ["bank_validation"] : []),
+                "name_matching"
+            ],
             conditionalServices: ["rfc_calculation", "evidence_storage"],
             providers: { primary: bankPrimary, fallback: bankFallback },
             warnings: bankConfigured ? [] : ["Proveedor bancario principal sin configuración local."],
-            notes: "Opera de manera independiente sin exigir depósito, retiro ni expediente PLD."
-        },
-        {
-            id: "identity_verification",
-            label: "Sesión compuesta de identidad independiente",
-            endpoint: "/api/v1/identity-sessions",
-            statusEndpoint: "/api/v1/identity-sessions/:sessionId",
-            stepEndpoint: "/api/v1/identity-sessions/:sessionId/steps/:serviceId",
-            closeEndpoint: "/api/v1/identity-sessions/:sessionId/close",
-            retryNotificationEndpoint: "/api/v1/identity-sessions/:sessionId/retry-notification",
-            portalPath: "/identity-session/:sessionId",
-            livenessEndpoint: "/api/v1/identity-services/liveness/session",
-            livenessStatusEndpoint: "/api/v1/identity-services/liveness/session/:sessionId",
-            billingMode: effectiveProducts.sessionBillingModes?.identity_verification || "per_service",
-            policyVersion: standalone?.policy?.version ?? 0,
-            contracted: sessionContracted("identity_verification"),
-            enabled: identitySessionEnabled,
-            configured: standaloneComplete,
-            coverageStatus: coverageFrom(identitySessionEnabled, standaloneComplete, standaloneWarnings.length > 0),
-            requiresDeposit: false,
-            requiresWithdrawal: false,
-            createsPldExpedient: false,
-            independentFromPld: true,
-            requiredServices: enabledStandaloneIds,
-            conditionalServices: Object.keys(STANDALONE_IDENTITY_SERVICES).filter(id => !enabledStandaloneIds.includes(id)),
-            warnings: standaloneWarnings,
-            notes: "Orquesta pasos de identidad independientes con referencia, expiración, idempotencia y notificación sin crear expediente PLD."
-        },
-        {
-            id: "pld_expedient",
-            label: "Sesión de expediente PLD integral",
-            endpoint: "/api/v1/kyc/session",
-            statusEndpoint: "/api/v1/pld/status/:websiteUsernameId",
-            policyVersion: identityPolicy?.version ?? 0,
-            contracted: sessionContracted("pld_expedient"),
-            enabled: pldActive,
-            configured: pldComplete,
-            coverageStatus: coverageFrom(pldActive, pldComplete, pldWarnings.length > 0),
-            requiresDeposit: false,
-            requiresWithdrawal: false,
-            createsPldExpedient: true,
-            independentFromPld: false,
-            requiredServices: ["ine_ocr_front", "ine_ocr_back", "face_liveness", "face_comparison", "ine_nominal", "curp_renapo", "evidence_storage"],
-            conditionalServices: ["fiscal_rfc_validation"],
-            providers: {
-                primary: idCoverage.primaryProvider,
-                complement: idCoverage.officialComplement || null,
-                fallback: identityPolicy?.fallbackProvider || null
-            },
-            warnings: pldWarnings,
-            notes: "Orquesta identidad integral, domicilio, perfil y declaraciones dentro de Expedientes PLD."
+            notes: "Trabaja de forma asíncrona con bancos/STP o por revisión manual; siempre aplica Match de nombres contra el titular. No exige depósito, retiro ni expediente PLD."
         },
         {
             id: "withdrawal",
+            block: "additional",
+            executionModel: "transactional_conditional",
+            executionModelLabel: "Transaccional condicional (riesgo + cuenta + identidad)",
             label: "Sesión de retiro",
             endpoint: "/api/v1/withdrawals/session",
             statusEndpoint: "/api/v1/withdrawals/session/:sessionId",
@@ -335,7 +419,8 @@ export function buildSessionCompositionOverview({
             requiresWithdrawal: true,
             createsPldExpedient: pldActive,
             independentFromPld: !pldActive,
-            requiredServices: ["bank_validation", "rfc_calculation", "risk_evaluation"],
+            mandatoryServices: ["name_matching", "rfc_calculation", "risk_evaluation", "withdrawal_management"],
+            requiredServices: ["bank_validation", "name_matching", "rfc_calculation", "risk_evaluation", "withdrawal_management"],
             conditionalServices: [
                 ...(pldActive ? ["pld_expedient"] : []),
                 ...(wdIdentityEnabled ? wdIdentityServices : []),
@@ -346,7 +431,7 @@ export function buildSessionCompositionOverview({
                 ...(wdIdentityEnabled && !wdIdentityReady ? ["Controles adicionales de identidad de retiro con servicios pendientes de contratar/configurar."] : []),
                 ...(pldActive && !pldComplete ? ["PLD activo con cobertura o configuración incompleta."] : [])
             ],
-            notes: "Secuencia obligatoria: lectura OCR/identidad y controles requeridos primero; corrección corroborada y confirmación del RFC vigente después."
+            notes: "Secuencia obligatoria: cuenta verificada con Match de nombres + motor de riesgo + controles KYC/PLD cuando aplican; corrección corroborada y confirmación del RFC vigente después."
         }
     ];
 
@@ -390,9 +475,9 @@ export function buildSessionCompositionOverview({
                 observedStatus: isEnabled ? (configured ? "configured_local" : "missing_local_config") : (isContracted ? "disabled" : "not_contracted")
             };
         }
-        if (def.id === "bank_validation") {
-            const isContracted = serviceContracted("bank_validation");
-            const isEnabled = serviceEnabled("bank_validation");
+        if (def.id === "bank_validation" || def.id === "bank_validation_manual") {
+            const isContracted = serviceContracted(def.id);
+            const isEnabled = serviceEnabled(def.id);
             return {
                 ...def,
                 kind,

@@ -1,4 +1,6 @@
 import DocumentCapture from "../shared/DocumentCapture.js";
+import { mountInternalLivenessCapture } from "../shared/InternalLivenessCapture.js";
+import LivenessDeviceChoice, { isLikelyMobileDevice, normalizeHandoffUrl } from "../shared/LivenessDeviceChoice.js";
 import { loadLivenessDetector } from "./AwsIdentityCapture.js";
 import { sessionMessage } from "../shared/sessionMessage.js";
 
@@ -37,6 +39,7 @@ const reviewDescriptions = {
     OFFICIAL_CORROBORATION_INCOMPLETE: "Falta evidencia oficial para actualizar tus datos. El retiro todavía no está autorizado.",
     BANK_HOLDER_CORROBORATION_REQUIRED: "La lectura de tu identificación no sustituye la comprobación bancaria. Necesitamos confirmar la titularidad de la cuenta antes de continuar.",
     DOCUMENT_BACK_EVIDENCE_REQUIRED: "Falta una comprobación suficiente del reverso de la identificación. El comercio debe revisar la evidencia.",
+    DOCUMENT_OCR_VALIDATION_FAILED: "Recibimos tu identificación, pero no pudimos confirmar automáticamente todas las validaciones del frente y reverso (CURP y MRZ). El comercio debe revisarla.",
     REQUIRED_CHECKS_INCOMPLETE: "Todavía faltan comprobaciones necesarias para confirmar tu identidad y autorizar el retiro.",
     VERIFIED_RFC_CONFLICT_REVIEW: "El RFC previamente comprobado requiere revisión antes de actualizar la identidad.",
     BANK_FISCAL_CONFLICT_REVIEW: "Los datos fiscales bancarios requieren revisión antes de autorizar el retiro.",
@@ -53,10 +56,21 @@ const identityIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f
 /** Comprobaciones unitarias dentro del retiro. La API decide el siguiente paso y la autorización. */
 export default class WithdrawalIdentityCheckFlow {
     constructor({ sessionId, container, send = (...args) => fetch(...args), progress, onReady, onReload,
-        loadDetector = loadLivenessDetector, documentCaptureFactory = options => new DocumentCapture(options),
+        loadDetector = loadLivenessDetector,
+        mountInternalLiveness = mountInternalLivenessCapture,
+        documentCaptureFactory = options => new DocumentCapture(options),
+        isMobileDevice = () => isLikelyMobileDevice(),
+        createQr = null,
+        handoffPollMs = 2500,
         cameraSupported = () => globalThis.isSecureContext && Boolean(globalThis.navigator?.mediaDevices?.getUserMedia) }) {
-        Object.assign(this, { sessionId, container, send, progress, onReady, onReload, loadDetector, documentCaptureFactory, cameraSupported });
+        Object.assign(this, {
+            sessionId, container, send, progress, onReady, onReload, loadDetector,
+            mountInternalLiveness, documentCaptureFactory, isMobileDevice, createQr, handoffPollMs, cameraSupported
+        });
         this.generation = 0;
+        this.preferLaptopLiveness = false;
+        this.handoffChoice = null;
+        this.handoffTimer = null;
     }
 
     element(tag, text = "", className = "") {
@@ -77,7 +91,15 @@ export default class WithdrawalIdentityCheckFlow {
         return this.generation === generation && Boolean(this.controller && !this.controller.signal.aborted);
     }
 
+    stopLivenessHandoff() {
+        clearTimeout(this.handoffTimer);
+        this.handoffTimer = null;
+        this.handoffChoice?.destroy();
+        this.handoffChoice = null;
+    }
+
     releaseCapture() {
+        this.stopLivenessHandoff();
         this.documentCapture?.destroy();
         this.documentCapture = null;
         this.image = null;
@@ -99,6 +121,7 @@ export default class WithdrawalIdentityCheckFlow {
         this.busy = false;
         this.continuing = false;
         this.livenessStarted = false;
+        this.preferLaptopLiveness = false;
         this.lastState = null;
         this.container.classList.remove("withdrawal-identity-check");
     }
@@ -263,7 +286,7 @@ export default class WithdrawalIdentityCheckFlow {
         await this.check(this.generation);
     }
 
-    async check(generation, result = false, polls = 0) {
+    async check(generation, result = false, polls = 0, livenessPayload = null) {
         if (!this.current(generation) || this.busy || this.continuing) return;
         this.busy = true;
         this.showLoading(result ? "Consultando resultado de la prueba de vida" : "Consultando el estado de identidad", {
@@ -271,7 +294,7 @@ export default class WithdrawalIdentityCheckFlow {
             activeService: result ? "face_liveness" : null
         });
         try {
-            const state = await this.request(result ? "liveness/result" : "state", result ? {} : undefined);
+            const state = await this.request(result ? "liveness/result" : "state", result ? (livenessPayload || {}) : undefined);
             if (!this.current(generation)) return;
             this.busy = false;
             this.lastState = state;
@@ -474,14 +497,90 @@ export default class WithdrawalIdentityCheckFlow {
         }
     }
 
+    resolveLivenessHandoffUrl(state) {
+        if (!this.sessionId) return null;
+        const candidateOrigin = normalizeHandoffUrl(state?.mobileOrigin)
+            ? new URL(state.mobileOrigin).origin
+            : normalizeHandoffUrl(globalThis.location?.origin)
+                ? new URL(globalThis.location.origin).origin
+                : null;
+        if (!candidateOrigin) return null;
+        return normalizeHandoffUrl(`${candidateOrigin}/withdrawal/${encodeURIComponent(this.sessionId)}`);
+    }
+
+    startLivenessHandoffPoll(generation) {
+        clearTimeout(this.handoffTimer);
+        const poll = async () => {
+            if (!this.current(generation) || this.preferLaptopLiveness || this.busy || this.continuing || !this.handoffChoice) {
+                return;
+            }
+            try {
+                const fresh = await this.request("state");
+                if (!this.current(generation) || this.preferLaptopLiveness || !this.handoffChoice) return;
+                this.lastState = fresh;
+                const stillWaitingOnSameStep =
+                    fresh?.status === "pending" &&
+                    fresh?.ready !== true &&
+                    fresh?.nextStep === "liveness" &&
+                    Array.isArray(fresh?.pending) &&
+                    fresh.pending.includes("face_liveness");
+                if (!stillWaitingOnSameStep) {
+                    this.stopLivenessHandoff();
+                    await this.renderState(fresh, generation);
+                    return;
+                }
+                if (fresh.livenessStarted === true || fresh.processing === true) {
+                    this.handoffChoice.updateStatus("Detectamos tu prueba de vida en curso desde tu celular. Esperando confirmación...");
+                }
+            } catch {
+                // Reintentar silenciosamente mientras el usuario completa la prueba desde su celular.
+            }
+            if (this.current(generation) && !this.preferLaptopLiveness && !this.busy && !this.continuing && this.handoffChoice) {
+                this.handoffTimer = setTimeout(poll, this.handoffPollMs);
+            }
+        };
+        this.handoffTimer = setTimeout(poll, this.handoffPollMs);
+    }
+
     showLiveness(state, generation) {
+        const handoffUrl = this.resolveLivenessHandoffUrl(state);
+        if (handoffUrl && !this.isMobileDevice() && !this.preferLaptopLiveness) {
+            this.setProgress("Continúa en tu celular");
+            const panel = this.panel("Prueba de vida", "Escanea el código QR con tu celular para realizar la prueba de vida o elige continuar en tu laptop.");
+            const host = this.element("div", "", "withdrawal-identity-check__handoff");
+            panel.append(host);
+            this.handoffChoice = new LivenessDeviceChoice({
+                handoffUrl,
+                ...(this.createQr ? { createQr: this.createQr } : {}),
+                onContinueLaptop: () => {
+                    if (!this.current(generation)) return;
+                    this.preferLaptopLiveness = true;
+                    this.stopLivenessHandoff();
+                    this.showLiveness(this.lastState || state, generation);
+                }
+            });
+            this.handoffChoice.render(host);
+            this.appendChecklist(panel, state);
+            panel.append(this.button("Cancelar captura", () => this.showPending(generation, "Verificación pendiente", "Todavía no se inició la captura en vivo. Puedes consultar la sesión cuando estés listo."), true));
+            this.startLivenessHandoffPoll(generation);
+            return;
+        }
         this.setProgress("Prepara tu prueba de vida");
         const panel = this.panel("Prueba de vida", "Sigue las instrucciones de la cámara en tiempo real. No se permiten selfies ni fotografías cargadas.");
-        panel.append(this.element("p", "La prueba puede mostrar destellos de colores. Si tú o alguien de tu familia tiene antecedentes de fotosensibilidad, toma precauciones o cancela.", "help"));
+        if (state?.livenessMode !== "guided") {
+            panel.append(this.element("p", "La prueba puede mostrar destellos de colores. Si tú o alguien de tu familia tiene antecedentes de fotosensibilidad, toma precauciones o cancela.", "help"));
+        }
         const startButton = this.button("Iniciar prueba de vida", () => this.startLiveness(generation, consent, startButton));
         const consent = this.consent(panel, "Autorizo la captura biométrica en vivo para comprobar mi identidad en este retiro.", () => { startButton.disabled = !consent.checked || this.busy; });
         startButton.disabled = true;
         panel.append(startButton);
+        if (handoffUrl && !this.isMobileDevice()) {
+            panel.append(this.button("Continuar en mi celular (código QR)", () => {
+                if (!this.current(generation)) return;
+                this.preferLaptopLiveness = false;
+                this.showLiveness(this.lastState || state, generation);
+            }, true));
+        }
         this.appendChecklist(panel, state);
         panel.append(this.button("Cancelar captura", () => this.showPending(generation, "Verificación pendiente", "Todavía no se inició la captura en vivo. Puedes consultar la sesión cuando estés listo."), true));
     }
@@ -502,30 +601,57 @@ export default class WithdrawalIdentityCheckFlow {
         } };
     }
 
+    validateInternalAuthorization(data) {
+        const internal = data?.internalLiveness;
+        const expiry = Date.parse(internal?.expiresAt);
+        if (!identityIdPattern.test(internal?.sessionId || "") ||
+            typeof internal?.challengeToken !== "string" || !/^[a-f0-9]{64}$/.test(internal.challengeToken) ||
+            !Array.isArray(internal?.steps) || internal.steps.length < 2 ||
+            !Number.isFinite(expiry) || expiry <= Date.now() + 5000) {
+            throw new Error("No se confirmó la autorización de prueba de vida.");
+        }
+        return { internal, expiry };
+    }
+
     async startLiveness(generation, consent, button) {
         if (!this.current(generation) || this.busy || this.livenessStarted || !consent.checked || button.disabled) return;
         if (!this.cameraSupported()) {
             return this.showPending(generation, "Necesitas una cámara disponible", "Abre la sesión desde tu teléfono en un navegador seguro y permite la cámara.");
         }
         this.busy = true;
+        const guidedMode = this.lastState?.livenessMode === "guided";
         this.showLoading("Preparando la captura en vivo", {
             description: "Preparamos el servicio de prueba de vida. La captura aún no ha comenzado.",
             activeService: "face_liveness"
         });
         try {
-            const detector = await this.loadDetector();
-            if (!this.current(generation)) return;
-            // Preparar el SDK antes de abrir una nueva autorización facturable.
+            let detector = null;
+            if (!guidedMode) {
+                detector = await this.loadDetector();
+                if (!this.current(generation)) return;
+            }
+            // Preparar el detector antes de abrir una nueva autorización facturable.
             this.livenessStarted = true;
             this.showLoading("Solicitando la captura en vivo", {
-                description: "Esperamos la autorización del proveedor para abrir la cámara de esta sesión.",
+                description: "Esperamos la autorización para abrir la cámara de esta sesión.",
                 activeService: "face_liveness"
             });
             const response = await this.request("liveness/start", { consent: true });
             if (!this.current(generation)) return;
             this.busy = false;
-            if (response?.status === "review" || response?.status === "unavailable" || response?.ready === true || response?.processing === true && !response?.awsLiveness) {
+            if (response?.status === "review" || response?.status === "unavailable" || response?.ready === true ||
+                (response?.processing === true && !response?.awsLiveness && !response?.internalLiveness)) {
                 return await this.renderState(response, generation);
+            }
+            if (response?.internalLiveness) {
+                const authorization = this.validateInternalAuthorization(response);
+                this.lastState = response;
+                this.mountGuidedLiveness(authorization, generation);
+                return;
+            }
+            if (!detector) {
+                detector = await this.loadDetector();
+                if (!this.current(generation)) return;
             }
             const authorization = this.validateAuthorization(response);
             this.lastState = response;
@@ -537,6 +663,34 @@ export default class WithdrawalIdentityCheckFlow {
                 : "No se inició la prueba de vida. Consulta el estado para continuar.", false, this.livenessStarted ? this.unconfirmedAttempt("face_liveness") : this.lastState);
         } finally {
             if (this.current(generation)) this.busy = false;
+        }
+    }
+
+    mountGuidedLiveness({ internal, expiry }, generation) {
+        this.setProgress("Completa tu prueba de vida", "waiting");
+        const panel = this.panel("Prueba de vida", "Sigue cada movimiento guiado en tiempo real frente a tu cámara.");
+        const host = this.element("div", "", "aws-liveness__detector");
+        panel.append(host);
+        let finished = false;
+        const finish = (payload) => {
+            if (finished || !this.current(generation)) return;
+            finished = true;
+            if (payload) void this.check(generation, true, 0, payload);
+            else this.showPending(generation, "Captura interrumpida", "Consulta el resultado de esta captura antes de solicitar otra.", true);
+        };
+        panel.append(this.button("Cancelar captura", () => finish(null), true));
+        const unmount = this.mountInternalLiveness(host, {
+            challengeToken: internal.challengeToken,
+            steps: internal.steps,
+            expiresAt: expiry,
+            onComplete: payload => finish(payload),
+            onCancel: () => finish(null),
+            onError: () => finish(null)
+        });
+        if (finished || !this.current(generation)) unmount?.();
+        else {
+            this.unmount = unmount;
+            this.timer = setTimeout(() => finish(null), Math.max(0, expiry - Date.now()));
         }
     }
 

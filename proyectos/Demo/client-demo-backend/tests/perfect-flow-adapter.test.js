@@ -72,6 +72,7 @@ test("retiro: consulta primero el KYC persistido y conserva la respuesta", async
     assert.deepEqual(JSON.parse(calls[1].options.body), {
         websiteUsernameId: "1001",
         customerName: "JAVIER BENITEZ",
+        gameIp: "127.0.0.1",
     });
 });
 
@@ -170,6 +171,7 @@ test("si el KYC de Perfect Flow tiene otro nombre, la sesión usa el verificado"
     assert.deepEqual(JSON.parse(calls[1].options.body), {
         websiteUsernameId: "1001",
         customerName: "JUAN PEREZ LOPEZ",
+        gameIp: "127.0.0.1",
     });
 });
 

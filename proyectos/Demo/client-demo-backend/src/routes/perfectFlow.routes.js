@@ -41,6 +41,7 @@ router.post("/demo-lab/reset", requireDirectDemoReset, resetAllDemoTests);
 // Operaciones independientes y sesiones compuestas de identidad sin trazas de contenido OCR, biometría ni enlaces privados.
 router.post("/identity-services/liveness/session", demoIdentityServices.createLiveness);
 router.get("/identity-services/liveness/session/:sessionId", demoIdentityServices.liveness);
+router.post("/identity-services/liveness/session/:sessionId/close", demoIdentityServices.closeLiveness);
 router.get("/identity-services/operations/:operationId", demoIdentityServices.operation);
 router.post("/identity-services/:serviceId", demoIdentityServices.ocr);
 router.post("/identity-sessions", demoIdentityServices.createIdentitySession);

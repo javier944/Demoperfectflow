@@ -126,6 +126,7 @@
                 <button id="cashierButton" class="money-action cashier-entry" type="button">
                     <span class="money-action__icon" aria-hidden="true">⇄</span
                     ><span class="money-action__copy"><strong>Cajero</strong><small>Deposita, solicita un retiro o verifica tu cuenta</small></span
+                    ><span class="cashier-entry__pills" aria-hidden="true"><span>Depósitos</span><span>Retiros</span><span>Validación</span></span
                     ><span class="menu-row__arrow" aria-hidden="true">›</span>
                 </button>
                 <p class="cashier-notice" id="withdrawalStatusMessage" role="status"></p>
@@ -154,10 +155,19 @@
                     <div class="verification-panel">
                         <span class="verification-panel__eyebrow">IDENTIDAD</span>
                         <h3>Verificación KYC</h3>
-                        <p>Completa la validación real de tu identificación ante el proveedor habilitado.</p>
-                        <button id="startKycSimulation" class="bank-verification-card__button">
-                            Verificar identidad
-                        </button>
+                        <p>Abre la sesión de PerfectFlow en tu navegador para realizar la prueba de vida en vivo o la verificación KYC configurada para el comercio.</p>
+                        <div class="verification-panel__actions">
+                            <button id="openLivenessSessionButton" type="button" class="bank-verification-card__button">
+                                Iniciar prueba de vida
+                            </button>
+                            <button id="openIdentitySessionButton" type="button" class="bank-verification-card__button bank-verification-card__button--secondary">
+                                Abrir sesión KYC
+                            </button>
+                            <button id="startKycSimulation" type="button" class="bank-verification-card__button bank-verification-card__button--subtle">
+                                Verificar identidad (simulación)
+                            </button>
+                        </div>
+                        <p id="identityPortalStatus" role="status" aria-live="polite"></p>
                         <p id="kycSimulationNotice" role="status"></p>
                         <p>La comprobación real de identidad se realiza dentro de la sesión de retiro cuando la política del comercio lo requiere.</p>
                     </div>

@@ -20,8 +20,8 @@ export const riskRangeSchema = new Schema({
 
 /** Esquema explícito para cada regla; sin acción elegida no se permite activarla. */
 const ruleSettingSchema = new Schema({
-    upperBounds: { type: new Schema({ minimumAmount: Number, ratioMedium: Number, sharedPlayers: Number, sharedRfcMinimum: Number, sharedDeviceMinimum: Number, sharedIpMinimum: Number, sharedMacMinimum: Number, velocityCount: Number, quickWithdrawalMinutes: Number, depositCount: Number, depositTotalMinimum: Number, historyMultiplier: Number, newAccountMinimum: Number }, { _id: false, strict: "throw" }), default: undefined },
-    operators: { type: new Schema({ minimumAmount: String, ratioMedium: String, sharedPlayers: String, sharedRfcMinimum: String, sharedDeviceMinimum: String, sharedIpMinimum: String, sharedMacMinimum: String, velocityCount: String, quickWithdrawalMinutes: String, depositCount: String, depositTotalMinimum: String, historyMultiplier: String, newAccountMinimum: String }, { _id: false, strict: "throw" }), default: undefined },
+    upperBounds: { type: new Schema({ minimumAmount: Number, ratioMedium: Number, sharedPlayers: Number, sharedRfcMinimum: Number, sharedIpMinimum: Number, velocityCount: Number, quickWithdrawalMinutes: Number, depositCount: Number, depositTotalMinimum: Number, historyMultiplier: Number, newAccountMinimum: Number }, { _id: false, strict: "throw" }), default: undefined },
+    operators: { type: new Schema({ minimumAmount: String, ratioMedium: String, sharedPlayers: String, sharedRfcMinimum: String, sharedIpMinimum: String, velocityCount: String, quickWithdrawalMinutes: String, depositCount: String, depositTotalMinimum: String, historyMultiplier: String, newAccountMinimum: String }, { _id: false, strict: "throw" }), default: undefined },
     combination: { type: String, enum: ["and", "or"], default: "and" },
     enabled: {
         type: Boolean,
@@ -131,9 +131,7 @@ export const riskPolicySchema = new Schema({
         required: true
     },
     sharedRfcMinimum: { type: Number, default: 1 },
-    sharedDeviceMinimum: { type: Number, default: 1 },
     sharedIpMinimum: { type: Number, default: 2 },
-    sharedMacMinimum: { type: Number, default: 1 },
     sharedPlayers: {
         type: Number,
         required: true
@@ -211,15 +209,9 @@ const metricsSchema = new Schema({
     sharedClabeFingerprint: {type: String, default: null},
     trustedRfcAvailable: Boolean,
     sharedRfcProfiles: Number,
-    sharedDeviceAvailable: Boolean,
     sharedIpAvailable: Boolean,
-    sharedMacAvailable: Boolean,
-    sharedDeviceProfiles: Number,
     sharedIpProfiles: Number,
-    sharedMacProfiles: Number,
-    sharedDeviceFingerprint: String,
     sharedIpFingerprint: String,
-    sharedMacFingerprint: String,
     rfcSource: String,
     relatedProfiles: [String],
     accountHasPaidWithdrawal: {

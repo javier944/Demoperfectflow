@@ -68,6 +68,7 @@ test("sesión de retiro: el KYC guardado determina el nombre enviado", async () 
     assert.deepEqual(JSON.parse(calls[1].options.body), {
         websiteUsernameId: "1001",
         customerName: "JAVIER ANTONIO BENITEZ ISLAS",
+        gameIp: "127.0.0.1",
     });
 });
 

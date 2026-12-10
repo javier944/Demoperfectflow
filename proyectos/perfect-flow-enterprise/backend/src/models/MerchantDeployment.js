@@ -21,6 +21,8 @@ const schema = new Schema({
     awsLivenessStreamRoleArn: String,
     awsProfile: String,
     awsLivenessCaptureEnabled: { type: Boolean, default: false, validate: value => value === false },
+    internalOcrUrl: String,
+    internalLivenessUrl: String,
     updatedBy: String,
     createdAt: Date,
     updatedAt: Date

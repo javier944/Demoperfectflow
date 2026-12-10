@@ -6,6 +6,7 @@ export const BILLING_EVENT_TYPES = [
     "withdrawal_management",
     "pld_identity_verification",
     "pld_identity_verification_aws",
+    "pld_identity_verification_internal",
     "fiscal_rfc_validation",
     "identity_ocr_front",
     "identity_ocr_back",
@@ -15,10 +16,16 @@ export const BILLING_EVENT_TYPES = [
     "identity_ocr_back_aws",
     "identity_face_comparison",
     "identity_face_liveness",
+    "identity_face_comparison_internal",
+    "identity_face_liveness_internal",
+    "identity_face_comparison_aws",
+    "identity_face_liveness_aws",
     "identity_ine_nominal",
     "identity_curp_renapo",
     "identity_fiscal_rfc_validation",
-    "identity_verification_session"
+    "identity_verification_session",
+    "name_matching",
+    "ine_document_math"
 ];
 export const BILLING_EVENT_LABELS = {
     rfc_calculation: "Cálculo de RFC",
@@ -27,6 +34,7 @@ export const BILLING_EVENT_LABELS = {
     withdrawal_management: "Gestión de retiro",
     pld_identity_verification: "Validación de identidad PLD",
     pld_identity_verification_aws: "Validación de identidad PLD (AWS)",
+    pld_identity_verification_internal: "Validación de identidad PLD (motor interno ONNX + oficial)",
     fiscal_rfc_validation: "Consulta de datos fiscales SAT",
     identity_ocr_front: "OCR frontal INE (independiente)",
     identity_ocr_back: "OCR reverso INE (independiente)",
@@ -36,9 +44,15 @@ export const BILLING_EVENT_LABELS = {
     identity_ocr_back_aws: "OCR reverso INE (respaldo Amazon AWS)",
     identity_face_comparison: "Comparación facial (independiente)",
     identity_face_liveness: "Prueba de vida (independiente)",
+    identity_face_comparison_internal: "Comparación facial (motor interno)",
+    identity_face_liveness_internal: "Prueba de vida (motor interno)",
+    identity_face_comparison_aws: "Comparación facial (respaldo Amazon AWS)",
+    identity_face_liveness_aws: "Prueba de vida (respaldo Amazon AWS)",
     identity_ine_nominal: "Consulta INE Lista Nominal (independiente)",
     identity_curp_renapo: "Consulta CURP RENAPO (independiente)",
     identity_fiscal_rfc_validation: "Consulta SAT (independiente)",
-    identity_verification_session: "Sesión compuesta de identidad (paquete)"
+    identity_verification_session: "Sesión compuesta de identidad / KYC (paquete)",
+    name_matching: "Match de nombres (API independiente)",
+    ine_document_math: "Validación matemática INE CURP/MRZ (API independiente)"
 };
 export const BILLING_CURRENCY = "USD";

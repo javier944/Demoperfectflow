@@ -235,6 +235,8 @@ test("2. Política comercial efectiva en servidor: comercio que sólo contrata O
             basePolicy.services[key] = { contracted: false, enabled: false };
         }
         basePolicy.services.ine_ocr_front = { contracted: true, enabled: true };
+        basePolicy.services.name_matching = { contracted: true, enabled: true };
+        basePolicy.services.ine_document_math = { contracted: true, enabled: true };
         basePolicy.services.risk_evaluation = { contracted: true, enabled: true };
         basePolicy.sessions = {
             account_verification: { contracted: false, enabled: false },

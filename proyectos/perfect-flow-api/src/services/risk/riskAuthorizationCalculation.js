@@ -39,16 +39,12 @@ export const applyRiskAuthorizations = (evaluation, policy, subject, authorizati
             if (limit.rfcFingerprint && limit.rfcFingerprint !== metrics.rfcFingerprint) return false;
             if (rule.code === "shared_clabe" && limit.sharedClabeFingerprint && limit.sharedClabeFingerprint !== metrics.sharedClabeFingerprint) return false;
             if (rule.code === "shared_rfc" && limit.sharedRfcFingerprint && limit.sharedRfcFingerprint !== metrics.sharedRfcFingerprint) return false;
-            if (rule.code === "shared_device" && (!limit.sharedDeviceFingerprint || limit.sharedDeviceFingerprint !== metrics.sharedDeviceFingerprint)) return false;
             if (rule.code === "shared_ip" && (!limit.sharedIpFingerprint || limit.sharedIpFingerprint !== metrics.sharedIpFingerprint)) return false;
-            if (rule.code === "shared_mac" && (!limit.sharedMacFingerprint || limit.sharedMacFingerprint !== metrics.sharedMacFingerprint)) return false;
             // Una aprobación de identidad o velocidad no cubre nuevas personas ni mayor actividad.
             const upper = rule.code === "amount_ratio" ? [[evaluation.exposureCents, limit.exposureCents], [evaluation.ratio, limit.ratio]]
                 : rule.code === "shared_clabe" ? [[metrics.sharedPlayers, limit.sharedPlayers]]
                 : rule.code === "shared_rfc" ? [[metrics.sharedRfcProfiles, limit.sharedRfcProfiles]]
-                : rule.code === "shared_device" ? [[metrics.sharedDeviceProfiles, limit.sharedDeviceProfiles]]
                 : rule.code === "shared_ip" ? [[metrics.sharedIpProfiles, limit.sharedIpProfiles]]
-                : rule.code === "shared_mac" ? [[metrics.sharedMacProfiles, limit.sharedMacProfiles]]
                 : rule.code === "request_velocity" ? [[metrics.recentRequests, limit.recentRequests]]
                 : rule.code === "deposit_velocity" ? [[metrics.recentDepositsCount, limit.recentDepositsCount], [metrics.recentDepositCents, limit.recentDepositCents]] : [];
             if (upper.some(([value, max]) => !Number.isFinite(value) || !Number.isFinite(max) || value > max)) return false;

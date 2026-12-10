@@ -9,11 +9,11 @@ import { compareRiskValues, ruleOperator } from "./riskOperators.js";
 export async function recordRegistrationEvidence(profile, evidence) {
     if (!Object.keys(evidence).length) return;
     const owner = { clientId: profile.clientId, websiteUsernameId: profile.websiteUsernameId };
-    for (const [field, value] of Object.entries(evidence)) {
-        await WithdrawalProfile.updateOne({ ...owner, [field]: null }, { $set: { [field]: value, ...(field === "registrationDeviceMac" ? { registrationDeviceMacEvidenceAt: new Date() } : {}) } });
+    if (evidence.registrationIp) {
+        await WithdrawalProfile.updateOne({ ...owner, registrationIp: null }, { $set: { registrationIp: evidence.registrationIp } });
     }
     await WithdrawalProfile.updateOne({ ...owner, registrationEvidenceAt: null }, { $set: { registrationEvidenceAt: new Date() } });
-    const stored = await WithdrawalProfile.findOne(owner).select("+registrationIp +registrationDeviceId +registrationDeviceMac +registrationDeviceMacEvidenceAt +registrationEvidenceAt").lean();
+    const stored = await WithdrawalProfile.findOne(owner).select("+registrationIp +registrationEvidenceAt").lean();
     const record = await getRiskPolicy(owner.clientId);
     const policy = record.settings;
     if (!stored || !policy.enabled || policy.engine !== "rules") return;
@@ -23,9 +23,7 @@ export async function recordRegistrationEvidence(profile, evidence) {
     let action = "allow", score = 0;
     const rank = { allow: 0, notify: 1, review: 2, reject: 3 };
     for (const [rule, field, registrationField, threshold, code, label, points] of [
-        ["sharedDevice", "deviceId", "registrationDeviceId", "sharedDeviceMinimum", "SHARED_DEVICE", "Dispositivo de registro coincidente", 20],
-        ["sharedIp", "clientIp", "registrationIp", "sharedIpMinimum", "SHARED_IP", "IP de registro coincidente", 10],
-        ["sharedMac", "deviceMac", "registrationDeviceMac", "sharedMacMinimum", "SHARED_MAC", "MAC de registro coincidente", 20]
+        ["sharedIp", "clientIp", "registrationIp", "sharedIpMinimum", "SHARED_IP", "IP de registro coincidente", 10]
     ]) {
         const selected = policy.rules?.[rule];
         if (!selected?.enabled) continue;

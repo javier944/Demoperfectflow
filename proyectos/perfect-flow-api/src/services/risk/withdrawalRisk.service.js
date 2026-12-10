@@ -18,6 +18,7 @@ import { resolveIdentityMatchMode } from "./identityMatchPolicy.js";
 import { defaultWithdrawalIdentityPolicy, defaultWithdrawalIdentityServices } from "./withdrawalIdentityPolicy.js";
 import { calculateWithdrawalRisk } from "./riskCalculation.js";
 import { loadRiskMetrics } from "./riskMetrics.service.js";
+import { normalizeDepositDeviceEvidence } from "../../utils/depositDeviceEvidence.js";
 
 /** Calcula una huella estable de los campos explícitos utilizados por cada operación. */
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -143,7 +144,7 @@ const evaluate = async (transaction, mongoSession) => {
     result.policy = policy.settings;
     result.metrics = metrics;
     // Fechas del instante de lectura no cambian una decisión; sí la cambian los datos agregados o la política.
-    result.fingerprint = hash([policy.version, transaction.clabe || null, result.score, result.action, metrics.amountCents, metrics.currency, metrics.depositCents, metrics.depositsCount, metrics.pendingCents, metrics.paidCents, metrics.approvedCents, metrics.accountApprovedMaxCents, metrics.unknownWithdrawals, metrics.recentRequests, metrics.sharedPlayers, metrics.clabesCount, result.status, metrics.historicalPaidCount, metrics.historicalMedianCents, metrics.sharedRfcProfiles, metrics.rfcFingerprint, metrics.sharedClabeFingerprint, metrics.sharedRfcFingerprint, metrics.sharedDeviceFingerprint, metrics.sharedIpFingerprint, metrics.sharedDeviceProfiles, metrics.sharedIpProfiles, metrics.relatedDepositId, metrics.isFirstDeposit, result.rules.filter(rule => rule.code !== "shared_mac" || policy.settings.rules?.sharedMac?.enabled).map(rule => [rule.code, rule.state, rule.action, rule.authorizationId || null]), ...(policy.settings.rules?.sharedMac?.enabled ? [metrics.sharedMacFingerprint, metrics.sharedMacProfiles] : [])]);
+    result.fingerprint = hash([policy.version, transaction.clabe || null, result.score, result.action, metrics.amountCents, metrics.currency, metrics.depositCents, metrics.depositsCount, metrics.pendingCents, metrics.paidCents, metrics.approvedCents, metrics.accountApprovedMaxCents, metrics.unknownWithdrawals, metrics.recentRequests, metrics.sharedPlayers, metrics.clabesCount, result.status, metrics.historicalPaidCount, metrics.historicalMedianCents, metrics.sharedRfcProfiles, metrics.rfcFingerprint, metrics.sharedClabeFingerprint, metrics.sharedRfcFingerprint, metrics.sharedIpFingerprint, metrics.sharedIpProfiles, metrics.relatedDepositId, metrics.isFirstDeposit, result.rules.map(rule => [rule.code, rule.state, rule.action, rule.authorizationId || null])]);
     return result;
 };
 
@@ -209,6 +210,7 @@ const reopenReviewed = async (transaction, values, key, db) => {
   */
 export const createRiskWithdrawalSession = async (values, body, suppliedKey) => {
     const money = withdrawalMoney(body);
+    const deviceEvidence = normalizeDepositDeviceEvidence(body);
     const paymentMethod = body.paymentMethod === undefined ? "bank_transfer" : body.paymentMethod;
     if (paymentMethod !== "bank_transfer") {
         const error = new Error("Selecciona transferencia bancaria, el método de retiro disponible.");
@@ -357,7 +359,8 @@ export const createRiskWithdrawalSession = async (values, body, suppliedKey) => 
             requestHash,
             status: "pending",
             currency: money.currency,
-            withdrawalAmount: money.amountCents === null ? null : money.amountCents / 100
+            withdrawalAmount: money.amountCents === null ? null : money.amountCents / 100,
+            ...deviceEvidence
         }));
         await session.save({
             session: mongoSession
@@ -390,8 +393,15 @@ export const evaluateBeforeAccountApproval = async (session, clabe, mongoSession
         transaction = await WithdrawalTransaction.findOne({
             _id: session.withdrawalTransactionId,
             clientId: session.clientId
-        }).session(mongoSession);
+        }).select("+clientIp").session(mongoSession);
     } else {
+        const storedSessionSignals = session._id
+            ? await WithdrawalSession.findOne({ _id: session._id, clientId: session.clientId })
+                .select("+clientIp")
+                .session(mongoSession)
+                .lean()
+            : null;
+        const clientIp = session.clientIp || storedSessionSignals?.clientIp || null;
         transaction = new WithdrawalTransaction({
             clientId: session.clientId,
             websiteUsernameId: session.websiteUsernameId,
@@ -403,7 +413,8 @@ export const evaluateBeforeAccountApproval = async (session, clabe, mongoSession
             currency: session.currency,
             paymentMethod: "bank_transfer",
             status: "pending",
-            expiresAt: session.expiresAt
+            expiresAt: session.expiresAt,
+            ...(clientIp ? { clientIp } : {})
         });
         session.withdrawalTransactionId = transaction._id;
         await session.save({

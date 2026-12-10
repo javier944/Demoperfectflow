@@ -15,6 +15,7 @@ import MerchantRiskPolicy from "../src/models/MerchantRiskPolicy.js";
 import { encryptJson, evidenceContext } from "../src/services/pldEvidence.service.js";
 import { defaultRiskPolicy } from "../src/services/risk/riskPolicy.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import { seedMerchant, authorizeProcessor } from "./helpers/authFixtures.js";
 
 const owner = { clientId: "single-withdrawal-portal", websiteUsernameId: "test-player" };
@@ -40,7 +41,7 @@ test("PLD: identificación y expediente antes de confirmar RFC, mismo borrador h
     const apiKey = "single-withdrawal-api-test";
     const request = async (url, body, key) => {
         const headers = { "Content-Type": "application/json", "X-Client-Id": owner.clientId, "X-API-Key": apiKey, ...(key ? { "Idempotency-Key": key } : {}) };
-        const response = await fetch(base + url, { method: body ? "POST" : "GET", headers, ...(body ? { body: JSON.stringify(body) } : {}) });
+        const response = await fetch(base + url, { method: body ? "POST" : "GET", headers, ...(body ? { body: JSON.stringify(withProfileContactFixture(url, body)) } : {}) });
         return { status: response.status, data: await response.json() };
     };
     const payload = { websiteUsernameId: owner.websiteUsernameId, customerName: name, withdrawalAmount: 100, currency: "MXN" };

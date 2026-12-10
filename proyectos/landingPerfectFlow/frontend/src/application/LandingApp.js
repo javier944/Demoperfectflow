@@ -1,13 +1,19 @@
 import AlertPopup from "../components/AlertPopup.js";
+import ExperienceShowcase from "../components/ExperienceShowcase.js";
+import MotionEffects from "../components/MotionEffects.js";
 import ContactForm from "./ContactForm.js";
 import PortalAccess from "./PortalAccess.js";
 import { getPortalBaseUrl } from "../portalApi.js";
-/** Coordina menú, animaciones y componentes del inicio. */
+
+/** Coordina menú, animaciones, efectos interactivos y componentes del inicio. */
 export default class LandingApp {
     constructor() {
         this.LEADS_URL = getPortalBaseUrl() + "/leads";
         this.alertPopup = new AlertPopup();
+        this.experienceShowcase = new ExperienceShowcase();
+        this.motionEffects = new MotionEffects();
     }
+
     /**
      * Configura la interacción del menú para pantallas pequeñas.
      */
@@ -32,11 +38,18 @@ export default class LandingApp {
             links[i].addEventListener("click", () => setMenuOpen(false));
         }
     };
+
     /**
      * Activa las animaciones de las secciones cuando se cumplen sus condiciones.
      */
     configureSectionAnimations = () => {
         const sections = document.querySelectorAll(".section");
+        if (typeof IntersectionObserver !== "function") {
+            for (let i = 0; i < sections.length; i += 1) {
+                sections[i].classList.add("visible");
+            }
+            return;
+        }
         const observer = new IntersectionObserver(
             (entries) => {
                 for (let i = 0; i < entries.length; i += 1) {
@@ -55,6 +68,7 @@ export default class LandingApp {
             observer.observe(sections[i]);
         }
     };
+
     /** Ajusta el marco al espacio que comparte el ciclo de retiro. */
     configureWithdrawalPreview() {
         const frame = document.querySelector("iframe.journey-preview");
@@ -92,6 +106,8 @@ export default class LandingApp {
         this.started = true;
         this.contact = new ContactForm({ LEADS_URL: this.LEADS_URL, alertPopup: this.alertPopup });
         this.portal = new PortalAccess({ alertPopup: this.alertPopup });
+        this.experienceShowcase.render(document.querySelector("#experienceShowcase"));
+        this.motionEffects.render();
         this.configureMobileMenu();
         this.configureWithdrawalPreview();
         this.configureSectionAnimations();

@@ -76,7 +76,7 @@ export function normalizeWithdrawalIdentityPolicy(body) {
 /** Fuente única de contratación: no acredita respuesta real de un proveedor ni filtra credenciales. */
 export async function readWithdrawalIdentityAvailability(clientId, read = readStandaloneIdentityPolicy) {
     const data = await read(clientId);
-    return Object.fromEntries(withdrawalIdentityServiceIds.map(id => {
+    const entries = Object.fromEntries(withdrawalIdentityServiceIds.map(id => {
         const service = data.policy.services[id];
         const configured = data.configured[id] || {};
         const contracted = service?.enabled === true;
@@ -85,6 +85,14 @@ export async function readWithdrawalIdentityAvailability(clientId, read = readSt
         const available = contracted && (configured[primaryProvider] === true || configured[fallbackProvider] === true);
         return [id, { contracted, available, primaryProvider, fallbackProvider }];
     }));
+    const autoReplaceContracted = data.policy.allowTrustedOcrAutoReplace === true;
+    return {
+        ...entries,
+        trusted_ocr_auto_replace: {
+            contracted: autoReplaceContracted,
+            available: autoReplaceContracted && entries.ine_ocr_front?.available === true
+        }
+    };
 }
 
 export async function requireWithdrawalIdentityAvailability(clientId, settings, read = readWithdrawalIdentityAvailability) {

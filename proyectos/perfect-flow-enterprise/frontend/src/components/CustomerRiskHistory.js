@@ -69,7 +69,7 @@ export default class CustomerRiskHistory {
     renderAuthorizations(authorizations) {
         for (const authorization of authorizations) {
             const card = document.createElement("article"); card.className = "risk-alert";
-            const labels = { shared_device: "Identificador de dispositivo compartido", shared_ip: "IP de registro o juego compartida", shared_mac: "MAC declarada compartida" };
+            const labels = { shared_ip: "IP de registro o juego compartida" };
             const title = document.createElement("h4"); title.textContent = "Autorización de condición · " + (labels[authorization.ruleCode] || authorization.ruleCode);
             const status = document.createElement("p");
             status.textContent = `${authorization.active ? "Activa" : "Revocada"} · Máximo por solicitud: ${authorization.maxAmountCents / 100} ${authorization.currency} · CLABE ${authorization.clabe}`;

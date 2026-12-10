@@ -77,3 +77,111 @@ test("el panel independiente autentica al operador, fija el jugador y no expone 
     captureUrl = "https://example.test/unexpected#token=" + "a".repeat(64);
     assert.equal((await send("liveness/session", {})).status, 502);
 });
+
+test("createLiveness recupera automáticamente un borrador prepared abandonado pero conserva una captura en curso", async t => {
+    const calls = [];
+    const oldSessionId = "aaaaaaaa-1111-4111-8111-111111111111";
+    const newSessionId = "bbbbbbbb-2222-4222-8222-222222222222";
+    const owner = "demo-recover-user";
+    let mode = "prepared";
+    let closedOld = false;
+    let captureUrl;
+
+    const upstream = createServer(async (req, res) => {
+        if (serveDemoPortal(req, res)) return;
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const raw = Buffer.concat(chunks).toString();
+        const body = raw ? JSON.parse(raw) : null;
+        calls.push({ method: req.method, path: req.url, body, key: req.headers["idempotency-key"] });
+
+        if (req.method === "POST" && req.url === "/api/v1/identity-services/liveness/session") {
+            if (mode === "prepared" && !closedOld) {
+                res.writeHead(409, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({
+                    success: false,
+                    code: "LIVENESS_SESSION_ACTIVE",
+                    message: "Ya existe una prueba de vida activa para este usuario.",
+                    data: { sessionId: oldSessionId, status: "prepared" }
+                }));
+                return;
+            }
+            if (mode === "capturing") {
+                res.writeHead(409, { "Content-Type": "application/json" });
+                res.end(JSON.stringify({
+                    success: false,
+                    code: "LIVENESS_SESSION_ACTIVE",
+                    message: "Ya existe una prueba de vida activa para este usuario.",
+                    data: { sessionId: oldSessionId, status: "capturing" }
+                }));
+                return;
+            }
+            res.writeHead(201, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({
+                success: true,
+                code: "LIVENESS_SESSION",
+                data: { sessionId: newSessionId, websiteUsernameId: owner, status: "prepared", portalUrl: captureUrl }
+            }));
+            return;
+        }
+
+        if (req.method === "POST" && req.url === `/api/v1/identity-services/liveness/session/${oldSessionId}/close`) {
+            closedOld = true;
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({
+                success: true,
+                code: "LIVENESS_SESSION",
+                data: { sessionId: oldSessionId, websiteUsernameId: owner, status: "cancelled", closed: true }
+            }));
+            return;
+        }
+
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: false, code: "NOT_FOUND" }));
+    }).listen(0, "127.0.0.1");
+
+    await once(upstream, "listening");
+    const upstreamUrl = "http://127.0.0.1:" + upstream.address().port;
+    captureUrl = upstreamUrl + "/identity-liveness/" + newSessionId + "#token=" + "c".repeat(64);
+    Object.assign(process.env, {
+        DEMO_PORTAL_API_URL: upstreamUrl,
+        PERFECT_FLOW_API_URL: upstreamUrl,
+        PERFECT_FLOW_API_KEY: "fixture-api",
+        PERFECT_FLOW_CLIENT_ID: "1",
+        DEMO_CUSTOMER_NAME: "PERSONA DE PRUEBA",
+        DEMO_WEBSITE_USERNAME_ID: owner,
+        DEMO_TRACE_ENABLED: "false"
+    });
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => Promise.all([upstream, server].map(s => new Promise(resolve => s.close(resolve)))));
+
+    const url = "http://127.0.0.1:" + server.address().port + "/client-api/identity-services/liveness/session";
+    const headers = {
+        "Content-Type": "application/json",
+        "X-Demo-Context": demoSessionContext(),
+        "Idempotency-Key": "recover-liveness-key-01"
+    };
+
+    const recovered = await demoFetch(url, { method: "POST", headers, body: "{}" });
+    assert.equal(recovered.status, 201);
+    const recoveredJson = await recovered.json();
+    assert.equal(recoveredJson.data.sessionId, newSessionId);
+    assert.equal(calls.filter(c => c.path.endsWith("/close")).length, 1);
+
+    // Captura en curso en otro dispositivo no se cancela y conserva los metadatos de seguimiento.
+    mode = "capturing";
+    calls.length = 0;
+    const inFlight = await demoFetch(url, { method: "POST", headers: { ...headers, "Idempotency-Key": "recover-liveness-key-02" }, body: "{}" });
+    assert.equal(inFlight.status, 409);
+    const inFlightJson = await inFlight.json();
+    assert.equal(inFlightJson.code, "LIVENESS_SESSION_ACTIVE");
+    assert.equal(inFlightJson.data.sessionId, oldSessionId);
+    assert.equal(inFlightJson.data.status, "capturing");
+    assert.equal(calls.filter(c => c.path.endsWith("/close")).length, 0);
+
+    // Cierre explícito del endpoint en Demo valida operador y reenvía websiteUsernameId.
+    const explicitClose = await demoFetch(`${url}/${oldSessionId}/close`, { method: "POST", headers, body: "{}" });
+    assert.equal(explicitClose.status, 200);
+    assert.equal(calls.at(-1).body.websiteUsernameId, owner);
+});

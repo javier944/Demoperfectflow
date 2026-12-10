@@ -22,6 +22,8 @@ const packageData = JSON.parse(readFileSync(path.join(root, "package.json"), "ut
 for (const id of [
     "cashierButton",
     "manualVerificationAccountButton",
+    "openLivenessSessionButton",
+    "openIdentitySessionButton",
     "startKycSimulation",
     "modalRoot",
     "openScenarioLab",

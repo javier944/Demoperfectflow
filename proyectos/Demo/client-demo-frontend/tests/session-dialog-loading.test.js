@@ -107,3 +107,26 @@ test("La confirmación espera tres segundos y conserva el diálogo hasta cerrar 
     closing.callback();
     assert.equal(dialog.closed, true);
 });
+
+test("SessionDialog habilita cámara en portales de prueba de vida y KYC y escucha avisos del mismo origen", () => {
+    environment();
+    for (const portalPath of ["/identity-liveness/abc", "/identity-session/abc", "/kyc-session/abc"]) {
+        const dialog = new SessionDialog("Identidad");
+        dialog.navigate(`https://example.test${portalPath}#token=${"a".repeat(64)}`);
+        assert.match(dialog.frame.allow || "", /camera 'src'/);
+        dialog.frame.contentWindow = {};
+        let notified = 0;
+        dialog.onResult = () => { notified += 1; };
+        dialog.onMessage({ source: dialog.frame.contentWindow, origin: "https://otro.test", data: { source: "perfect-flow-liveness", status: "verified" } });
+        assert.equal(notified, 0);
+        dialog.onMessage({ source: dialog.frame.contentWindow, origin: "https://example.test", data: { source: "perfect-flow-liveness", status: "verified" } });
+        dialog.onMessage({ source: dialog.frame.contentWindow, origin: "https://example.test", data: { source: "perfect-flow-identity-session", status: "completed" } });
+        assert.equal(notified, 2);
+        dialog.close();
+    }
+
+    const bankDialog = new SessionDialog("Verificación bancaria");
+    bankDialog.navigate("https://example.test/account-verification/abc");
+    assert.equal(bankDialog.frame.allow, undefined);
+    bankDialog.close();
+});

@@ -44,22 +44,20 @@ export default class RiskPreviewView {
         this.field(form, "minutesSinceDeposit", "Minutos desde el último depósito · vacío si se desconoce", "", 0, 0.01);
         this.minutesSinceDeposit.required = false;
         this.field(form, "sharedRfcProfiles", "Otros perfiles con el mismo RFC", 0, 0, 1);
-        this.field(form, "sharedDeviceProfiles", "Otros perfiles con el mismo identificador de dispositivo", 0, 0, 1);
         this.field(form, "sharedIpProfiles", "Otros perfiles con la misma IP de registro o juego", 0, 0, 1);
-        this.field(form, "sharedMacProfiles", "Otros perfiles con la misma MAC declarada", 0, 0, 1);
         this.field(form, "accountApprovedMaximum", "Máximo previamente aprobado en esta CLABE", 0, 0, 0.01);
         this.field(form, "previousApprovalAmount", "Importe de autorización previa ilustrativa", 10000, 0, 0.01);
         this.checks = {};
-        for (const [key, text, checked] of [["clabeSelected", "Hay una CLABE seleccionada", true], ["trustedRfcAvailable", "Hay RFC con evidencia suficiente", false], ["sharedDeviceAvailable", "Hay identificador de dispositivo", false], ["sharedIpAvailable", "Hay IP de registro o juego declarada", false], ["sharedMacAvailable", "Hay MAC de dispositivo declarada", false], ["accountHasApprovedWithdrawal", "La cuenta tiene una aprobación anterior de PerfectFlow", false]]) {
+        for (const [key, text, checked] of [["clabeSelected", "Hay una CLABE seleccionada", true], ["trustedRfcAvailable", "Hay RFC con evidencia suficiente", false], ["sharedIpAvailable", "Hay IP de registro o juego declarada", false], ["accountHasApprovedWithdrawal", "La cuenta tiene una aprobación anterior de PerfectFlow", false]]) {
             const label = element("label", "risk-enable", text); const input = element("input"); input.type = "checkbox"; input.checked = checked; label.prepend(input); form.append(label); this.checks[key] = input;
         }
         const approvals = element("fieldset", "risk-rule-fields");
         approvals.append(element("legend", "", "Condiciones autorizadas previamente · solo para este ejemplo"));
         this.approvals = {};
-        for (const [code, text] of [["amount_ratio", "Proporción"], ["shared_clabe", "CLABE compartida"], ["shared_rfc", "RFC compartido"], ["shared_device", "Identificador de dispositivo compartido"], ["shared_ip", "IP de registro o juego compartida"], ["shared_mac", "MAC declarada compartida"], ["request_velocity", "Frecuencia de retiros"], ["quick_withdrawal", "Retiro rápido"], ["deposit_velocity", "Frecuencia de depósitos"], ["historical_amount", "Importe habitual"], ["new_account_amount", "Primera autorización elevada"]]) {
+        for (const [code, text] of [["amount_ratio", "Proporción"], ["shared_clabe", "CLABE compartida"], ["shared_rfc", "RFC compartido"], ["shared_ip", "IP de registro o juego compartida"], ["request_velocity", "Frecuencia de retiros"], ["quick_withdrawal", "Retiro rápido"], ["deposit_velocity", "Frecuencia de depósitos"], ["historical_amount", "Importe habitual"], ["new_account_amount", "Primera autorización elevada"]]) {
             const label = element("label", "risk-enable", text); const input = element("input"); input.type = "checkbox"; label.prepend(input); approvals.append(label); this.approvals[code] = input;
         }
-        form.append(approvals, element("p", "infoText", "Todos los escenarios usan el motor real con datos de ejemplo. No hay pagos confirmados supuestos ni cambios en clientes reales. Vacía el monto para probar cobertura parcial. La IP, el identificador y la MAC declarada son señales opcionales distintas; una coincidencia no prueba fraude."));
+        form.append(approvals, element("p", "infoText", "Todos los escenarios usan el motor real con datos de ejemplo. No hay pagos confirmados supuestos ni cambios en clientes reales. Vacía el monto para probar cobertura parcial. La IP de registro (registrationIp) y la IP de juego (gameIp) son obligatorias; una coincidencia de red compartida requiere contexto y no prueba fraude."));
         this.button = element("button", "button button--secondary", "Evaluar ejemplo");
         this.button.type = "submit";
         this.output = element("div", "risk-preview-result");
@@ -123,7 +121,7 @@ export default class RiskPreviewView {
             recentRequests: Number(this.recentRequests.value)
         };
         if (this.withdrawalAmount.value !== "") sample.withdrawalAmount = Number(this.withdrawalAmount.value);
-        for (const key of ["pendingWithdrawals", "approvedWithdrawals", "historicalApprovedCount", "historicalMedian", "recentDepositsCount", "recentDepositTotal", "sharedRfcProfiles", "sharedDeviceProfiles", "sharedIpProfiles", "sharedMacProfiles", "accountApprovedMaximum", "previousApprovalAmount"]) sample[key] = Number(this[key].value);
+        for (const key of ["pendingWithdrawals", "approvedWithdrawals", "historicalApprovedCount", "historicalMedian", "recentDepositsCount", "recentDepositTotal", "sharedRfcProfiles", "sharedIpProfiles", "accountApprovedMaximum", "previousApprovalAmount"]) sample[key] = Number(this[key].value);
         if (this.minutesSinceDeposit.value !== "") sample.minutesSinceDeposit = Number(this.minutesSinceDeposit.value);
         for (const [key, input] of Object.entries(this.checks)) sample[key] = input.checked;
         sample.approvedRules = Object.entries(this.approvals).filter(([, input]) => input.checked).map(([code]) => code);

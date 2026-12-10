@@ -78,23 +78,11 @@ export const calculateRuleRisk = (policy, metrics) => {
                     points = 35;
                     explanation = available ? `RFC recibido (${metrics.rfcSource || "procedencia no disponible"}) relacionado con ${metrics.sharedRfcProfiles} perfiles adicionales del comercio. Revisa procedencia y posibles duplicados; no prueba fraude.` : "No existe RFC recibido con evidencia suficiente. No se compara CURP ni RFC genérico.";
                     break;
-                case "sharedDevice":
-                    available = metrics.sharedDeviceAvailable === true;
-                    triggered = available && test(metrics.sharedDeviceProfiles, "sharedDeviceMinimum", policy.sharedDeviceMinimum ?? 1);
-                    points = 20;
-                    explanation = available ? metrics.sharedDeviceProfiles + " perfiles adicionales comparten un identificador de dispositivo declarado. Requiere análisis de contexto." : "No se recibió identificador de dispositivo.";
-                    break;
                 case "sharedIp":
                     available = metrics.sharedIpAvailable === true;
                     triggered = available && test(metrics.sharedIpProfiles, "sharedIpMinimum", policy.sharedIpMinimum ?? 2);
                     points = 10;
-                    explanation = available ? metrics.sharedIpProfiles + " perfiles adicionales comparten una IP declarada. Una red compartida no prueba fraude." : "No se recibió IP del cliente.";
-                    break;
-                case "sharedMac":
-                    available = metrics.sharedMacAvailable === true;
-                    triggered = available && test(metrics.sharedMacProfiles, "sharedMacMinimum", policy.sharedMacMinimum ?? 1);
-                    points = 20;
-                    explanation = available ? metrics.sharedMacProfiles + " perfiles adicionales comparten una MAC declarada. Requiere revisar el contexto; no prueba fraude." : "No se recibió una dirección MAC.";
+                    explanation = available ? metrics.sharedIpProfiles + " perfiles adicionales comparten una IP de registro o de juego declarada. Una red compartida no prueba fraude." : "No se recibió IP de registro o de juego.";
                     break;
                 case "requestFrequency":
                     triggered = test(metrics.recentRequests, "velocityCount");

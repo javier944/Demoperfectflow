@@ -36,7 +36,7 @@ export const loadRiskMetrics = async (transaction, policy, now, mongoSession, pr
             $lte: endLocal.date
         }
     };
-    const deposits = await DepositTransaction.find(depositFilter).select("transactionId amount currency clabe evidenceTrust paymentProcessor createdDate createdTime recordedAt +deviceId +clientIp +deviceMac").limit(10001).session(mongoSession).lean();
+    const deposits = await DepositTransaction.find(depositFilter).select("transactionId amount currency clabe evidenceTrust paymentProcessor createdDate createdTime recordedAt +clientIp").limit(10001).session(mongoSession).lean();
     const withdrawals = await WithdrawalTransaction.find({
         clientId: transaction.clientId,
         websiteUsernameId: transaction.websiteUsernameId,
@@ -66,7 +66,7 @@ export const loadRiskMetrics = async (transaction, policy, now, mongoSession, pr
                 $lte: now
             }
         }]
-    }).limit(10001).session(mongoSession).lean();
+    }).select("+clientIp").limit(10001).session(mongoSession).lean();
     if (deposits.length > 10000 || withdrawals.length > 10000) {
         const error = new Error("El historial requiere un periodo menor antes de evaluar; no se aprobará usando datos truncados.");
         error.status = 503;
@@ -105,8 +105,8 @@ export const loadRiskMetrics = async (transaction, policy, now, mongoSession, pr
         minutesSinceDeposit: null,
         trustedRfcAvailable: false,
         sharedRfcProfiles: 0,
-        sharedDeviceAvailable: false, sharedIpAvailable: false, sharedMacAvailable: false,
-        sharedDeviceProfiles: 0, sharedIpProfiles: 0, sharedMacProfiles: 0,
+        sharedIpAvailable: false,
+        sharedIpProfiles: 0,
         accountHasPaidWithdrawal: null,
         relatedDepositId: null,
         isFirstDeposit: null,
@@ -241,7 +241,7 @@ export const loadRiskMetrics = async (transaction, policy, now, mongoSession, pr
         clientId: transaction.clientId,
         websiteUsernameId: transaction.websiteUsernameId
     };
-    const profile = await WithdrawalProfile.findOne(identity).select("fiscalIdentity firstDepositTransactionId +registrationIp +registrationDeviceId +registrationDeviceMac +registrationDeviceMacEvidenceAt +registrationEvidenceAt").session(mongoSession).lean();
+    const profile = await WithdrawalProfile.findOne(identity).select("fiscalIdentity firstDepositTransactionId +registrationIp +registrationEvidenceAt").session(mongoSession).lean();
     metrics.depositHistoryCount = await DepositTransaction.countDocuments(identity).session(mongoSession);
     const latestDeposit = await DepositTransaction.findOne(identity).sort({
         createdDate: -1,
@@ -330,10 +330,27 @@ export const loadRiskMetrics = async (transaction, policy, now, mongoSession, pr
     }
 
     const related = new Set(metrics.relatedProfiles || []);
-    for (const [ruleId, field] of [["sharedDevice", "deviceId"], ["sharedIp", "clientIp"], ["sharedMac", "deviceMac"]]) {
+    for (const [ruleId, field] of [["sharedIp", "clientIp"]]) {
         if (!policy.rules?.[ruleId]?.enabled) continue;
-        const signal = await sharedDepositSignal({ clientId: transaction.clientId, websiteUsernameId: transaction.websiteUsernameId,
-            field, values: [...deposits.filter(deposit => !deposit.recordedAt || deposit.recordedAt >= start && deposit.recordedAt <= now).map(deposit => deposit[field]), ...(profile?.[registrationSignalDateField(field)] >= start && profile[registrationSignalDateField(field)] <= now ? [profile[registrationSignalFields[field]]] : [])], start, end: now, mongoSession });
+        const withdrawalValues = [
+            ...(transaction?.[field] ? [transaction[field]] : []),
+            ...withdrawals
+                .filter(item => item?.[field] && (!item.createdAt || (item.createdAt >= start && item.createdAt <= now)))
+                .map(item => item[field])
+        ];
+        const signal = await sharedDepositSignal({
+            clientId: transaction.clientId,
+            websiteUsernameId: transaction.websiteUsernameId,
+            field,
+            values: [
+                ...deposits.filter(deposit => !deposit.recordedAt || (deposit.recordedAt >= start && deposit.recordedAt <= now)).map(deposit => deposit[field]),
+                ...withdrawalValues,
+                ...(profile?.[registrationSignalDateField(field)] >= start && profile[registrationSignalDateField(field)] <= now ? [profile[registrationSignalFields[field]]] : [])
+            ],
+            start,
+            end: now,
+            mongoSession
+        });
         metrics[ruleId + "Available"] = signal.available;
         metrics[ruleId + "Profiles"] = signal.count;
         metrics[ruleId + "Fingerprint"] = signal.fingerprint;

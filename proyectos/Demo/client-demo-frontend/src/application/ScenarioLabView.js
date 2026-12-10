@@ -12,7 +12,7 @@ import ScenarioLabRisk from "./ScenarioLabRisk.js";
  * de PerfectFlow API. No se crean respuestas ficticias en JavaScript.
  */
 export default class ScenarioLabView {
-    constructor({ CLIENT_API_URL, sessionContext, demoConfig, selectScenario, saveScenario, isOperating, afterReset, afterResetAll, onCashier, onKyc, request }) {
+    constructor({ CLIENT_API_URL, sessionContext, demoConfig, selectScenario, saveScenario, isOperating, afterReset, afterResetAll, onCashier, onKyc, onOpenLivenessSession, onOpenIdentitySession, request }) {
         this.api = new ScenarioLabApi({
             baseUrl: CLIENT_API_URL, sessionContext,
             scenarioId: demoConfig?.scenarioId, request,
@@ -24,6 +24,8 @@ export default class ScenarioLabView {
         this.afterResetAll = afterResetAll;
         this.onCashier = onCashier;
         this.onKyc = onKyc;
+        this.onOpenLivenessSession = onOpenLivenessSession;
+        this.onOpenIdentitySession = onOpenIdentitySession;
         this.demoConfig = demoConfig || {};
         this.tab = "cashier";
         this.identityCapture = {};
@@ -279,6 +281,11 @@ export default class ScenarioLabView {
                 const openPortalBtn = this.element("button", "scenario-lab__secondary", "Abrir flujo en Perfect Flow");
                 openPortalBtn.type = "button";
                 openPortalBtn.addEventListener("click", () => {
+                    if (this.onOpenIdentitySession) {
+                        this.popup?.close();
+                        void this.onOpenIdentitySession(session);
+                        return;
+                    }
                     if (!activePortalHost) return;
                     activePortalHost.replaceChildren();
                     const frame = document.createElement("iframe");
@@ -468,6 +475,15 @@ export default class ScenarioLabView {
                 for (const svc of data.services || []) {
                     servicesBox.append(this.element("p", "scenario-lab__meta",
                         `${svc.label}: ${svc.integrated === false ? "Integración pendiente" : svc.enabled ? `Habilitado (${svc.observedStatus || "local"})` : "No habilitado"}`));
+                    if (svc.id === "face_liveness" && svc.enabled === true && this.onOpenLivenessSession) {
+                        const livenessBtn = this.element("button", "scenario-lab__secondary", "Abrir prueba de vida en Perfect Flow");
+                        livenessBtn.type = "button";
+                        livenessBtn.addEventListener("click", () => {
+                            this.popup?.close();
+                            void this.onOpenLivenessSession();
+                        });
+                        servicesBox.append(livenessBtn);
+                    }
                 }
 
                 // Reanudar automáticamente una sesión compuesta previamente abierta al recargar la página.
@@ -563,8 +579,6 @@ export default class ScenarioLabView {
                 value: data.email, type: "email", required: true, maxLength: 254, autocomplete: "off",
             });
             this.field(captured, "phone", "Teléfono del cliente (incluye clave de país)", { value: data.phone, type: "tel", required: true, maxLength: 16, pattern: "[+]?[0-9]{7,15}", title: "Escribe entre 7 y 15 dígitos; puedes incluir + al inicio.", autocomplete: "off" });
-            this.field(captured, "registrationDeviceMac", "MAC de registro (opcional)", { value: data.registrationDeviceMac, maxLength: 17, autocomplete: "off", title: "Sólo si el comercio conoce la MAC real; el navegador no la proporciona." });
-            this.field(captured, "deviceMac", "MAC de juego / depósito (opcional)", { value: data.deviceMac, maxLength: 17, autocomplete: "off", title: "Introduce la MAC declarada para esta operación; si no la conoces, déjala vacía." });
             this.scenarioSubmitButton = this.element("button", "scenario-lab__primary", "Aplicar datos capturados");
             this.scenarioSubmitButton.type = "submit";
             this.scenarioSubmitButton.disabled = this.demoConfig.apiConfigured === false;
@@ -654,7 +668,7 @@ export default class ScenarioLabView {
         if (this.busy || !this.saveScenario || !this.scenarioSubmitButton) return false;
         const values = { scenarioId: this.fields.cashierScenario.value };
         for (const key of [
-            "websiteUsernameId", "customerName", "paymentProcessor", "beneficiaryName", "clabe", "bankRfc", "email", "phone", "registrationDeviceMac", "deviceMac",
+            "websiteUsernameId", "customerName", "paymentProcessor", "beneficiaryName", "clabe", "bankRfc", "email", "phone",
         ]) values[key] = this.fields[key].value.trim();
         this.setBusy(true);
         this.scenarioSubmitButton.disabled = true;

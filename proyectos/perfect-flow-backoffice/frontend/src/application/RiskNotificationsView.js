@@ -392,7 +392,7 @@ export default class RiskNotificationsView {
                 element("p", "risk-detail__text", isRegistration ? "Usuario " + username + " · Registro de perfil" : "Usuario " + username + " · Sesión " + (alert.sessionId || "sin referencia")),
                 element("p", "risk-detail__meta", evaluatedAt), element("p", "risk-detail__note", evaluation.customerMessage || (isRegistration ? "Revisa las coincidencias registradas." : "Consulta el reporte PLD.")));
             if (alert.operationType === "registration") for (const rule of evaluation.rules || []) card.append(element("p", "risk-detail__text", rule.label + ": " + rule.explanation));
-            if (isRegistration) card.append(element("p", "risk-detail__note", "La IP, el identificador de dispositivo y la MAC declarada son señales opcionales distintas. Las coincidencias no prueban fraude ni crean una sesión de retiro."));
+            if (isRegistration) card.append(element("p", "risk-detail__note", "La IP de registro y la IP de juego se correlacionan dentro del mismo comercio. Las coincidencias no prueban fraude ni crean una sesión de retiro."));
             if (alert.relatedProfiles?.length) card.append(element("p", "risk-detail__text", "Perfiles relacionados: " + alert.relatedProfiles.join(", ")));
             this.appendReads(card, alert);
             const message = this.appendReadButton(card, alert); card.append(message);

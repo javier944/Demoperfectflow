@@ -144,8 +144,6 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
         bankRfc: "RARG900102AAA",
         email: "example@correo.test",
         phone: "+12025550123",
-        registrationDeviceMac: "02:AA:BB:CC:DD:EE",
-        deviceMac: "04:AA:BB:CC:DD:EE",
     };
     const save = body => fetch(origin + "/demo/config", {
         method: "POST",
@@ -162,7 +160,6 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
     assert.equal((await save({ ...capture, phone: "+123456" })).status, 400);
     assert.equal((await save({ ...capture, phone: "+1234567890123456" })).status, 400);
     assert.equal((await save({ ...capture, email: "" })).status, 400);
-    assert.equal((await save({ ...capture, deviceMac: "invalid" })).status, 400);
     const custom = await (await save(capture)).json();
     assert.match(custom.scenarioId, /^custom-/);
     assert.equal(custom.scenarioPresetId, capture.scenarioId);
@@ -175,7 +172,7 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
     assert.equal(otherMode.customerContext, custom.customerContext);
     assert.deepEqual([custom.kycDefaults, custom.scenarioDefaults], [null, null]);
     const configBody = JSON.stringify(custom);
-    for (const privateValue of [capture.clabe, capture.email, capture.phone, capture.bankRfc, capture.registrationDeviceMac, capture.deviceMac]) {
+    for (const privateValue of [capture.clabe, capture.email, capture.phone, capture.bankRfc]) {
         assert.equal(configBody.includes(privateValue), false);
     }
     const beforeMissingContext = requests.length;
@@ -185,7 +182,7 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
     assert.equal(saved.status, 200);
     assert.equal((await saved.json()).demoTrace, undefined);
     const customDeposit = requests.at(-2).body;
-    const { scenarioId, bankRfc, phone, registrationDeviceMac, ...expectedFields } = capture;
+    const { scenarioId, bankRfc, phone, ...expectedFields } = capture;
     for (const [key, value] of Object.entries(expectedFields)) {
         assert.equal(customDeposit[key], value, key);
     }
@@ -220,7 +217,6 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
             phone: capture.phone,
             email: capture.email,
             registrationIp: "127.0.0.1",
-            registrationDeviceMac: capture.registrationDeviceMac,
             ...fiscal,
             webSiteKycStatus: "verified",
             kycProvider: "merchant_kyc",
@@ -246,7 +242,7 @@ test("El mismo escenario alimenta depósito, identidad, seguimiento y reinicio d
     assert.equal(requests.at(-1).path, "/api/v1/accounts/profile");
     assert.equal(requests.at(-1).body.phone, capture.phone);
     assert.equal(requests.at(-1).body.email, capture.email);
-    assert.equal(requests.at(-1).body.registrationDeviceMac, capture.registrationDeviceMac);
+    assert.equal(requests.at(-1).body.registrationIp, "127.0.0.1");
     assert.equal(customDeposit.gameIp, "127.0.0.1");
     const secondCapture = await (await save({ ...capture, scenarioId: "processor-confirmed" })).json();
     const otherCustomer = await (await send("/demo/config", confirmed, {

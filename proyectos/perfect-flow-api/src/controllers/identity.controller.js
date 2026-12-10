@@ -312,13 +312,19 @@ export const saveFiscalIdentity = async (req, res) => {
         const provider = kycProvider.trim();
         const providerReference = kycReferenceId.trim();
         const contact = { ...requireProfileContacts(req.body), ...optionalProfileDetails(req.body) };
-        const registrationEvidence = normalizeRegistrationEvidence(req.body);
+        const registrationEvidence = normalizeRegistrationEvidence(req.body, { required: false });
         const now = getDateTimeParts();
         await prepareRiskLock(clientId, websiteUsernameId);
         const persisted = await inTransaction(async session => {
             // Serializar con los demás cambios de este usuario antes de leer su identidad.
             await acquireRiskLock(clientId, websiteUsernameId, session);
-            const existing = await WithdrawalProfile.findOne({ clientId, websiteUsernameId }).session(session);
+            const existing = await WithdrawalProfile.findOne({ clientId, websiteUsernameId }).select("+registrationIp").session(session);
+            if (!existing?.registrationIp && !registrationEvidence.registrationIp) {
+                const missingIpError = new Error("Debes enviar registrationIp con una dirección IPv4 o IPv6 válida.");
+                missingIpError.status = 400;
+                missingIpError.code = "REGISTRATION_IP_REQUIRED";
+                throw missingIpError;
+            }
             const alreadyVerified = existing?.webSiteKycStatus === "verified";
             const previous = existing?.fiscalIdentity;
             if (alreadyVerified) {
@@ -432,7 +438,7 @@ export const saveFiscalIdentity = async (req, res) => {
         }
         return res.status(200).json(response);
     } catch (error) {
-        if (error.status === 400 && ["RFC_INVALID_DATA", "PROFILE_CONTACT_REQUIRED", "PROFILE_DATA_INVALID", "INVALID_CLIENT_IP", "INVALID_DEVICE_ID", "INVALID_DEVICE_MAC"].includes(error.code)) {
+        if (error.status === 400 && ["RFC_INVALID_DATA", "PROFILE_CONTACT_REQUIRED", "PROFILE_DATA_INVALID", "INVALID_CLIENT_IP", "REGISTRATION_IP_REQUIRED"].includes(error.code)) {
             const response = {
                 code: error.code,
                 message: error.message,

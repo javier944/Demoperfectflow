@@ -10,8 +10,32 @@ export default class Cashier {
 
     open = ({ operation = "deposit", withdrawalAmount, currency, trackingCode } = {}) => {
         if (operation === "verification") return this.openVerification({ trackingCode });
-        const popup = new Popup({ eyebrow: "MI CUENTA", title: "Cajero" });
+        const popup = new Popup({
+            eyebrow: "MI CUENTA · PERFECT FLOW",
+            title: "Cajero",
+            subtitle: "Depósitos instantáneos y retiros con validación de titularidad.",
+        });
         popup.modal.classList.add("cashier");
+        const header = popup.modal.querySelector("header");
+        const copy = header?.firstElementChild;
+        if (header && copy) {
+            const wrap = document.createElement("div");
+            wrap.className = "cashier__brand-wrap";
+            const mark = document.createElement("span");
+            mark.className = "cashier__brand-mark";
+            mark.setAttribute("aria-hidden", "true");
+            header.prepend(wrap);
+            wrap.append(mark, copy);
+        }
+        const trustBar = document.createElement("div");
+        trustBar.className = "cashier__trust-bar";
+        const trustPill = document.createElement("span");
+        trustPill.className = "cashier__trust-pill";
+        trustPill.textContent = "Sesión protegida por Perfect Flow";
+        const trustMeta = document.createElement("span");
+        trustMeta.textContent = "Titularidad y antifraude";
+        trustBar.append(trustPill, trustMeta);
+        popup.modal.append(trustBar);
         const tabs = document.createElement("nav");
         tabs.className = "cashier-tabs";
         tabs.setAttribute("aria-label", "Operación");
@@ -32,6 +56,7 @@ export default class Cashier {
         });
 
         function select(control) {
+            popup.modal.dataset.operation = control.item.id;
             for (const other of controls)
                 other.button.setAttribute("aria-pressed", String(other === control));
             popup.setFooter([]);

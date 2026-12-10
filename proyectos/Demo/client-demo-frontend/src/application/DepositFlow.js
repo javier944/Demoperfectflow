@@ -469,6 +469,7 @@ export default class DepositFlow {
         const scenario = this.getScenario?.();
         const note = document.createElement("p");
         note.className = "cashier-scenario";
+        note.dataset.confirmed = String(scenario?.confirmedData === true);
         note.textContent = scenario?.confirmedData
             ? "El procesador confirma que los datos bancarios son auténticos."
             : "PerfectFlow consultará la cuenta porque el procesador no confirma sus datos.";

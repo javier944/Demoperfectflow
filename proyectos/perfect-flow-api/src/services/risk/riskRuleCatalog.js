@@ -67,32 +67,14 @@ export const riskRuleCatalog = () => [{
     requires: "RFC recibido válido y procedencia registrada. Si falta evidencia se muestra sin evaluar.",
     fields: [{ key: "sharedRfcMinimum", label: "Perfiles adicionales con el mismo RFC", min: 1, max: 1000 }]
 }, {
-    id: "sharedDevice",
-    code: "shared_device",
-    label: "Dispositivo coincidente",
-    group: "identity",
-    description: "Detecta identificadores de dispositivo declarados en registro y depósitos de otros usuarios del mismo comercio y periodo. No utiliza una dirección MAC ni acredita identidad.",
-    example: "Dos usuarios registran depósitos con el mismo identificador de aplicación; puede existir un dispositivo compartido y requiere contexto.",
-    requires: "registrationDeviceId opcional en perfil y deviceId en depósitos; se cuentan perfiles distintos.",
-    fields: [{ key: "sharedDeviceMinimum", label: "Perfiles adicionales con el mismo dispositivo", min: 1, max: 1000 }]
-}, {
     id: "sharedIp",
     code: "shared_ip",
     label: "Dirección IP coincidente",
     group: "identity",
-    description: "Detecta IP declarada por el comercio en registro o juego de otros usuarios del mismo comercio y periodo. Una red familiar, corporativa o móvil puede compartir IP; no prueba fraude.",
-    example: "Varios perfiles depositan desde la misma red. La coincidencia es una señal auxiliar, no una identificación de la persona.",
-    requires: "registrationIp opcional en perfil y gameIp (clientIp) en depósitos; se cuentan usuarios distintos en el periodo.",
+    description: "Detecta coincidencia de IP declarada por el comercio en registro (registrationIp) o en depósitos y retiros (gameIp) con otros usuarios del mismo comercio y periodo. Una red familiar, corporativa o móvil puede compartir IP; no prueba fraude.",
+    example: "Varios perfiles registran, depositan o retiran desde la misma red. La coincidencia es una señal auxiliar, no una identificación de la persona.",
+    requires: "registrationIp obligatorio en perfil y gameIp obligatorio en depósitos y retiros; se cuentan usuarios distintos en el periodo.",
     fields: [{ key: "sharedIpMinimum", label: "Perfiles adicionales con la misma IP", min: 1, max: 1000 }]
-}, {
-    id: "sharedMac",
-    code: "shared_mac",
-    label: "Dirección MAC coincidente",
-    group: "identity",
-    description: "Detecta una dirección MAC declarada por el comercio que coincide en el registro o los depósitos de perfiles distintos, dentro del mismo comercio y periodo. No identifica al titular ni demuestra fraude.",
-    example: "Dos perfiles presentan la misma MAC. La coincidencia puede corresponder a un dispositivo compartido, una dirección aleatoria o un dato declarado incorrectamente.",
-    requires: "registrationDeviceMac opcional en perfil y deviceMac opcional en depósitos; los navegadores no obtienen la MAC del dispositivo. Se cuentan perfiles distintos.",
-    fields: [{ key: "sharedMacMinimum", label: "Perfiles adicionales con la misma MAC", min: 1, max: 1000 }]
 }, {
     id: "requestFrequency",
     code: "request_velocity",

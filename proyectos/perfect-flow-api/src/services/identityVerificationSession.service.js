@@ -7,9 +7,9 @@ import WithdrawalProfile from "../models/WithdrawalProfile.js";
 import BillingEvent from "../models/BillingEvent.js";
 import ProcessEvent from "../models/ProcessEvent.js";
 import { readStandaloneIdentityPolicy, standaloneEvidenceKeyValue } from "./standaloneIdentityPolicy.service.js";
-import { runStandaloneIdentityOperation, STANDALONE_IDENTITY_BILLING_EVENTS } from "./standaloneIdentityOperation.service.js";
+import { runStandaloneIdentityOperation, STANDALONE_IDENTITY_BILLING_EVENTS, INTERNAL_PERFECTFLOW_STANDALONE_SERVICES } from "./standaloneIdentityOperation.service.js";
 import { StandaloneLivenessService } from "./standaloneLiveness.service.js";
-import { assertCommercialCapabilityEnabled, readSessionBillingMode, readMerchantWebhookPolicy } from "./merchantProductPolicy.service.js";
+import { assertCommercialCapabilityEnabled, readSessionBillingMode, readMerchantWebhookPolicy, readKycSessionComposition } from "./merchantProductPolicy.service.js";
 import { sealEvidence, openEvidence, evidenceKey } from "./pldEvidence.service.js";
 import { getDateTimeParts } from "../utils/dateTime.js";
 
@@ -283,7 +283,13 @@ export const summarizeStepResult = (serviceId, opResult) => {
         return { valid: res.valid === true, checked: res.checked !== false };
     }
     if (serviceId === "face_comparison") {
-        return { passed: res.passed === true };
+        return { passed: res.passed === true || res.match === true };
+    }
+    if (serviceId === "name_matching") {
+        return { match: res.match === true, decision: res.decision || null, score: Number(res.score || 0), reason: res.reason || null };
+    }
+    if (serviceId === "ine_document_math") {
+        return { valid: res.valid === true, curpCheckDigit: res.curpCheckDigit ?? null, mrzCheckDigits: res.mrzCheckDigits ?? null, cruceFrenteReverso: res.cruceFrenteReverso ?? null };
     }
     if (serviceId === "fiscal_rfc_validation") {
         return { valid: res.valid === true };
@@ -316,8 +322,19 @@ export const evaluateStepOutcomeStatus = (serviceId, opResult) => {
         return "review";
     }
     if (serviceId === "face_comparison") {
-        if (res.passed === false) return "rejected";
-        if (res.passed === true) return "completed";
+        const matched = res.passed === true || res.match === true;
+        const failed = res.passed === false || res.match === false;
+        if (failed && !matched) return "rejected";
+        if (matched) return "completed";
+        return "review";
+    }
+    if (serviceId === "name_matching") {
+        if (res.match === true) return "completed";
+        if (res.decision === "review") return "review";
+        return "rejected";
+    }
+    if (serviceId === "ine_document_math") {
+        if (res.valid === true) return "completed";
         return "review";
     }
     if (serviceId === "fiscal_rfc_validation") {
@@ -828,11 +845,19 @@ export async function createIdentityVerificationSession({
 
     const env = deps.env || process.env;
     const standalone = await (deps.readStandalone || readStandaloneIdentityPolicy)(clientId, env);
-    const enabledServices = COMPOSITE_STEP_SERVICE_IDS.filter(id => standalone.policy.services?.[id]?.enabled === true);
+    const configuredComposition = await (deps.readKycComposition || readKycSessionComposition)(clientId, deps.productPolicyStore);
+    const enabledServices = COMPOSITE_STEP_SERVICE_IDS.filter(id =>
+        INTERNAL_PERFECTFLOW_STANDALONE_SERVICES.includes(id)
+            ? Boolean(configuredComposition?.requiredServices?.includes(id))
+            : standalone.policy.services?.[id]?.enabled === true
+    );
+    const defaultRequired = configuredComposition?.requiredServices?.length
+        ? configuredComposition.requiredServices.filter(id => enabledServices.includes(id))
+        : enabledServices;
 
     const requestedRequired = Array.isArray(body.requiredServices) && body.requiredServices.length > 0
         ? [...new Set(body.requiredServices.map(s => String(s || "").trim()))]
-        : enabledServices;
+        : (defaultRequired.length ? defaultRequired : enabledServices);
     const requestedConditional = Array.isArray(body.conditionalServices)
         ? [...new Set(body.conditionalServices.map(s => String(s || "").trim()))].filter(id => !requestedRequired.includes(id))
         : [];
@@ -847,7 +872,7 @@ export async function createIdentityVerificationSession({
             throw sessionError(400, "IDENTITY_SERVICE_UNKNOWN", `Servicio no soportado en sesión compuesta: ${serviceId}.`);
         }
         await assertCommercialCapabilityEnabled(clientId, { serviceId }, { store: deps.productPolicyStore });
-        if (standalone.policy.services?.[serviceId]?.enabled !== true) {
+        if (!INTERNAL_PERFECTFLOW_STANDALONE_SERVICES.includes(serviceId) && standalone.policy.services?.[serviceId]?.enabled !== true) {
             throw sessionError(403, "SERVICE_NOT_ENABLED", `El servicio ${serviceId} no está habilitado para este comercio.`);
         }
     }
@@ -855,6 +880,14 @@ export async function createIdentityVerificationSession({
     const conditionalRules = normalizeConditionalRules(body.conditionalRules, allServices, requestedConditional);
 
     const pinnedServices = Object.fromEntries(allServices.map(id => {
+        if (INTERNAL_PERFECTFLOW_STANDALONE_SERVICES.includes(id)) {
+            return [id, {
+                enabled: true,
+                primaryProvider: "perfectflow",
+                fallbackProvider: null,
+                timeoutSeconds: 10
+            }];
+        }
         const cfg = standalone.policy.services[id] || {};
         return [id, {
             enabled: cfg.enabled === true,
@@ -1263,6 +1296,15 @@ export async function getIdentityVerificationSession({ clientId, sessionId, base
 const assertPolicySnapshotCompatible = async (row, serviceId, deps = {}) => {
     const pinned = row.policySnapshot?.services?.[serviceId];
     if (!pinned) return null;
+    if (INTERNAL_PERFECTFLOW_STANDALONE_SERVICES.includes(serviceId)) {
+        await assertCommercialCapabilityEnabled(row.clientId, { serviceId }, { store: deps.productPolicyStore });
+        return {
+            version: row.policyVersion,
+            primaryProvider: "perfectflow",
+            fallbackProvider: null,
+            timeoutSeconds: pinned.timeoutSeconds || 10
+        };
+    }
     const env = deps.env || process.env;
     const current = await (deps.readStandalone || readStandaloneIdentityPolicy)(row.clientId, env);
     const liveCfg = current?.policy?.services?.[serviceId];
@@ -1346,14 +1388,42 @@ export async function executeIdentitySessionStep({
                 reused: syncedStep?.status === "completed"
             };
         }
-        const liveData = await livenessService.create({
-            clientId,
-            body: { websiteUsernameId: row.websiteUsernameId },
-            idempotencyKey: stepIdempotencyKey,
-            baseUrl: publicPortal ? "" : (baseUrl || ""),
-            sessionReference,
-            billingMode: childBillingMode
-        });
+        let liveData;
+        try {
+            liveData = await livenessService.create({
+                clientId,
+                body: { websiteUsernameId: row.websiteUsernameId },
+                idempotencyKey: stepIdempotencyKey,
+                baseUrl: publicPortal ? "" : (baseUrl || ""),
+                sessionReference,
+                billingMode: childBillingMode
+            });
+        } catch (error) {
+            if (
+                error?.code === "LIVENESS_SESSION_ACTIVE" &&
+                error?.data?.status === "prepared" &&
+                UUID_RE.test(error?.data?.sessionId || "") &&
+                typeof livenessService.close === "function"
+            ) {
+                const closed = await livenessService.close(clientId, error.data.sessionId, {
+                    websiteUsernameId: row.websiteUsernameId
+                });
+                if (closed?.closed === true) {
+                    liveData = await livenessService.create({
+                        clientId,
+                        body: { websiteUsernameId: row.websiteUsernameId },
+                        idempotencyKey: stepIdempotencyKey,
+                        baseUrl: publicPortal ? "" : (baseUrl || ""),
+                        sessionReference,
+                        billingMode: childBillingMode
+                    });
+                } else {
+                    throw error;
+                }
+            } else {
+                throw error;
+            }
+        }
         const liveOutcome = evaluateStepOutcomeStatus("face_liveness", { result: liveData });
         const nowUtc = new Date().toISOString();
         const { row: updated } = await mergeSessionStepAtomic(store, { clientId, sessionId }, fresh => {
@@ -1579,6 +1649,15 @@ export async function closeIdentityVerificationSession({ clientId, sessionId, pu
             completedAtUtc: nowUtc
         };
     });
+    const livenessStep = (updated.steps || []).find(s => s.serviceId === "face_liveness" && s.livenessSessionId);
+    if (livenessStep?.livenessSessionId) {
+        const livenessService = getLivenessService(deps);
+        if (typeof livenessService?.close === "function") {
+            await livenessService.close(clientId, livenessStep.livenessSessionId, {
+                websiteUsernameId: updated.websiteUsernameId
+            }).catch(() => {});
+        }
+    }
     await syncPackageCommercialBilling(updated, deps);
     const finalized = await emitTerminalNotificationOnce(updated, deps);
     return presentSession(finalized, { env: deps.env, publicPortal });

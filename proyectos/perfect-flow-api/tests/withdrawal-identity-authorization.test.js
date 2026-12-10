@@ -12,6 +12,7 @@ import RiskAlert from "../src/models/RiskAlert.js";
 import { defaultRiskPolicy } from "../src/services/risk/riskPolicy.js";
 import { defaultStandaloneIdentityServices } from "../src/services/standaloneIdentityPolicy.service.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import { seedMerchant, authorizeProcessor } from "./helpers/authFixtures.js";
 
 const owner = { clientId: "withdrawal-identity-test", websiteUsernameId: "fixture-player" };
@@ -60,7 +61,7 @@ test("identidad adicional (OCR) se exige antes de confirmar RFC, dentro del mism
         });
         return { status: response.status, data: await response.json() };
     };
-    const payload = { ...owner, customerName: name, withdrawalAmount:100, currency:"MXN" };
+    const payload = { ...owner, customerName: name, withdrawalAmount:100, currency:"MXN", gameIp:"198.51.100.20" };
     const charge = eventType => BillingEvent.countDocuments({ ...owner, eventType });
     try {
         await seedMerchant(owner.clientId, apiKey);
@@ -73,7 +74,7 @@ test("identidad adicional (OCR) se exige antes de confirmar RFC, dentro del mism
             settings:{ ...defaultRiskPolicy(), pldEnabled:false, withdrawalIdentityEnabled:true,
                 withdrawalIdentityServices:{ ine_ocr_front:true }, withdrawalIdentityNumber:1,
                 withdrawalIdentityAccumulatedAmount:0, withdrawalIdentityValidityDays:0 } });
-        const kyc = await request("/api/v1/rfc/profile", { ...payload, phone:"+12025550123", email:"fixture@example.test",
+        const kyc = await request("/api/v1/rfc/profile", { ...payload, phone:"+12025550123", email:"fixture@example.test", registrationIp:"198.51.100.10",
             nombres:"ANA MARIA", apellidoPaterno:"GARCIA", apellidoMaterno:"LOPEZ", fechaNacimiento:"1990-05-15",
             webSiteKycStatus:"verified", kycProvider:"verified-provider-fixture", kycReferenceId:"fixture-kyc" });
         assert.equal(kyc.status,200,JSON.stringify(kyc.data));

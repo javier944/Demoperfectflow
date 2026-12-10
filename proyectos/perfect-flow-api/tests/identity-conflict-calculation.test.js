@@ -77,7 +77,7 @@ test("retiro con el nombre inicial usa el KYC guardado sin aprobar una cuenta", 
     const response = await fetch(`${base}/api/v1/withdrawals/session`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Client-Id": "1", "X-API-Key": "test-kyc-key" },
-        body: JSON.stringify({ websiteUsernameId: "demo-1001", customerName: "jugador en linea" })
+        body: JSON.stringify({ websiteUsernameId: "demo-1001", customerName: "jugador en linea", gameIp: "198.51.100.20" })
     });
     const result = await response.json();
     assert.equal(response.status, 201, JSON.stringify(result));
@@ -108,7 +108,7 @@ test("actualizar KYC no invalida un depósito registrado con el nombre inicial",
     const headers = { "Content-Type": "application/json", "X-Client-Id": "1", "X-API-Key": "test-kyc-key" };
     const deposit = { websiteUsernameId: "deposit-before-kyc", customerName: "jugador en linea",
         transactionId: "before-kyc", paymentProcessor: "configured-processor", amount: 100, currency: "MXN",
-        beneficiaryName: "JAVIER ANTONIO BENITEZ ISLAS", clabe: "014180140430065410", rfc: null, email: null, confirmedData: false };
+        beneficiaryName: "JAVIER ANTONIO BENITEZ ISLAS", clabe: "014180140430065410", rfc: null, email: null, confirmedData: false, gameIp: "198.51.100.20" };
     const register = () => fetch(base + "/api/v1/deposits", { method: "POST", headers, body: JSON.stringify(deposit) });
     assert.equal((await register()).status, 201);
     assert.equal((await submit({ ...body, websiteUsernameId: deposit.websiteUsernameId })).status, 200);

@@ -16,6 +16,7 @@ const local = {
     enterpriseUrl: "http://127.0.0.1:4010"
 };
 const registration = { awsRegion: "us-east-1", awsLivenessRegion: "us-east-1", awsLivenessStreamRoleArn: role, awsProfile: "perfectflow", awsLivenessCaptureEnabled: false };
+const internalServicesFixture = { internalOcrUrl: "http://127.0.0.1:4020", internalLivenessUrl: "http://127.0.0.1:4022" };
 
 function fixture(environment = "development", configured = false) {
     return async (url, options) => {
@@ -24,14 +25,28 @@ function fixture(environment = "development", configured = false) {
         if (path === "/api/auth/me") return response({ user });
         if (path === "/api/api-errors") return response({ rows: [], total: 0 });
         if (path.endsWith("/deployment/suggestions")) return response({ addresses: environment === "development" ? local : Object.fromEntries(Object.keys(local).map(key => [key, "https://" + key + ".example.org"])) });
-        if (path.endsWith("/deployment")) return response({ environment, configured, awsLiveness: configured ? registration : {} });
+        if (path.endsWith("/deployment")) return response({
+            environment, configured,
+            awsLiveness: configured ? registration : {},
+            internalServices: configured ? (environment === "production" ? { internalOcrUrl: "https://ocr.example.org", internalLivenessUrl: "https://liveness.example.org" } : internalServicesFixture) : {}
+        });
         if (path.endsWith("/backoffice-secrets")) return response(options.method === "POST"
             ? { bridgeStatus: "active", apiCredentialStatus: "active", files: {} }
             : { configured: false, apiCredentialStatus: "not_issued" });
         if (path.endsWith("/installation/prepare")) {
             const config = JSON.parse(options.body).configuration;
             const awsLiveness = Object.fromEntries(Object.keys(registration).map(key => [key, config[key]]));
-            return response({ infrastructureSecret: "synthetic", awsLiveness, files: { "perfect-flow-api": "SYNTHETIC=true" } });
+            const internalServices = { internalOcrUrl: config.internalOcrUrl || "", internalLivenessUrl: config.internalLivenessUrl || "" };
+            return response({
+                infrastructureSecret: "synthetic",
+                awsLiveness,
+                internalServices,
+                files: {
+                    "perfect-flow-api": "SYNTHETIC=true",
+                    "perfect-flow-ocr": "PERFECT_FLOW_OCR_PORT='4020'",
+                    "perfect-flow-liveness": "PERFECT_FLOW_LIVENESS_PORT='4022'"
+                }
+            });
         }
         if (path.endsWith("/backoffice-superadmin")) return response({ configured: true, user: { username: "fixture", active: true } });
         if (path.endsWith("/provisioning")) return response({ enabled: true, modules: [], limits: { maxReportDays: 31, pageSize: 30 } });
@@ -56,6 +71,10 @@ test("Aprovisionamiento local: el borrador y la activación conservan la región
         assert.equal(doc.querySelector("#install-awsRegion").value, "us-east-1");
         assert.equal(doc.querySelector("#install-awsRegion").readOnly, true);
         assert.equal(doc.querySelector("#install-awsLivenessRegion").value, "us-east-1");
+        assert.equal(doc.querySelector("#install-internalOcrUrl").value, "http://127.0.0.1:4020");
+        assert.equal(doc.querySelector("#install-internalLivenessUrl").value, "http://127.0.0.1:4022");
+        assert.equal(doc.querySelector("#install-internalOcrSecret").value, "");
+        assert.equal(doc.querySelector("#install-internalLivenessSecret").value, "");
         doc.querySelector("#install-awsLivenessStreamRoleArn").value = role;
         doc.querySelector("#install-awsProfile").value = "perfectflow";
         for (const [field, value] of Object.entries({
@@ -69,6 +88,12 @@ test("Aprovisionamiento local: el borrador y la activación conservan la región
         assert.ok(prepare);
         const body = JSON.parse(prepare.options.body);
         for (const [field, value] of Object.entries(registration)) assert.equal(body.configuration[field], value);
+        assert.equal(body.configuration.internalOcrUrl, "http://127.0.0.1:4020");
+        assert.equal(body.configuration.internalLivenessUrl, "http://127.0.0.1:4022");
+        const downloadLabels = [...doc.querySelectorAll("button")].map(b => b.textContent);
+        assert.ok(downloadLabels.includes("Descargar perfect-flow-api .env"));
+        assert.ok(downloadLabels.includes("Descargar perfect-flow-ocr .env"));
+        assert.ok(downloadLabels.includes("Descargar perfect-flow-liveness .env"));
         assert.equal(doc.querySelector("#install-awsAccessKeyId"), null);
         assert.equal(doc.querySelector("#install-awsSecretAccessKey"), null);
         const activate = form.querySelectorAll("button").find(button => button.textContent === "Comprobar y activar instalación");
@@ -79,6 +104,10 @@ test("Aprovisionamiento local: el borrador y la activación conservan la región
         assert.ok(save);
         const stored = JSON.parse(save.options.body);
         for (const [field, value] of Object.entries(registration)) assert.equal(stored[field], value);
+        assert.equal(stored.internalOcrUrl, "http://127.0.0.1:4020");
+        assert.equal(stored.internalLivenessUrl, "http://127.0.0.1:4022");
+        assert.equal(stored.internalOcrSecret, undefined);
+        assert.equal(stored.internalLivenessSecret, undefined);
     } finally { env.close(); }
 });
 
@@ -88,6 +117,8 @@ test("Aprovisionamiento producción: presenta metadatos anteriores sin solicitar
         const doc = env.document;
         assert.equal(doc.querySelector("#install-awsLivenessStreamRoleArn").value, role);
         assert.equal(doc.querySelector("#install-awsLivenessRegion").value, "us-east-1");
+        assert.equal(doc.querySelector("#install-internalOcrUrl").value, "https://ocr.example.org");
+        assert.equal(doc.querySelector("#install-internalLivenessUrl").value, "https://liveness.example.org");
         assert.equal(doc.querySelector("#install-awsProfile"), null);
         assert.equal(doc.querySelector("#install-awsLivenessCaptureEnabled"), null);
         assert.match(doc.querySelector(".installationForm").textContent, /captura deshabilitada/);

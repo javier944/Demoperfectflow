@@ -1,5 +1,6 @@
 import { applyResponseHeaders, callPerfectFlow, demoCustomer } from "../services/perfectFlowClient.js";
 import { savedKycStatus } from "../services/perfectFlow.service.js";
+import { demoDeviceEvidence } from "../services/demoDeviceEvidence.js";
 
 /**
  * Crea la sesión de retiro con el contexto del cliente y las comprobaciones existentes.
@@ -31,7 +32,8 @@ export const createWithdrawalSession = async (req, res) => {
         const verifiedName = kyc.data.webSiteKycStatus === "verified" ? kyc.data.customerName : null;
         const withdrawalBody = {
             websiteUsernameId: customer.websiteUsernameId,
-            customerName: verifiedName || customer.customerName
+            customerName: verifiedName || customer.customerName,
+            ...demoDeviceEvidence(req)
         };
         if (req.body?.previousIntentKey) withdrawalBody.previousIntentKey = req.body.previousIntentKey;
         if (Object.hasOwn(req.body || {}, "withdrawalAmount")) withdrawalBody.withdrawalAmount = req.body.withdrawalAmount;

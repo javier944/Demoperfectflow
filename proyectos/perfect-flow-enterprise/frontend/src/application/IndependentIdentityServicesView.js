@@ -11,8 +11,9 @@ const services = [
 ];
 const providerLabel = provider => ({
     perfect_flow_ocr: "OCR interno Perfect Flow",
+    perfect_flow_liveness: "Biometría interna Perfect Flow",
     aws: "Amazon AWS",
-    verificamex: "Verificamex"
+    verificamex: "Verificamex", apimarket: "API Market"
 })[provider] || "Sin respaldo";
 
 export default class IndependentIdentityServicesView {
@@ -30,9 +31,13 @@ export default class IndependentIdentityServicesView {
         this.body = container.querySelector("#independentServicesRows");
         this.status = container.querySelector("#independentServicesStatus");
         this.savePanel = container.querySelector("#independentServicesSavePanel");
+        this.autoReplace = container.querySelector("#independentAutoReplaceFromOcr");
+        this.autoReplaceNote = container.querySelector("#independentAutoReplaceNote");
         this.reason = container.querySelector("#independentServicesReason");
         this.saveButton = container.querySelector("#independentServicesSave");
+        this.feedback = container.querySelector("#independentServicesFeedback");
         this.savePanel.hidden = !this.canEdit;
+        if (this.autoReplace) this.autoReplace.addEventListener("change", () => this.syncAutoReplace());
         this.form.addEventListener("submit", event => {
             event.preventDefault();
             void this.save();
@@ -46,9 +51,19 @@ export default class IndependentIdentityServicesView {
         this.clientId = null;
         this.pendingChange = null;
         this.body.replaceChildren();
+        if (this.autoReplace) {
+            this.autoReplace.checked = false;
+            this.autoReplace.disabled = true;
+        }
         this.form.hidden = true;
         this.reason.value = "";
         this.status.textContent = "Consulta el comercio para conocer sus servicios independientes.";
+        if (this.feedback) this.feedback.textContent = "";
+    }
+
+    setFeedback(message) {
+        this.status.textContent = message;
+        if (this.feedback) this.feedback.textContent = message;
     }
 
     async request(clientId, method = "GET", body) {
@@ -178,16 +193,44 @@ export default class IndependentIdentityServicesView {
                 fallback.disabled = !this.canEdit || !enabled.checked || supported.length < 2;
                 timeout.disabled = !this.canEdit || !enabled.checked;
             };
-            enabled.addEventListener("change", update);
+            enabled.addEventListener("change", () => {
+                update();
+                this.syncAutoReplace();
+            });
             primary.addEventListener("change", () => {
                 this.options(fallback, supported.filter(value => value !== primary.value), "", true);
                 update();
+                this.syncAutoReplace();
             });
-            fallback.addEventListener("change", update);
+            fallback.addEventListener("change", () => {
+                update();
+                this.syncAutoReplace();
+            });
             update();
             [...row.children].forEach((cell, index) => cell.dataset.label = ["Servicio", "Habilitado", "Principal", "Respaldo", "Espera (s)", "Disponibilidad"][index]);
             this.rows.push({ id, label, enabled, primary, fallback, timeout, configured, supported });
             this.body.append(row);
+        }
+        if (this.autoReplace) {
+            this.autoReplace.checked = this.data?.policy?.allowTrustedOcrAutoReplace === true;
+            this.syncAutoReplace();
+        }
+    }
+
+    syncAutoReplace() {
+        if (!this.autoReplace) return;
+        const front = this.rows?.find(row => row.id === "ine_ocr_front");
+        const frontEnabled = front?.enabled?.checked === true;
+        if (!frontEnabled && this.autoReplace.checked) {
+            this.autoReplace.checked = false;
+        }
+        this.autoReplace.disabled = !this.canEdit || !frontEnabled;
+        if (this.autoReplaceNote) {
+            this.autoReplaceNote.textContent = !frontEnabled
+                ? "Habilita OCR frontal del INE para activar el reemplazo automático de perfil con OCR confiable."
+                : this.autoReplace.checked
+                    ? "Activo para este comercio: al superar las validaciones matemáticas de 3 vías del INE (CURP RENAPO, MRZ ICAO-9303 y cruce frente/reverso) y la coincidencia bancaria, actualiza automáticamente diferencias menores del perfil, recalcula el RFC con auditoría y continúa el retiro sin exigir Lista Nominal ni CURP RENAPO."
+                    : "Desactivado: para actualizar el perfil automáticamente se exigirán los padrones oficiales (INE Lista Nominal y CURP RENAPO).";
         }
     }
 
@@ -204,7 +247,8 @@ export default class IndependentIdentityServicesView {
         if (!this.canEdit || this.saving || !this.data || this.clientId !== this.currentClient()) return;
         const reason = this.reason.value.trim();
         if (reason.length < 10 || reason.length > 500) {
-            this.status.textContent = "Indica un motivo entre 10 y 500 caracteres.";
+            this.setFeedback("Indica un motivo entre 10 y 500 caracteres.");
+            this.reason.focus?.();
             return;
         }
         const selected = this.readServices();
@@ -212,31 +256,32 @@ export default class IndependentIdentityServicesView {
             const value = selected[row.id];
             if (value.enabled && (!row.supported.includes(value.primaryProvider) || row.configured[value.primaryProvider] !== true ||
                 (value.fallbackProvider && (value.fallbackProvider === value.primaryProvider || row.configured[value.fallbackProvider] !== true)))) {
-                this.status.textContent = "Comprueba los proveedores de " + row.label + ".";
+                this.setFeedback("Comprueba los proveedores de " + row.label + ".");
                 return;
             }
             if (!Number.isInteger(value.timeoutSeconds) || value.timeoutSeconds < 5 || value.timeoutSeconds > 60) {
-                this.status.textContent = "La espera debe ser entre 5 y 60 segundos.";
+                this.setFeedback("La espera debe ser entre 5 y 60 segundos.");
                 return;
             }
         }
         const clientId = this.clientId;
         const generation = this.generation;
-        const value = { clientId, expectedVersion: this.data.policy.version, services: selected, reason };
+        const allowTrustedOcrAutoReplace = Boolean(this.autoReplace?.checked && selected.ine_ocr_front?.enabled);
+        const value = { clientId, expectedVersion: this.data.policy.version, services: selected, allowTrustedOcrAutoReplace, reason };
         const fingerprint = JSON.stringify(value);
         if (this.pendingChange?.fingerprint !== fingerprint) this.pendingChange = { fingerprint, changeId: crypto.randomUUID() };
         this.saving = true;
         this.saveButton.disabled = true;
-        this.status.textContent = "Guardando servicios independientes…";
+        this.setFeedback("Guardando servicios independientes…");
         try {
             const saved = await this.request(clientId, "PUT", { ...value, changeId: this.pendingChange.changeId });
             if (generation !== this.generation || clientId !== this.currentClient()) return;
             if (await this.load(clientId)) {
-                if (clientId === this.currentClient()) this.status.textContent = "Configuración guardada · Versión " + saved.policy.version + ".";
+                if (clientId === this.currentClient()) this.setFeedback("Configuración guardada · Versión " + saved.policy.version + ".");
                 await this.onSaved?.();
             }
         } catch (error) {
-            if (generation === this.generation && clientId === this.currentClient()) this.status.textContent = error.message;
+            if (generation === this.generation && clientId === this.currentClient()) this.setFeedback(error.message);
         } finally {
             this.saving = false;
             this.saveButton.disabled = false;

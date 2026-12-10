@@ -36,8 +36,12 @@ test("Headers publicados incluyen credencial, idempotencia y operador cuando cor
         assert.equal(Boolean(headers["Content-Type"]), endpoint.method !== "GET");
         assert.equal(
             Boolean(headers["Idempotency-Key"]),
-            ["rfc", "retiro-iniciar"].includes(endpoint.id),
+            [
+                "rfc",
+                "retiro-iniciar",
+                "sesion-kyc-crear",
+            ].includes(endpoint.id),
         );
-        assert.equal(Boolean(headers.Authorization), endpoint.id === "cuentas-compartidas");
+        assert.equal(Boolean(headers.Authorization), false);
     }
 });

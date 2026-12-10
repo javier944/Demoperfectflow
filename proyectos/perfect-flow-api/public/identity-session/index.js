@@ -222,7 +222,11 @@ class IdentitySessionPortal {
                 sessionId: session.sessionId,
                 status: session.status
             };
-            if (window.parent && window.parent !== window) window.parent.postMessage(payload, this.parentOrigin);
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(payload, this.parentOrigin);
+                // Aviso mínimo sin datos sensibles para que el comercio consulte su backend autenticado.
+                window.parent.postMessage("perfectflow:session-result", "*");
+            }
             if (window.opener && !window.opener.closed) window.opener.postMessage(payload, this.parentOrigin);
         } catch { /* noop */ }
     }
@@ -363,7 +367,16 @@ class IdentitySessionPortal {
                 if (resumeUrl) {
                     const frame = document.createElement("iframe");
                     frame.className = "id-session-liveness-frame";
-                    frame.src = resumeUrl;
+                    let safeFrameUrl = resumeUrl;
+                    try {
+                        const parsed = new URL(resumeUrl, window.location.origin);
+                        const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+                        const isPrivateLan = /^(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(parsed.hostname);
+                        if (isLoopback && isPrivateLan && parsed.pathname.startsWith("/identity-liveness/")) {
+                            safeFrameUrl = `${window.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+                        }
+                    } catch { /* conserva resumeUrl */ }
+                    frame.src = safeFrameUrl;
                     frame.title = "Captura en vivo de prueba de vida";
                     frame.allow = "camera";
                     this.livenessFrame = frame;

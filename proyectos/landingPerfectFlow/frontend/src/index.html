@@ -5,9 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta
             name="description"
-            content="Perfect Flow registra depósitos, integra evidencia bancaria, valida cuentas y administra sesiones de retiro, con trazabilidad y una API para tu sistema."
+            content="Perfect Flow verifica la identidad de tus clientes en vivo, confirma la titularidad bancaria y protege cada retiro con una experiencia ágil, segura y transparente."
         />
-        <title>Perfect Flow | Verificación bancaria y gestión de retiros</title>
+        <title>Perfect Flow | Identidad verificada y retiros más seguros</title>
     </head>
     <body>
         <!-- Encabezado y controles de navegación de esta vista. -->
@@ -17,19 +17,21 @@
             >
             <!-- Opciones de navegación; conserva los destinos y las acciones existentes. -->
             <nav class="nav">
-                <a href="#inicio">Inicio</a><a href="#servicios">Servicios</a
+                <a href="#inicio">Inicio</a><a href="#experiencia">Experiencia</a
+                ><a href="#soluciones">Soluciones</a><a href="#servicios">Capacidades</a
                 ><a href="#funciona">Cómo funciona</a><a href="./portal.html">Documentación</a
                 ><a href="#contacto">Contacto</a
                 ><button class="homeLogout" data-home-logout type="button" hidden>
                     Cerrar sesión
                 </button>
             </nav>
-            <a class="headerCta" href="#contacto">Comenzar ahora <span>→</span></a>
+            <a class="headerCta" href="#contacto">Solicitar demo <span>→</span></a>
             <button class="menuButton" type="button" aria-controls="mobileNav" aria-expanded="false">Menú</button>
         </header>
         <!-- Opciones de navegación; conserva los destinos y las acciones existentes. -->
         <nav id="mobileNav" class="mobileNav" aria-label="Navegación móvil">
-            <a href="#inicio">Inicio</a><a href="#servicios">Servicios</a
+            <a href="#inicio">Inicio</a><a href="#experiencia">Experiencia</a
+            ><a href="#soluciones">Soluciones</a><a href="#servicios">Capacidades</a
             ><a href="#funciona">Cómo funciona</a><a href="./portal.html">Documentación</a
             ><a href="#contacto">Contacto</a
             ><button class="homeLogout" data-home-logout type="button" hidden>Cerrar sesión</button>
@@ -37,302 +39,466 @@
 
         <!-- Contenido principal que completan los módulos JavaScript de la página. -->
         <main>
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: inicio. -->
+            <!-- Sección principal con atmósfera luminosa y demostración interactiva. Identificador: inicio. -->
             <section class="hero" id="inicio">
-                <div class="heroGlow"></div>
+                <div class="heroOrbs" aria-hidden="true">
+                    <span class="heroOrbs__item heroOrbs__item--magenta"></span>
+                    <span class="heroOrbs__item heroOrbs__item--cyan"></span>
+                    <span class="heroOrbs__item heroOrbs__item--violet"></span>
+                </div>
+                <div class="heroGlow" aria-hidden="true"></div>
+
                 <div class="hero__copy">
-                    <span class="pill">◈ CONFIANZA EN CADA OPERACIÓN</span>
-                    <h1>Depósitos más simples.<br /><span>Retiros más seguros.</span></h1>
+                    <span class="pill">◈ IDENTIDAD Y RETIROS SIN FRICCIÓN</span>
+                    <h1>Confianza real en cada<br /><span>verificación y retiro.</span></h1>
                     <p>
-                        Simplifica la verificación de identidad y cuentas bancarias, reduce errores
-                        al retirar y ofrece a tus clientes una experiencia clara de principio a fin.
+                        Confirma quién es tu cliente en segundos, valida su cuenta bancaria antes
+                        de pagar y acompaña cada retiro con una experiencia fluida, elegante y
+                        siempre bajo tu control.
                     </p>
                     <div class="hero__actions">
-                        <a class="button primary" href="./portal.html">Ver documentación →</a
-                        ><a class="button ghost" href="#contacto">Contactar</a>
+                        <a class="button primary button--shine" href="#contacto">Solicitar demostración →</a
+                        ><a class="button ghost" href="#experiencia">Explorar experiencia</a>
                     </div>
                     <div class="trust">
-                        <span>✓ Integración segura</span><span>✓ Decisiones consistentes</span
-                        ><span>✓ Control antes del retiro</span
-                        ><span>✓ Operaciones con seguimiento</span>
+                        <span>✓ Identidad en segundos</span><span>✓ Prueba de vida en cámara</span
+                        ><span>✓ Cuentas confirmadas</span><span>✓ Retiros protegidos</span>
+                    </div>
+                    <div class="hero__metrics" aria-label="Indicadores de experiencia">
+                        <div class="hero__metric" data-reveal data-reveal-delay="1">
+                            <strong class="hero__metricValue" data-count-to="3" data-count-suffix=" pasos">3 pasos</strong>
+                            <span>Experiencia guiada de principio a fin</span>
+                        </div>
+                        <div class="hero__metric" data-reveal data-reveal-delay="2">
+                            <strong class="hero__metricValue" data-count-to="100" data-count-suffix=" %">100 %</strong>
+                            <span>Verificación en vivo y en tiempo real</span>
+                        </div>
+                        <div class="hero__metric" data-reveal data-reveal-delay="3">
+                            <strong class="hero__metricValue">24/7</strong>
+                            <span>Protección continua para cada retiro</span>
+                        </div>
                     </div>
                 </div>
-                <iframe
-                    class="hero__visual journey-preview"
-                    src="./withdrawal-preview.html"
-                    title="Demostración de una sesión de retiro de PerfectFlow"
-                ></iframe>
-            </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
-            <section class="processorStrip">
-                <p>SOLUCIONES DE IDENTIDAD Y RETIROS PARA TU NEGOCIO</p>
-                <div>
-                    <span>Depósitos y cuentas</span><span>Identidad del titular</span
-                    ><span>Verificación de identidad</span><span>Seguridad bancaria</span
-                    ><span>Experiencia de retiro</span>
+                <div class="hero__stageWrap">
+                    <div class="heroFloat heroFloat--top" aria-hidden="true">
+                        <span class="heroFloat__dot"></span>
+                        <div>
+                            <strong>Identidad confirmada</strong>
+                            <small>Persona real frente a cámara</small>
+                        </div>
+                    </div>
+
+                    <div class="hero__stage">
+                        <div class="hero__stageBar">
+                            <span class="hero__stageDots" aria-hidden="true"><i></i><i></i><i></i></span>
+                            <span>Vista en vivo · Experiencia Perfect Flow</span>
+                            <span class="hero__stageStatus">Activa</span>
+                        </div>
+                        <iframe
+                            class="hero__visual journey-preview"
+                            src="./withdrawal-preview.html"
+                            title="Demostración interactiva de una sesión guiada de Perfect Flow"
+                        ></iframe>
+                    </div>
+
+                    <div class="heroFloat heroFloat--bottom" aria-hidden="true">
+                        <span class="heroFloat__check">✓</span>
+                        <div>
+                            <strong>Titular verificado</strong>
+                            <small>Cuenta lista para retirar</small>
+                        </div>
+                    </div>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: beneficios. -->
+            <!-- Banda animada continua de propuestas de valor. -->
+            <section class="marqueeStrip" aria-label="Fortalezas de Perfect Flow">
+                <p class="marqueeStrip__eyebrow">DISEÑADO PARA NEGOCIOS QUE CUIDAN CADA OPERACIÓN Y CADA CLIENTE</p>
+                <div class="marqueeStrip__viewport">
+                    <div class="marqueeStrip__track">
+                        <span>Identidad verificada en vivo</span>
+                        <span>Prueba de vida natural</span>
+                        <span>Expediente digital completo</span>
+                        <span>Titularidad bancaria confirmada</span>
+                        <span>Prevención de suplantación</span>
+                        <span>Retiros ágiles y transparentes</span>
+                        <span>Control total de tus reglas</span>
+                        <span>Trazabilidad de principio a fin</span>
+                        <span aria-hidden="true">Identidad verificada en vivo</span>
+                        <span aria-hidden="true">Prueba de vida natural</span>
+                        <span aria-hidden="true">Expediente digital completo</span>
+                        <span aria-hidden="true">Titularidad bancaria confirmada</span>
+                        <span aria-hidden="true">Prevención de suplantación</span>
+                        <span aria-hidden="true">Retiros ágiles y transparentes</span>
+                        <span aria-hidden="true">Control total de tus reglas</span>
+                        <span aria-hidden="true">Trazabilidad de principio a fin</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Escaparate visual interactivo y animado de las experiencias. Identificador: experiencia. -->
+            <section class="experienceSection section" id="experiencia">
+                <div class="experienceSection__head" data-reveal>
+                    <span class="kicker">EXPERIENCIA EN MOVIMIENTO</span>
+                    <h2>Seguridad profunda por dentro. Simplicidad total por fuera.</h2>
+                    <p>
+                        Explora cómo acompaña Perfect Flow a tu cliente en cada momento clave,
+                        convirtiendo validaciones complejas en pasos claros y confiables.
+                    </p>
+                </div>
+                <div id="experienceShowcase"></div>
+            </section>
+
+            <!-- Sección de 3 soluciones adaptables. Identificador: soluciones. -->
+            <section class="blocksShowcase section" id="soluciones">
+                <div class="blocksShowcase__head" data-reveal>
+                    <span class="kicker">SOLUCIONES A LA MEDIDA</span>
+                    <h2>Activa solo lo que tu negocio necesita hoy y crece a tu ritmo.</h2>
+                    <p>
+                        Desde una verificación ágil de identidad hasta cumplimiento integral y
+                        protección de retiros, todo convive en una misma plataforma armoniosa.
+                    </p>
+                </div>
+                <div class="blocksShowcase__grid">
+                    <article class="blockCard blockCard--featured" data-reveal data-reveal-delay="1">
+                        <span class="blockCard__tag">01 · Identidad</span>
+                        <h3>Verificación de Clientes</h3>
+                        <p>
+                            Confirma quién se registra en tu plataforma con captura guiada de
+                            identificación, prueba de vida en cámara y comparación facial inmediata.
+                        </p>
+                        <ul class="blockCard__list">
+                            <li>Captura clara del documento en segundos</li>
+                            <li>Confirmación de persona real frente a la cámara</li>
+                            <li>Verificación inteligente de nombres y consistencia</li>
+                            <li>Planes flexibles según el nivel de certeza que requieras</li>
+                        </ul>
+                    </article>
+                    <article class="blockCard" data-reveal data-reveal-delay="2">
+                        <span class="blockCard__tag">02 · Cumplimiento</span>
+                        <h3>Expediente Regulatorio</h3>
+                        <p>
+                            Centraliza toda la documentación de tus clientes en un expediente
+                            resguardado, ordenado y preparado para auditorías exigentes.
+                        </p>
+                        <ul class="blockCard__list">
+                            <li>Identidad verificada y comprobante de domicilio juntos</li>
+                            <li>Declaraciones y perfil del titular siempre ordenados</li>
+                            <li>Resguardo privado independiente por empresa</li>
+                            <li>Seguimiento transparente de cada actualización</li>
+                        </ul>
+                    </article>
+                    <article class="blockCard" data-reveal data-reveal-delay="3">
+                        <span class="blockCard__tag">03 · Operaciones</span>
+                        <h3>Cuentas y Retiros Seguros</h3>
+                        <p>
+                            Asegura que cada retiro llegue a la cuenta correcta del titular,
+                            combinando validación bancaria, prevención de riesgo y experiencia guiada.
+                        </p>
+                        <ul class="blockCard__list">
+                            <li>Validación de titularidad bancaria automática o asistida</li>
+                            <li>Reglas de prevención ajustadas a tu operación</li>
+                            <li>Reutilización inteligente de cuentas ya confirmadas</li>
+                            <li>El pago permanece siempre bajo el control de tu empresa</li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Beneficios clave con brillo interactivo y entrada escalonada. Identificador: beneficios. -->
             <section class="benefits section" id="beneficios">
-                <article>
-                    <i>⚡</i>
+                <article data-reveal data-reveal-delay="1">
+                    <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </i>
                     <h3>Verificación anticipada</h3>
                     <p>
-                        Permite verificar una cuenta bancaria antes de que el usuario necesite
-                        retirar.
+                        Confirma identidad y cuenta antes del momento del retiro para que tus
+                        clientes disfruten pagos ágiles y sin contratiempos.
                     </p>
                 </article>
-                <article>
-                    <i>◇</i>
-                    <h3>Identidad más segura</h3>
+                <article data-reveal data-reveal-delay="2">
+                    <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/><path d="M17 11h4"/><path d="M19 9v4"/></svg>
+                    </i>
+                    <h3>Persona real, cero suplantaciones</h3>
                     <p>
-                        Detecta titulares incompatibles y evita que una cuenta con una verificación
-                        antigua se use sin revalidación.
+                        Comprueba que quien opera es una persona presente en vivo y que coincide
+                        con la identificación oficial presentada.
                     </p>
                 </article>
-                <article>
-                    <i>◎</i>
-                    <h3>Mejor experiencia</h3>
+                <article data-reveal data-reveal-delay="3">
+                    <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h7"/><path d="m16 15 2 2 4-4"/></svg>
+                    </i>
+                    <h3>Criterio inteligente de nombres</h3>
                     <p>
-                        Nombres reordenados se reconocen; iniciales y apellidos faltantes quedan en
-                        revisión, sin bloqueos arbitrarios por formato.
+                        Reconoce variaciones naturales en acentos y orden de apellidos para no
+                        frenar a clientes legítimos, sin bajar la guardia ante terceros.
                     </p>
                 </article>
-                <article>
-                    <i>▥</i>
-                    <h3>Gestión de retiros</h3>
+                <article data-reveal data-reveal-delay="4">
+                    <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
+                    </i>
+                    <h3>Retiros siempre bajo tu control</h3>
                     <p>
-                        Verifica de nuevo la elegibilidad con la información disponible antes de
-                        aprobar una cuenta.
+                        Perfect Flow valida identidad, titularidad y reglas preventivas antes de
+                        habilitar la cuenta; tú decides siempre cuándo pagar.
                     </p>
                 </article>
-                <article>
-                    <i>⚙</i>
-                    <h3>Integración sencilla</h3>
+                <article data-reveal data-reveal-delay="5">
+                    <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                    </i>
+                    <h3>Menos espera, mayor conversión</h3>
                     <p>
-                        Una integración sencilla y respuestas consistentes para tu equipo técnico.
+                        Cada pantalla guía al usuario con instrucciones claras para completar su
+                        verificación en el primer intento desde cualquier dispositivo.
                     </p>
                 </article>
-                <article>
-                    <i>▤</i>
-                    <h3>Escalable y confiable</h3>
-                    <p>Cada paso queda registrado para facilitar la operación y el seguimiento.</p>
+                <article data-reveal data-reveal-delay="6">
+                    <i aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+                    </i>
+                    <h3>Visibilidad y costos transparentes</h3>
+                    <p>
+                        Consulta resultados, estatus e historial en paneles claros, pagando
+                        únicamente por verificaciones reales sin cargos duplicados.
+                    </p>
                 </article>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: servicios. -->
+            <!-- Capacidades completas presentadas en lenguaje de negocio. Identificador: servicios. -->
             <section class="services section" id="servicios">
-                <div class="services__heading">
-                    <span class="kicker">NUESTROS SERVICIOS</span>
-                    <h2>Un ciclo de confianza completo.</h2>
+                <div class="services__heading" data-reveal>
+                    <span class="kicker">CAPACIDADES INTEGRALES</span>
+                    <h2>Un ciclo de confianza completo para tus clientes.</h2>
                     <p>
-                        Acompañamos cada etapa, desde el registro de un depósito hasta la
-                        verificación de la cuenta de retiro.
+                        Combina experiencias guiadas o activa capacidades puntuales conforme
+                        evoluciona tu operación.
                     </p>
                 </div>
                 <div class="services__grid">
-                    <article>
-                        <span>01 · DEPÓSITOS</span>
-                        <h3>Registro de depósitos</h3>
+                    <article data-reveal data-reveal-delay="1">
+                        <span>01 · DOCUMENTOS</span>
+                        <h3>Lectura y verificación documental</h3>
                         <p>
-                            Centraliza los datos de tus depósitos y mantén cada referencia a la
-                            mano.
+                            Captura asistida de identificación oficial con comprobación de
+                            legibilidad y consistencia de datos desde el primer instante.
                         </p>
                     </article>
-                    <article>
-                        <span>02 · CUENTAS</span>
-                        <h3>Evidencia del titular</h3>
+                    <article data-reveal data-reveal-delay="2">
+                        <span>02 · BIOMETRÍA</span>
+                        <h3>Prueba de vida y comparación facial</h3>
                         <p>
-                            Comprueba que los datos de la cuenta bancaria correspondan a la
-                            identidad autorizada.
+                            Validación facial en vivo que descarta fotos o pantallas y confirma que
+                            el rostro corresponde a la persona del documento.
                         </p>
                     </article>
-                    <article>
-                        <span>03 · VALIDACIÓN</span>
-                        <h3>Consulta bancaria externa</h3>
+                    <article data-reveal data-reveal-delay="3">
+                        <span>03 · CUENTAS</span>
+                        <h3>Confirmación de titularidad bancaria</h3>
                         <p>
-                            Agrega una revisión bancaria cuando la información recibida no es
-                            suficiente.
+                            Comprueba que la cuenta de destino pertenece al titular verificado,
+                            combinando agilidad automática y soporte de revisión asistida.
                         </p>
                     </article>
-                    <article>
-                        <span>04 · IDENTIDAD</span>
-                        <h3>KYC y RFC</h3>
+                    <article data-reveal data-reveal-delay="4">
+                        <span>04 · CUMPLIMIENTO</span>
+                        <h3>Validación fiscal y expediente completo</h3>
                         <p>
-                            Conecta la identidad que ya verificaste con los procesos de cuenta y
-                            retiro.
+                            Mantén al día la información fiscal y el expediente regulatorio de cada
+                            cliente con resguardo seguro y ordenado.
                         </p>
                     </article>
-                    <article>
-                        <span>05 · SESIONES</span>
-                        <h3>Portal de retiro</h3>
+                    <article data-reveal data-reveal-delay="5">
+                        <span>05 · RETIROS</span>
+                        <h3>Experiencia guiada de retiro y riesgo</h3>
                         <p>
-                            Ofrece una ventana segura para seleccionar una cuenta y conocer el
-                            resultado del retiro.
+                            Acompaña a tu cliente a elegir su cuenta verificada mientras se aplican
+                            tus criterios preventivos en tiempo real.
                         </p>
                     </article>
-                    <article>
-                        <span>06 · AUDITORÍA</span>
-                        <h3>CLABEs relacionadas</h3>
+                    <article data-reveal data-reveal-delay="6">
+                        <span>06 · GOBIERNO</span>
+                        <h3>Paneles ejecutivos y reportes claros</h3>
                         <p>
-                            Identifica patrones operativos que requieren atención, sin afectar
-                            automáticamente a tus clientes.
+                            Supervisa operaciones, revisa alertas, identifica cuentas compartidas y
+                            controla el desempeño mensual desde un solo lugar.
                         </p>
                     </article>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: funciona. -->
+            <!-- Flujo animado paso a paso con pulso luminoso continuo. Identificador: funciona. -->
             <section class="flow section" id="funciona">
-                <div class="sectionCopy">
-                    <span class="kicker">UN FLUJO DISEÑADO PARA TU NEGOCIO</span>
-                    <h2>De la verificación al retiro, <span>sin perder el contexto.</span></h2>
+                <div class="sectionCopy" data-reveal>
+                    <span class="kicker">UN RECORRIDO NATURAL</span>
+                    <h2>De la bienvenida al retiro, <span>sin perder el contexto.</span></h2>
                     <p>
-                        Tu empresa conserva el control de sus pagos mientras Perfect Flow organiza
-                        las verificaciones y las decisiones de elegibilidad.
+                        Tu empresa conserva el control de cada pago mientras Perfect Flow convierte
+                        la seguridad en una experiencia fluida que tus clientes agradecen.
                     </p>
                 </div>
-                <div class="flowSteps">
+                <div class="flowSteps flowSteps--animated" data-reveal data-reveal-delay="2">
+                    <span class="flowSteps__beam" aria-hidden="true"></span>
                     <div>
-                        <b>⌂</b><strong>Tu sistema</strong><small>Identidad y proveedor</small>
-                    </div>
-                    <em>→</em>
-                    <div><b>✓</b><strong>Validación</strong><small>Identidad y cuenta</small></div>
-                    <em>→</em>
-                    <div>
-                        <b>→</b><strong>Popup temporal</strong
-                        ><small>Elegir o verificar cuenta</small>
+                        <b>01</b><strong>Inicio inmediato</strong><small>Tu cliente entra sin fricción</small>
                     </div>
                     <em>→</em>
                     <div>
-                        <b>▤</b><strong>Estado final</strong
-                        ><small>Consulta desde tu sistema</small>
+                        <b>02</b><strong>Identidad real</strong><small>Documento y persona en vivo</small>
+                    </div>
+                    <em>→</em>
+                    <div>
+                        <b>03</b><strong>Cuenta verificada</strong><small>Titularidad y reglas en orden</small>
+                    </div>
+                    <em>→</em>
+                    <div>
+                        <b>04</b><strong>Retiro confiable</strong><small>Confirmación clara y trazable</small>
                     </div>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: casos. -->
+            <!-- Vista centrada en la experiencia del cliente final. Identificador: casos. -->
             <section class="product section" id="casos">
-                <aside class="product-preview" aria-labelledby="productPreviewTitle">
-                    <h3 id="productPreviewTitle">Qu&eacute; puede ver tu cliente</h3>
+                <aside class="product-preview" aria-labelledby="productPreviewTitle" data-reveal>
+                    <span class="product-preview__eyebrow">VISTA DEL USUARIO FINAL</span>
+                    <h3 id="productPreviewTitle">Lo que percibe tu cliente</h3>
                     <dl>
-                        <div><dt>Cuenta guardada</dt><dd>Confirma la cuenta elegida antes de retirar.</dd></div>
-                        <div><dt>Revisi&oacute;n pendiente</dt><dd>Consulta el avance y el paso que corresponde.</dd></div>
-                        <div><dt>Resultado del retiro</dt><dd>Conoce el estado informado por el comercio.</dd></div>
+                        <div>
+                            <dt>Guía clara desde su celular</dt>
+                            <dd>Instrucciones simples para presentar su documento y confirmar su rostro en segundos.</dd>
+                        </div>
+                        <div>
+                            <dt>Avance siempre transparente</dt>
+                            <dd>Sabe en todo momento si su cuenta está lista o en revisión, sin mensajes confusos.</dd>
+                        </div>
+                        <div>
+                            <dt>Tranquilidad al retirar</dt>
+                            <dd>Selecciona su cuenta confirmada con la seguridad de que sus datos están protegidos.</dd>
+                        </div>
                     </dl>
                 </aside>
-                <div class="productCopy">
-                    <span class="kicker">FLUJOS DE INTEGRACIÓN</span>
-                    <h2>Conoce una experiencia de retiro que tus usuarios entienden.</h2>
+                <div class="productCopy" data-reveal data-reveal-delay="2">
+                    <span class="kicker">DISEÑADO PARA EQUIPOS REALES</span>
+                    <h2>Una experiencia que tus clientes disfrutan y tu equipo gobierna.</h2>
                     <p>
-                        Acompañamos a tu equipo con documentación técnica para una
-                        integración más sencilla.
+                        Cada área de tu empresa obtiene exactamente lo que necesita: simplicidad
+                        para tus usuarios, visibilidad para operaciones y orden para cumplimiento.
                     </p>
                     <div class="featureList">
                         <div>
-                            <b>Proveedores</b
-                            ><span>Compatible con las fuentes que ya usa tu negocio.</span>
+                            <b>Panel central</b>
+                            <span>Activa servicios, ajusta niveles de verificación y revisa tu actividad en minutos.</span>
                         </div>
                         <div>
-                            <b>Verificación</b><span>Estados claros para cada verificación.</span>
+                            <b>Operación y riesgo</b>
+                            <span>Revisa alertas, expedientes y autorizaciones desde un espacio claro y ágil.</span>
                         </div>
                         <div>
-                            <b>Sesiones</b
-                            ><span>Popups pendientes, revisión, rechazo y aprobación.</span>
+                            <b>Experiencia adaptable</b>
+                            <span>Funciona con suavidad tanto en teléfono como en computadora.</span>
                         </div>
                         <div>
-                            <b>Errores</b><span>Estados y situaciones explicados claramente.</span>
+                            <b>Acompañamiento cercano</b>
+                            <span>Te guiamos desde la puesta en marcha hasta el crecimiento diario de tu operación.</span>
                         </div>
-                        <div><b>Documentación</b><span>Guía para tu equipo técnico.</span></div>
                     </div>
                     <a class="productDocumentation" href="./portal.html"
-                        >Ver documentación ↗</a
+                        >Acceso para equipos de integración ↗</a
                     >
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: reglas. -->
+            <!-- Pilares de protección y confianza. Identificador: reglas. -->
             <section class="decision-feature section" id="reglas">
-                <div class="services__heading">
-                    <span class="kicker">UNA EXPERIENCIA MÁS SEGURA</span>
+                <div class="services__heading" data-reveal>
+                    <span class="kicker">SEGURIDAD INTELIGENTE</span>
                     <h2>
-                        Tu negocio decide cómo recibir los datos. Perfect Flow acompaña cada retiro.
+                        Tú decides qué activar. Perfect Flow cuida la coherencia en cada paso.
                     </h2>
                     <p>
-                        Unifica depósitos, identidad y cuentas bancarias para que cada jugador
-                        reciba una experiencia clara y segura.
+                        Unifica identidad, cuentas y retiros bajo criterios sólidos que previenen
+                        errores y protegen la reputación de tu negocio desde el primer día.
                     </p>
                 </div>
                 <div class="decision-feature-grid">
-                    <article>
+                    <article data-reveal data-reveal-delay="1">
                         <span>01</span>
-                        <h3>Depósitos claros</h3>
+                        <h3>Protección sin descuidos</h3>
                         <p>
-                            Registra la información de tus pagos y conserva su contexto para futuras
-                            operaciones.
+                            Las comprobaciones esenciales trabajan juntas de manera natural para
+                            mantener cada verificación consistente y confiable.
                         </p>
                     </article>
-                    <article>
+                    <article data-reveal data-reveal-delay="2">
                         <span>02</span>
-                        <h3>Cuentas bajo control</h3>
+                        <h3>Eficiencia inteligente</h3>
                         <p>
-                            Reutiliza información bancaria confiable o solicita una revisión cuando
-                            haga falta.
+                            Cuando un cliente o una cuenta ya demostraron confianza vigente, se
+                            aprovecha ese historial para acelerar las siguientes operaciones.
                         </p>
                     </article>
-                    <article>
+                    <article data-reveal data-reveal-delay="3">
                         <span>03</span>
-                        <h3>Retiros guiados</h3>
+                        <h3>Decisiones con respaldo</h3>
                         <p>
-                            Ofrece una ventana sencilla para elegir una cuenta y consultar el estado
-                            del proceso.
+                            Cada aprobación o revisión queda respaldada por evidencia clara para tu
+                            equipo y una respuesta amable para tu usuario.
                         </p>
                     </article>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <!-- Bloque de confianza operativa. -->
             <section class="confidence section">
-                <div>
-                    <span class="kicker">HECHO PARA OPERACIONES REALES</span>
+                <div data-reveal>
+                    <span class="kicker">HECHO PARA CRECER CONTIGO</span>
                     <h2>Más confianza para tu negocio.<br />Menos incertidumbre para tu equipo.</h2>
                 </div>
                 <div class="confidenceGrid">
-                    <article>
+                    <article data-reveal data-reveal-delay="1">
                         <strong>01</strong>
-                        <h3>Información conectada</h3>
+                        <h3>Todo conectado con orden</h3>
                         <p>
-                            Relaciona perfiles, verificaciones bancarias y retiros sin mezclar sus
-                            responsabilidades.
+                            Identidad, expedientes, cuentas y retiros conviven en armonía sin
+                            perder claridad entre áreas.
                         </p>
                     </article>
-                    <article>
+                    <article data-reveal data-reveal-delay="2">
                         <strong>02</strong>
-                        <h3>Estados claros</h3>
-                        <p>Los casos aprobados, pendientes o rechazados son fáciles de seguir.</p>
+                        <h3>Espacio exclusivo por empresa</h3>
+                        <p>
+                            Cada organización conserva sus propias reglas, políticas y resguardo de
+                            información de forma independiente.
+                        </p>
                     </article>
-                    <article>
+                    <article data-reveal data-reveal-delay="3">
                         <strong>03</strong>
-                        <h3>Trazabilidad</h3>
-                        <p>Encuentra con claridad el historial asociado a cada operación.</p>
+                        <h3>Historial siempre auditable</h3>
+                        <p>
+                            Consulta evidencia, decisiones y movimientos con total transparencia en
+                            cualquier momento.
+                        </p>
                     </article>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: contacto. -->
+            <!-- Sección de contacto y demostración. Identificador: contacto. -->
             <section class="cta section" id="contacto">
-                <div>
+                <div data-reveal>
                     <span class="kicker">PERFECT FLOW</span>
-                    <h2>Haz que cada retiro inspire más confianza.</h2>
+                    <h2>Haz que cada verificación y retiro inspire confianza.</h2>
                     <p>
-                        Conoce cómo podemos ayudarte a ofrecer verificaciones más claras y una mejor
-                        experiencia para tus clientes.
+                        Cuéntanos sobre tu operación y te mostraremos en vivo cómo Perfect Flow
+                        protege a tus clientes sin frenar tu crecimiento.
                     </p>
                 </div>
                 <!-- Formulario: conserva sus campos, identificadores y controles de envío. -->
-                <form class="leadForm">
+                <form class="leadForm" data-reveal data-reveal-delay="2">
                     <div class="formRow">
                         <label>Nombre<input id="name" type="text" placeholder="Tu nombre" /></label
                         ><label
@@ -347,7 +513,7 @@
                         ></textarea>
                     </label>
                     <div id="errorMessages"></div>
-                    <button class="button primary" type="submit">Hablar con Perfect Flow →</button>
+                    <button class="button primary button--shine" type="submit">Hablar con Perfect Flow →</button>
                     <p class="formStatus"></p>
                 </form>
             </section>
@@ -357,13 +523,14 @@
             <a class="brand" href="#inicio"
                 ><span class="brand__mark">P</span><span>Perfect Flow</span></a
             >
-            <p>Depósitos más simples. Retiros más seguros.</p>
+            <p>Identidad verificada. Retiros más seguros.</p>
             <nav>
-                <a href="./portal.html">Documentación</a><a href="#contacto">Contacto</a>
+                <a href="#experiencia">Experiencia</a><a href="#soluciones">Soluciones</a
+                ><a href="./portal.html">Documentación</a><a href="#contacto">Contacto</a>
             </nav>
             <small
-                >© 2026 Perfect Flow. Sesiones y validación de cuentas; no ejecuta transferencias
-                de retiro.</small
+                >© 2026 Perfect Flow. Verificación de identidad, cumplimiento y validación de cuentas; no ejecuta
+                transferencias de retiro.</small
             >
         </footer>
     </body>

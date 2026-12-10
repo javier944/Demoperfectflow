@@ -2,14 +2,18 @@ import { randomUUID, createHmac, createHash } from "node:crypto";
 import StandaloneIdentityOperation from "../models/StandaloneIdentityOperation.js";
 import WithdrawalProfile from "../models/WithdrawalProfile.js";
 import { identityServiceError, resolveStandaloneIdentityService, standaloneEvidenceKeyValue, validateStandaloneIdentityClient } from "./standaloneIdentityPolicy.service.js";
+import { assertCommercialCapabilityEnabled } from "./merchantProductPolicy.service.js";
 import { standaloneIdentityInput, executeStandaloneIdentityProvider } from "./standaloneIdentityProvider.service.js";
 import { sealEvidence, openEvidence, evidenceKey } from "./pldEvidence.service.js";
 import { recordBillingEvent } from "./billingEvents.service.js";
 import { inTransaction } from "../utils/mongoTransaction.js";
 
+export const INTERNAL_PERFECTFLOW_STANDALONE_SERVICES = Object.freeze(["name_matching", "ine_document_math"]);
+
 export const STANDALONE_IDENTITY_BILLING_EVENTS = Object.freeze({
     ine_ocr_front: "identity_ocr_front", ine_ocr_back: "identity_ocr_back", face_comparison: "identity_face_comparison",
-    ine_nominal: "identity_ine_nominal", curp_renapo: "identity_curp_renapo", fiscal_rfc_validation: "identity_fiscal_rfc_validation"
+    ine_nominal: "identity_ine_nominal", curp_renapo: "identity_curp_renapo", fiscal_rfc_validation: "identity_fiscal_rfc_validation",
+    name_matching: "name_matching", ine_document_math: "ine_document_math"
 });
 
 export const STANDALONE_OCR_PROVIDER_EVENT_TYPES = Object.freeze({
@@ -17,15 +21,22 @@ export const STANDALONE_OCR_PROVIDER_EVENT_TYPES = Object.freeze({
         ine_ocr_front: "identity_ocr_front_internal",
         ine_ocr_back: "identity_ocr_back_internal"
     }),
+    perfect_flow_liveness: Object.freeze({
+        face_comparison: "identity_face_comparison_internal"
+    }),
     aws: Object.freeze({
         ine_ocr_front: "identity_ocr_front_aws",
-        ine_ocr_back: "identity_ocr_back_aws"
+        ine_ocr_back: "identity_ocr_back_aws",
+        face_comparison: "identity_face_comparison_aws"
     })
 });
 
 function resolveStandaloneBillingEventType({ serviceId, provider, hadInternalAttempt = false, env = process.env }) {
     if (provider === "perfect_flow_ocr" && STANDALONE_OCR_PROVIDER_EVENT_TYPES.perfect_flow_ocr[serviceId]) {
         return STANDALONE_OCR_PROVIDER_EVENT_TYPES.perfect_flow_ocr[serviceId];
+    }
+    if (provider === "perfect_flow_liveness" && STANDALONE_OCR_PROVIDER_EVENT_TYPES.perfect_flow_liveness[serviceId]) {
+        return STANDALONE_OCR_PROVIDER_EVENT_TYPES.perfect_flow_liveness[serviceId];
     }
     if (provider === "aws" && STANDALONE_OCR_PROVIDER_EVENT_TYPES.aws[serviceId] &&
         (hadInternalAttempt || env?.PERFECT_FLOW_SEPARATE_AWS_OCR_EVENT === "true")) {
@@ -105,7 +116,21 @@ export const runStandaloneIdentityOperation = async ({ clientId, serviceId, idem
     const scope = { clientId, serviceId, idempotencyKey };
     let existing = await find(store, scope);
     if (existing) return replayOperation(existing, payloadHash, key);
-    const policy = await (deps.resolve || resolveStandaloneIdentityService)(clientId, serviceId, env);
+    const isInternalPerfectFlowService = INTERNAL_PERFECTFLOW_STANDALONE_SERVICES.includes(serviceId);
+    let policy;
+    if (isInternalPerfectFlowService && !deps.resolve) {
+        const commercial = await assertCommercialCapabilityEnabled(clientId, { serviceId }, { store: deps.productPolicyStore });
+        policy = {
+            clientId,
+            serviceId,
+            version: commercial?.version || 0,
+            primaryProvider: "perfectflow",
+            fallbackProvider: null,
+            timeoutSeconds: 10
+        };
+    } else {
+        policy = await (deps.resolve || resolveStandaloneIdentityService)(clientId, serviceId, env);
+    }
     const execute = deps.execute || executeStandaloneIdentityProvider;
     const transaction = deps.transaction || inTransaction;
     const bill = deps.bill || recordBillingEvent;
@@ -170,20 +195,26 @@ export const runStandaloneIdentityOperation = async ({ clientId, serviceId, idem
                     partialInternalResult = error.partialResult;
                 }
             }
-            if (provider === "aws" && ["ine_ocr_front", "ine_ocr_back"].includes(serviceId)) {
+            if (provider === "perfect_flow_liveness" && serviceId === "face_comparison") {
+                step.engine = step.engine || "perfect_flow_liveness";
+                step.attemptRole = "primary";
+            }
+            if (provider === "aws" && ["ine_ocr_front", "ine_ocr_back", "face_comparison"].includes(serviceId)) {
                 step.attemptRole = internalFallbackAudit ? "fallback" : "primary";
             }
             await store.updateOne(filter, { $set: { providerSteps: row.providerSteps } });
-            // El OCR propio interno (costo externo $0) puede escalar a Amazon ante fallo o lectura incompleta;
+            // Los motores propios internos (costo externo $0) pueden escalar a Amazon ante fallo o lectura incompleta;
             // proveedores externos pagos conservan la regla estricta de respaldo solo ante not_sent confirmado.
-            const canInternalFallback = provider === "perfect_flow_ocr" &&
-                error.allowAwsFallback === true &&
+            const isInternalOwnProvider = provider === "perfect_flow_ocr" || provider === "perfect_flow_liveness";
+            const canInternalFallback = isInternalOwnProvider &&
+                error.allowAwsFallback === true && providers[providers.indexOf(provider) + 1] === "aws" &&
                 provider !== providers[providers.length - 1];
             if (canInternalFallback) {
                 if (step.status !== "not_sent") step.status = "failed";
                 await store.updateOne(filter, { $set: { providerSteps: row.providerSteps } });
                 internalFallbackAudit = {
-                    eventType: STANDALONE_OCR_PROVIDER_EVENT_TYPES.perfect_flow_ocr[serviceId],
+                    provider,
+                    eventType: STANDALONE_OCR_PROVIDER_EVENT_TYPES[provider]?.[serviceId] || STANDALONE_IDENTITY_BILLING_EVENTS[serviceId],
                     step: { ...step }
                 };
                 continue;
@@ -205,8 +236,11 @@ export const runStandaloneIdentityOperation = async ({ clientId, serviceId, idem
         }
         if (effectiveProvider === provider) {
             step.status = "accepted";
+            if (provider === "apimarket" && result?.providerReference) step.providerReference = result.providerReference;
         }
-        const execSteps = Array.isArray(result?.ocrExecution?.steps) ? result.ocrExecution.steps : [];
+        const execSteps = Array.isArray(result?.ocrExecution?.steps)
+            ? result.ocrExecution.steps
+            : (Array.isArray(result?.faceExecution?.steps) ? result.faceExecution.steps : []);
         if (effectiveProvider === provider && execSteps.length) {
             const primaryExec = execSteps[0];
             if (primaryExec.engine) step.engine = primaryExec.engine;
@@ -255,7 +289,7 @@ export const runStandaloneIdentityOperation = async ({ clientId, serviceId, idem
                         referenceId: row.operationId,
                         billingKey: "standalone_identity_operation:" + row.operationId + ":internal",
                         status: "fallback_triggered",
-                        verificationSource: "perfect_flow_ocr",
+                        verificationSource: internalFallbackAudit.provider || "perfect_flow_ocr",
                         providerStatus: "FALLBACK_TO_AWS",
                         providerExecution: {
                             providerMode: "standalone",

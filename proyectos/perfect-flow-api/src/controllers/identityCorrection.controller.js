@@ -11,30 +11,12 @@ import {
     resolveOperatorAssertionSecretForClient
 } from "../utils/backofficeOperatorAssertion.js";
 
-const resolveTenantClientId = req =>
-    req.backofficeAuthScope === "merchant"
-        ? req.backofficeClientId
-        : String(req.query?.clientId || req.body?.clientId || "").trim();
-
-const sendError = (req, res, error) => {
-    const controlled = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599 && typeof error?.code === "string";
-    if (!controlled) {
-        console.error("IDENTITY_CORRECTION_CONTROLLER_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
-    }
-    const response = {
-        success: false,
-        code: controlled ? error.code : "IDENTITY_CORRECTION_ERROR",
-        message: controlled ? error.message : "No fue posible procesar la corrección de identidad.",
-        requestId: req.requestId,
-        source: "perfect-flow"
-    };
-    if (res.locals) res.locals.processResult = response;
-    return res.status(controlled ? error.status : 500).json(response);
-};
-
+/** Lista propuestas de corrección de identidad acotadas al comercio autorizado. */
 export const listIdentityCorrectionsController = async (req, res) => {
     try {
-        const clientId = resolveTenantClientId(req);
+        const clientId = req.backofficeAuthScope === "merchant"
+            ? req.backofficeClientId
+            : String(req.query?.clientId || req.body?.clientId || "").trim();
         if (!clientId) {
             const response = {
                 success: false,
@@ -77,13 +59,32 @@ export const listIdentityCorrectionsController = async (req, res) => {
         if (res.locals) res.locals.processResult = { success: true, code: "OK", count: data.items.length };
         return res.status(200).json(response);
     } catch (error) {
-        return sendError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_CORRECTION_CONTROLLER_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const response = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_CORRECTION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la corrección de identidad.",
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = response;
+        return res.status(controlled ? error.status : 500).json(response);
     }
 };
 
+/** Consulta el detalle de una propuesta de corrección de identidad. */
 export const getIdentityCorrectionController = async (req, res) => {
     try {
-        const clientId = resolveTenantClientId(req);
+        const clientId = req.backofficeAuthScope === "merchant"
+            ? req.backofficeClientId
+            : String(req.query?.clientId || req.body?.clientId || "").trim();
         const correctionId = String(req.params.correctionId || "").trim();
         if (!clientId || !correctionId) {
             const response = {
@@ -108,13 +109,32 @@ export const getIdentityCorrectionController = async (req, res) => {
         if (res.locals) res.locals.processResult = { success: true, code: "OK", status: data.status };
         return res.status(200).json(response);
     } catch (error) {
-        return sendError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_CORRECTION_CONTROLLER_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const response = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_CORRECTION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la corrección de identidad.",
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = response;
+        return res.status(controlled ? error.status : 500).json(response);
     }
 };
 
+/** Consulta la evidencia autorizada de una propuesta de corrección de identidad. */
 export const getIdentityCorrectionEvidenceController = async (req, res) => {
     try {
-        const clientId = resolveTenantClientId(req);
+        const clientId = req.backofficeAuthScope === "merchant"
+            ? req.backofficeClientId
+            : String(req.query?.clientId || req.body?.clientId || "").trim();
         const correctionId = String(req.params.correctionId || "").trim();
         if (!clientId || !correctionId) {
             const response = {
@@ -139,10 +159,27 @@ export const getIdentityCorrectionEvidenceController = async (req, res) => {
         if (res.locals) res.locals.processResult = { success: true, code: "OK", status: data.status };
         return res.status(200).json(response);
     } catch (error) {
-        return sendError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_CORRECTION_CONTROLLER_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const response = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_CORRECTION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la corrección de identidad.",
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = response;
+        return res.status(controlled ? error.status : 500).json(response);
     }
 };
 
+/** Resuelve (aprueba o rechaza) una propuesta de corrección verificando la aserción firmada del operador. */
 export const decideIdentityCorrectionController = async (req, res) => {
     try {
         const allowedKeys = new Set([
@@ -150,7 +187,7 @@ export const decideIdentityCorrectionController = async (req, res) => {
             "expectedProfileVersion", "expectedProfileFingerprint"
         ]);
         const body = req.body;
-        if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !allowedKeys.has(key))) {
+        if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !allowedKeys.has(key))) {
             const response = {
                 success: false,
                 code: "INVALID_CORRECTION_DECISION_BODY",
@@ -170,8 +207,10 @@ export const decideIdentityCorrectionController = async (req, res) => {
             expectedTargetId: correctionId,
             secret: signingSecret
         });
-        if ((body.operatorId !== undefined && String(body.operatorId).trim() !== verifiedOperator.operatorId) ||
-            (body.operatorRole !== undefined && String(body.operatorRole).trim().toLowerCase() !== verifiedOperator.operatorRole)) {
+        if (
+            (body.operatorId !== undefined && String(body.operatorId).trim() !== verifiedOperator.operatorId) ||
+            (body.operatorRole !== undefined && String(body.operatorRole).trim().toLowerCase() !== verifiedOperator.operatorRole)
+        ) {
             const response = {
                 success: false,
                 code: "OPERATOR_ASSERTION_MISMATCH",
@@ -212,6 +251,22 @@ export const decideIdentityCorrectionController = async (req, res) => {
         if (res.locals) res.locals.processResult = { success: true, code: response.code, status: data.correction.status };
         return res.status(200).json(response);
     } catch (error) {
-        return sendError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("IDENTITY_CORRECTION_CONTROLLER_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const response = {
+            success: false,
+            code: controlled ? error.code : "IDENTITY_CORRECTION_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la corrección de identidad.",
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) res.locals.processResult = response;
+        return res.status(controlled ? error.status : 500).json(response);
     }
 };

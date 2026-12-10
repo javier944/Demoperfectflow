@@ -56,7 +56,7 @@ const keyOf = env => evidenceKey(standaloneEvidenceKeyValue(env));
 const digest = (key, value) => createHmac("sha256", key).update(JSON.stringify(value)).digest("hex");
 const read = (query, mongoSession) => mongoSession ? query.session(mongoSession) : query;
 const reviewReasons = new Set(["DOCUMENT_NAME_UNREADABLE", "NAME_REVIEW", "BIRTH_DATE_REVIEW", "CURP_REVIEW", "DOCUMENT_EXPIRY_REVIEW",
-    "RFC_REVIEW", "DOCUMENT_BACK_REVIEW", "DOCUMENT_SIDES_REVIEW", "INE_NOMINAL_REVIEW", "CURP_RENAPO_REVIEW", "FACE_COMPARISON_REVIEW",
+    "RFC_REVIEW", "DOCUMENT_BACK_REVIEW", "DOCUMENT_SIDES_REVIEW", "DOCUMENT_OCR_VALIDATION_FAILED", "INE_NOMINAL_REVIEW", "CURP_RENAPO_REVIEW", "FACE_COMPARISON_REVIEW",
     "LIVENESS_REVIEW", "NAME_REVIEW_EVIDENCE_READY", "PROVIDER_RESULT_UNCERTAIN", "LIVENESS_CAPTURE_UNCERTAIN", "LIVENESS_RESULT_UNCERTAIN",
     "IDENTITY_CORRECTION_PENDING_REVIEW", "IDENTITY_CORRECTION_REJECTED", "ACCOUNT_CORROBORATION_REQUIRED",
     "DEMO_SIMULATION_NOT_ELIGIBLE", "OFFICIAL_VALIDATION_REQUIRED", "OFFICIAL_CITIZEN_DATA_INCONCLUSIVE", "IDENTITY_REVIEW_PLAN_CHANGED"]);
@@ -75,6 +75,7 @@ const reviewActions = {
     OFFICIAL_VALIDATION_REQUIRED: { nextAction: "VERIFY_OFFICIAL_IDENTITY", message: "Leímos los documentos. Faltan las comprobaciones oficiales de INE y CURP; el comercio debe completarlas antes de corregir el perfil." },
     OFFICIAL_CITIZEN_DATA_INCONCLUSIVE: { nextAction: "VERIFY_OFFICIAL_IDENTITY", message: "La respuesta oficial no permite confirmar los datos del titular. El comercio debe revisar la identidad." },
     ACCOUNT_CORROBORATION_REQUIRED: { nextAction: "VERIFY_BANK_ACCOUNT", message: "La identidad no basta para acreditar la titularidad bancaria. El comercio debe confirmar que la cuenta pertenece al titular." },
+    DOCUMENT_OCR_VALIDATION_FAILED: { nextAction: "MERCHANT_REVIEW", message: "No se pudieron confirmar automáticamente todas las validaciones matemáticas entre CURP, MRZ y ambos lados del INE. El comercio debe revisar la identificación." },
     IDENTITY_REVIEW_PLAN_CHANGED: { nextAction: "MERCHANT_REVIEW", message: "La configuración cambió durante la verificación. El comercio debe revisar la sesión; no vuelvas a capturar tus documentos." }
 };
 const safeProvider = value => ["aws", "verificamex"].includes(value) ? value : null;
@@ -311,6 +312,11 @@ async function contextFor(session, profile, account, mongoSession, deps = {}, in
             // Identidad histórica no comprobada: sólo un flujo real completo puede sustituirla.
             // El plan visible se congela antes del consentimiento. No activa ni contrata servicios.
             services = [...serviceIds];
+        } else if (!legacyEnrollment && contracts.policy?.allowTrustedOcrAutoReplace === true) {
+            // Enterprise autorizó reemplazo automático con OCR confiable: incluir reverso si está disponible sin exigir padrones oficiales.
+            if (contractReady(contracts, "ine_ocr_back") && !services.includes("ine_ocr_back")) {
+                services = serviceIds.filter(id => services.includes(id) || id === "ine_ocr_back");
+            }
         } else if (!legacyEnrollment && officialCorrectionServices.every(id => contractReady(contracts, id))) {
             services = serviceIds.filter(id => services.includes(id) || officialCorrectionServices.includes(id));
         }
@@ -341,7 +347,9 @@ async function contextFor(session, profile, account, mongoSession, deps = {}, in
     const result = {
         session, profile, account, bank, services, scope, checkId, store, key, row,
         subjectFingerprint, policyFingerprint, corePolicyFingerprint, identityCoreFingerprint,
-        storedCurp, verificationId, now, deps, nameReviewOnly, legacyBankReady, settings
+        storedCurp, verificationId, now, deps, nameReviewOnly, legacyBankReady, settings,
+        enterpriseAutoReplaceAllowed: contracts.policy?.allowTrustedOcrAutoReplace === true,
+        livenessMode: contracts.policy?.services?.face_liveness?.primaryProvider === "perfect_flow_liveness" ? "guided" : null
     };
     if (row) {
         const completed = (row.completed || []).filter(id => services.includes(id));
@@ -552,8 +560,10 @@ async function publicIdentityState(ctx, mongoSession, deps = {}) {
     }
     const publicState = { ...state, serviceProgress: await serviceProgressFor(ctx, mongoSession),
         reviewReason: reason || null, ...(reviewActions[reason] || {}),
+        ...(ctx.livenessMode ? { livenessMode: ctx.livenessMode } : {}),
         ...(deps.nameReviewOnly === true ? { officialChecksIncluded: ["ine_nominal", "curp_renapo"].every(id =>
             state.pending.includes(id) || state.completed.includes(id)),
+            trustedOcrAutoReplaceIncluded: ctx.enterpriseAutoReplaceAllowed === true,
             ...(requiresRealIdentityEnrollment(ctx.profile) ? {
                 realEnrollmentRequired: true,
                 realEnrollmentIncluded: serviceIds.every(id => state.pending.includes(id) || state.completed.includes(id)),
@@ -732,7 +742,7 @@ async function resumeOrFinish(ctx, row) {
             back: backOp || null,
             now: ctx.now
         });
-        const trustedOcrAutoReplace = ctx.settings?.withdrawalIdentityAutoReplaceFromOcr === true;
+        const trustedOcrAutoReplace = ctx.enterpriseAutoReplaceAllowed === true;
         const eligibility = evaluateCorrectionEligibility({
             profile: ctx.profile,
             bankCorroborated,
@@ -1024,18 +1034,52 @@ export async function startWithdrawalIdentityLiveness(session, profile, account,
     if (claim.matchedCount !== 1) return getWithdrawalIdentityStatus(session, profile, account, null, deps);
     try {
         const client = livenessFor(deps);
-        const capture = await client.create({ clientId: session.clientId, body: { websiteUsernameId: session.websiteUsernameId },
-            idempotencyKey: referenceKey(ctx, "face_liveness"), baseUrl: "" });
+        let capture;
+        try {
+            capture = await client.create({
+                clientId: session.clientId,
+                body: { websiteUsernameId: session.websiteUsernameId },
+                idempotencyKey: referenceKey(ctx, "face_liveness"),
+                baseUrl: ""
+            });
+        } catch (error) {
+            if (
+                error?.code === "LIVENESS_SESSION_ACTIVE" &&
+                error?.data?.status === "prepared" &&
+                typeof error?.data?.sessionId === "string" &&
+                typeof client.close === "function"
+            ) {
+                const closed = await client.close(session.clientId, error.data.sessionId, {
+                    websiteUsernameId: session.websiteUsernameId
+                });
+                if (closed?.closed === true) {
+                    capture = await client.create({
+                        clientId: session.clientId,
+                        body: { websiteUsernameId: session.websiteUsernameId },
+                        idempotencyKey: referenceKey(ctx, "face_liveness"),
+                        baseUrl: ""
+                    });
+                } else {
+                    throw error;
+                }
+            } else {
+                throw error;
+            }
+        }
         if (!capture.sessionId || capture.websiteUsernameId !== session.websiteUsernameId || !capture.portalUrl)
             throw safeError(503, "WITHDRAWAL_IDENTITY_CAPTURE_UNAVAILABLE", "No se confirmó la sesión.");
         const token = capture.portalUrl.split("#token=")[1];
         if (!/^[a-f0-9]{64}$/.test(token || "")) throw safeError(503, "WITHDRAWAL_IDENTITY_CAPTURE_UNAVAILABLE", "No se confirmó la sesión.");
         await saveProgress(ctx, row, { livenessSessionId: capture.sessionId });
         const opened = await client.start(capture.sessionId, token, { consent: true });
-        if (!opened.awsLiveness || !opened.credentials) throw safeError(503, "WITHDRAWAL_IDENTITY_CAPTURE_UNAVAILABLE", "No se confirmó la sesión.");
+        const hasAws = Boolean(opened?.awsLiveness && opened?.credentials);
+        const hasInternal = Boolean(opened?.internalLiveness?.challengeToken && Array.isArray(opened?.internalLiveness?.steps));
+        if (!hasAws && !hasInternal) throw safeError(503, "WITHDRAWAL_IDENTITY_CAPTURE_UNAVAILABLE", "No se confirmó la sesión.");
         await saveProgress(ctx, row, { status: "pending" });
         const state = await getWithdrawalIdentityStatus(session, profile, account, null, deps);
-        return { ...state, awsLiveness: opened.awsLiveness, credentials: opened.credentials };
+        return hasInternal
+            ? { ...state, internalLiveness: opened.internalLiveness }
+            : { ...state, awsLiveness: opened.awsLiveness, credentials: opened.credentials };
     } catch { return rejectCheck(ctx, "LIVENESS_CAPTURE_UNCERTAIN", true); }
 }
 async function livenessReference(ctx, row) {
@@ -1050,14 +1094,23 @@ async function livenessReference(ctx, row) {
     return image;
 }
 export async function completeWithdrawalIdentityLiveness(session, profile, account, body, deps = {}) {
-    checkRequest(body, []);
+    const hasPayload = Boolean(body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length > 0);
+    if (hasPayload) checkRequest(body, ["challengeToken", "frames", "mirrored"]);
+    else checkRequest(body, []);
     const ctx = await contextFor(session, profile, account, null, deps, true);
     const row = ctx.row;
     if (ctx.state.ready || ctx.state.status !== "pending" || !row?.livenessSessionId || row.status !== "pending" || row.completed.includes("face_liveness"))
         return publicIdentityState(ctx, null, deps);
     let capture;
-    try { capture = await livenessFor(deps).status(session.clientId, row.livenessSessionId); }
-    catch { return publicIdentityState(ctx, null, deps); } // La consulta de la misma sesión se puede repetir; nunca crea otra captura.
+    try {
+        const client = livenessFor(deps);
+        capture = hasPayload && typeof client.submitForClient === "function"
+            ? await client.submitForClient(session.clientId, row.livenessSessionId, body)
+            : await client.status(session.clientId, row.livenessSessionId);
+    } catch (error) {
+        if (error?.status === 400) throw error;
+        return publicIdentityState(ctx, null, deps);
+    } // La consulta de la misma sesión se puede repetir; nunca crea otra captura.
     if (capture.websiteUsernameId !== session.websiteUsernameId) throw safeError(503, "WITHDRAWAL_IDENTITY_CAPTURE_UNAVAILABLE", "No se confirmó la sesión.");
     if (["prepared", "opening", "capturing", "confirming"].includes(capture.status)) return publicIdentityState(ctx, null, deps);
     const claim = await ctx.store.updateOne({ ...ctx.scope, status: "pending", livenessSessionId: row.livenessSessionId,

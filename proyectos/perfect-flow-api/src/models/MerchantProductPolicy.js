@@ -7,6 +7,7 @@ const schema = new Schema({
     services: { type: Schema.Types.Mixed, required: true, immutable: true },
     sessions: { type: Schema.Types.Mixed, required: true, immutable: true },
     sessionBillingModes: { type: Schema.Types.Mixed, default: undefined, immutable: true },
+    sessionCompositions: { type: Schema.Types.Mixed, default: undefined, immutable: true },
     webhookPolicy: { type: Schema.Types.Mixed, default: undefined, immutable: true },
     changeId: { type: String, required: true, immutable: true },
     payloadHash: { type: String, required: true, immutable: true },

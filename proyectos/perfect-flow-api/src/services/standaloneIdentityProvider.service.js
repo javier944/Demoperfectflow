@@ -1,3 +1,4 @@
+import { readApiMarket } from "./apimarketIdentity.service.js";
 import { TextractClient, DetectDocumentTextCommand } from "@aws-sdk/client-textract";
 import { RekognitionClient, CompareFacesCommand } from "@aws-sdk/client-rekognition";
 import { parseIneFrontLines, parseIneBackLinesDetailed, ineCitizenIdFromOptional, textractLineBlocks } from "./awsIdentity.service.js";
@@ -14,7 +15,11 @@ import { normalizeCapturedRfc, querySatRfc } from "./fiscalRfcValidation.service
 import { confirmedConnectionNotSent } from "../utils/bankProviderPolicy.js";
 import { identityServiceError, standaloneIdentityConfiguration } from "./standaloneIdentityPolicy.service.js";
 import { executeInternalIneOcr } from "./internalIneOcr.service.js";
+import { executeInternalFaceComparison } from "./internalFaceLiveness.service.js";
 import { validateIneMrzCheckDigits, crossValidateIneSides, buildStructuredOcrPayload } from "../utils/ineOcrValidation.js";
+import { compareNames, isMinorNameDifference } from "../utils/nameComparison.js";
+import { normalizeIdentityMatchMode } from "./risk/identityMatchPolicy.js";
+import { generarRfc } from "./rfc.service.js";
 
 const invalidResponse = () => identityServiceError(503, "IDENTITY_PROVIDER_RESPONSE_INVALID", "El proveedor no devolvio un resultado comprobable.");
 const providerError = cause => identityServiceError(503, "IDENTITY_PROVIDER_UNAVAILABLE", "No fue posible completar el servicio con el proveedor.", {
@@ -82,6 +87,38 @@ export const standaloneIdentityInput = (serviceId, body) => {
         return { ...normalized, curp };
     }
     if (serviceId === "fiscal_rfc_validation") return { ...normalized, rfc: normalizeCapturedRfc(body.rfc) };
+    if (serviceId === "name_matching") {
+        const expectedName = typeof body.expectedName === "string" ? body.expectedName.trim() : "";
+        const receivedName = typeof body.receivedName === "string" ? body.receivedName.trim() : "";
+        if (!expectedName || !receivedName || expectedName.length > 180 || receivedName.length > 180) {
+            throw identityServiceError(400, "INVALID_NAME_MATCHING_INPUT", "Indica expectedName y receivedName validos (1 a 180 caracteres).");
+        }
+        const mode = normalizeIdentityMatchMode(body.mode);
+        return { ...normalized, expectedName, receivedName, mode };
+    }
+    if (serviceId === "ine_document_math") {
+        const frontFields = body.frontFields && typeof body.frontFields === "object" && !Array.isArray(body.frontFields)
+            ? body.frontFields : null;
+        const backFields = body.backFields && typeof body.backFields === "object" && !Array.isArray(body.backFields)
+            ? body.backFields : null;
+        let mrzLines = Array.isArray(body.mrzLines)
+            ? body.mrzLines.filter(line => typeof line === "string" && line.trim()).map(line => line.trim().slice(0, 120)).slice(0, 10)
+            : [];
+        if (!mrzLines.length && backFields) {
+            const fromFields = [backFields.mrzLine1, backFields.mrzLine2, backFields.mrzLine3]
+                .filter(line => typeof line === "string" && line.trim())
+                .map(line => line.trim().slice(0, 120));
+            if (fromFields.length) {
+                mrzLines = fromFields;
+            } else if (typeof backFields.mrz === "string" && backFields.mrz.trim()) {
+                mrzLines = backFields.mrz.split(/\r?\n/).map(line => line.trim().slice(0, 120)).filter(Boolean).slice(0, 10);
+            }
+        }
+        if (!frontFields && !backFields && !mrzLines.length) {
+            throw identityServiceError(400, "INVALID_INE_MATH_INPUT", "Envia al menos frontFields, backFields o mrzLines para validar matematicamente el INE.");
+        }
+        return { ...normalized, frontFields, backFields, mrzLines };
+    }
     throw identityServiceError(404, "IDENTITY_SERVICE_UNKNOWN", "Este servicio no esta disponible en esta ruta.");
 };
 
@@ -308,8 +345,92 @@ const readVerificamex = async (serviceId, input, timeoutSeconds, env, deps) => {
     return { checked: true, valid: result.satValid, registeredName: result.satValid ? clean(result.registeredName) : null };
 };
 
+const readPerfectFlowInternal = (serviceId, input) => {
+    if (serviceId === "name_matching") {
+        const comparison = compareNames(input.expectedName, input.receivedName);
+        const minorDifference = isMinorNameDifference(comparison);
+        return {
+            match: comparison.match === true,
+            decision: comparison.decision,
+            score: comparison.score,
+            reason: comparison.reason,
+            mode: input.mode,
+            minorSpellingDifference: minorDifference,
+            algorithmVersion: comparison.algorithmVersion,
+            expectedName: comparison.expectedName,
+            receivedName: comparison.receivedName,
+            details: {
+                matchedTokens: comparison.matchedTokens,
+                missingTokens: comparison.missingTokens,
+                unexpectedTokens: comparison.unexpectedTokens,
+                approximateMatches: comparison.approximateMatches,
+                joinedTokens: comparison.joinedTokens,
+                warnings: comparison.warnings
+            }
+        };
+    }
+    if (serviceId === "ine_document_math") {
+        const mrzValidation = input.mrzLines.length ? validateIneMrzCheckDigits(input.mrzLines) : null;
+        const back = {
+            ...(input.backFields || {}),
+            ...(mrzValidation?.mrzBirthYYMMDD && !input.backFields?.birthDateYYMMDD ? { birthDateYYMMDD: mrzValidation.mrzBirthYYMMDD } : {}),
+            ...(mrzValidation?.mrzExpiryYear && !input.backFields?.mrzExpiryYear ? { mrzExpiryYear: mrzValidation.mrzExpiryYear } : {})
+        };
+        const cross = crossValidateIneSides({ front: input.frontFields || {}, back, mrzInfo: mrzValidation });
+        const validations = {
+            ...cross,
+            mrzCheckDigits: mrzValidation?.detected ? mrzValidation.mrzCheckDigitsValid : cross.mrzCheckDigits
+        };
+        let rfcRecalculado = null;
+        const f = input.frontFields || {};
+        if (f.nombres && (f.primer_apellido || f.apellidoPaterno) && (f.fecha_nacimiento || f.fechaNacimiento)) {
+            try {
+                const birthRaw = String(f.fecha_nacimiento || f.fechaNacimiento).trim();
+                const birthIso = /^\d{2}\/\d{2}\/\d{4}$/.test(birthRaw)
+                    ? birthRaw.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1")
+                    : birthRaw;
+                if (/^\d{4}-\d{2}-\d{2}$/.test(birthIso)) {
+                    const calc = generarRfc({
+                        nombres: String(f.nombres),
+                        apellidoPaterno: String(f.primer_apellido || f.apellidoPaterno),
+                        apellidoMaterno: String(f.segundo_apellido || f.apellidoMaterno || ""),
+                        fechaNacimiento: birthIso
+                    });
+                    rfcRecalculado = calc?.rfc || null;
+                }
+            } catch {
+                rfcRecalculado = null;
+            }
+        }
+        const ocrData = buildStructuredOcrPayload({
+            side: input.frontFields ? "front" : "back",
+            fields: input.frontFields || input.backFields || {},
+            validations,
+            mrzLines: input.mrzLines
+        });
+        const checks = [validations.curpCheckDigit, validations.mrzCheckDigits, validations.cruceFrenteReverso, validations.curpFrontBirthMatch]
+            .filter(v => typeof v === "boolean");
+        const valid = checks.length > 0 && checks.every(Boolean);
+        return {
+            valid,
+            curpCheckDigit: validations.curpCheckDigit ?? null,
+            mrzCheckDigits: validations.mrzCheckDigits ?? null,
+            cruceFrenteReverso: validations.cruceFrenteReverso ?? null,
+            curpFrontBirthMatch: validations.curpFrontBirthMatch ?? null,
+            rfcRecalculado: rfcRecalculado || ocrData?.rfcRecalculado || null,
+            inconsistentFields: Array.isArray(ocrData?.camposConInconsistencia) ? ocrData.camposConInconsistencia : [],
+            mrzValidation,
+            validations
+        };
+    }
+    throw identityServiceError(404, "IDENTITY_SERVICE_UNKNOWN", "Servicio interno no reconocido.");
+};
+
 export const executeStandaloneIdentityProvider = async ({ serviceId, provider, input, timeoutSeconds }, deps = {}) => {
     const env = deps.env || process.env;
+    if (provider === "perfectflow" && ["name_matching", "ine_document_math"].includes(serviceId)) {
+        return readPerfectFlowInternal(serviceId, input);
+    }
     if (!standaloneIdentityConfiguration(env)[serviceId]?.[provider]) throw identityServiceError(503, "IDENTITY_PROVIDER_NOT_CONFIGURED", "Proveedor sin configuracion local.", { requestNotSentConfirmed: true });
     if (provider === "perfect_flow_ocr") {
         return executeInternalIneOcr(
@@ -317,6 +438,14 @@ export const executeStandaloneIdentityProvider = async ({ serviceId, provider, i
             { ...deps, env }
         );
     }
+    if (provider === "perfect_flow_liveness" && serviceId === "face_comparison") {
+        return executeInternalFaceComparison(
+            { sourceImage: input.sourceImage, targetImage: input.targetImage, timeoutSeconds },
+            { ...deps, env }
+        );
+    }
     if (provider === "aws") return readAws(serviceId, input, timeoutSeconds, env, deps);
-    return readVerificamex(serviceId, input, timeoutSeconds, env, deps);
+    if (provider === "apimarket") return readApiMarket(serviceId, input, timeoutSeconds, env, deps);
+    if (provider === "verificamex") return readVerificamex(serviceId, input, timeoutSeconds, env, deps);
+    throw identityServiceError(503, "IDENTITY_PROVIDER_NOT_CONFIGURED", "Proveedor no disponible.", { requestNotSentConfirmed: true });
 };

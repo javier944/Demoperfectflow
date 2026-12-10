@@ -9,9 +9,9 @@ import jwt from "jsonwebtoken";
 const secret = "bridge-test-" + "a".repeat(48);
 const jwtSecret = "synthetic-jwt-secret-at-least-32-characters";
 const userId = "507f1f77bcf86cd799439011";
-const supported = { ine_ocr_front: ["aws", "verificamex"], ine_ocr_back: ["aws", "verificamex"],
+const supported = { ine_ocr_front: ["aws", "verificamex", "apimarket"], ine_ocr_back: ["aws", "verificamex", "apimarket"],
     face_comparison: ["aws", "verificamex"], face_liveness: ["aws"], ine_nominal: ["verificamex"],
-    curp_renapo: ["verificamex"], fiscal_rfc_validation: ["verificamex"] };
+    curp_renapo: ["verificamex", "apimarket"], fiscal_rfc_validation: ["verificamex", "apimarket"] };
 const services = Object.fromEntries(Object.entries(supported).map(([id, choices]) =>
     [id, { enabled: false, primaryProvider: choices[0], fallbackProvider: null, timeoutSeconds: 20 }]));
 const configured = Object.fromEntries(Object.entries(supported).map(([id, choices]) =>
@@ -32,7 +32,8 @@ const upstream = createServer(async (req, res) => {
     if (mode === "malformed") return res.end(JSON.stringify({ success: true, data: {} }));
     const clientId = mode === "wrongClient" ? "other" : url.searchParams.get("clientId");
     res.end(JSON.stringify({ success: true, code: "IDENTITY_SERVICE_POLICY", privateValue: "PRIVATE_TEST",
-        requestId: "upstream", data: { policy: { clientId, version: body ? 1 : 0, services: body?.settings.services || services, secret: "PRIVATE_TEST" },
+        requestId: "upstream", data: { policy: { clientId, version: body ? 1 : 0, services: body?.settings.services || services,
+            allowTrustedOcrAutoReplace: body?.settings?.allowTrustedOcrAutoReplace === true, secret: "PRIVATE_TEST" },
             supported, configured, warnings: [], internalSecret: "PRIVATE_TEST" } }));
 });
 upstream.listen(0, "127.0.0.1");
@@ -77,6 +78,8 @@ test("lectura requiere acceso y comercio explícito y nunca expone secretos/prop
         assert.equal(response.status, 200);
         const body = await response.json();
         assert.equal(body.data.policy.clientId, "merchant-a");
+        assert.ok(body.data.supported.curp_renapo.includes("apimarket"));
+        assert.equal(body.data.configured.curp_renapo.apimarket, true);
         assert.equal(body.upstreamRequestId, "upstream");
         assert.equal(body.requestId, response.headers.get("x-request-id"));
         assert(!JSON.stringify(body).includes("PRIVATE_TEST"));
@@ -109,7 +112,18 @@ test("guardar sólo admin y actor autenticado, versión y referencia se preserva
     assert.equal(call.body.settings.changeId, change.changeId);
     assert.equal(call.body.settings.reason, change.reason);
     assert.equal(call.body.settings.services.ine_ocr_front.enabled, true);
+    assert.equal(call.body.settings.allowTrustedOcrAutoReplace, false);
     assert.equal(call.url.searchParams.get("clientId"), "merchant-a");
+
+    assert.equal((await put("?clientId=merchant-a", { ...change, allowTrustedOcrAutoReplace: "si" })).status, 400);
+    const allowedRes = await put("?clientId=merchant-a", { ...change, changeId: randomUUID(), allowTrustedOcrAutoReplace: true,
+        services: { ...change.services, curp_renapo: { ...services.curp_renapo, enabled: true, primaryProvider: "apimarket", fallbackProvider: "verificamex" } } });
+    assert.equal(allowedRes.status, 200);
+    const allowedBody = await allowedRes.json();
+    assert.equal(allowedBody.data.policy.allowTrustedOcrAutoReplace, true);
+    assert.equal(allowedBody.data.policy.services.curp_renapo.primaryProvider, "apimarket");
+    assert.equal(allowedBody.data.policy.services.curp_renapo.fallbackProvider, "verificamex");
+    assert.equal(calls.at(-1).body.settings.allowTrustedOcrAutoReplace, true);
 });
 
 test("respuesta incompleta, alcance incorrecto y conflicto no se muestran como guardado", async () => {

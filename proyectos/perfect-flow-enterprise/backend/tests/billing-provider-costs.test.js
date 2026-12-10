@@ -47,8 +47,11 @@ test("sin operaciones no presenta consumo cero; el cero externo observado se con
 
 test("tarifario por flujo conserva alternativas e importe híbrido exacto, sin mezclar tarifas de referencia y vigentes", () => {
     const flows = buildProviderReferenceFlows(new Map());
-    assert.equal(flows.length, 27);
-    assert.equal(new Set(flows.map(row => row.eventType)).size, 18);
+    assert.equal(flows.length, 40);
+    const apiMarketFlows = flows.filter(row => row.providerLabel === "API Market");
+    assert.equal(apiMarketFlows.length, 4);
+    assert.ok(apiMarketFlows.every(row => row.referenceUsd === null && row.currentUsd === null));
+    assert.equal(new Set(flows.map(row => row.eventType)).size, 25);
     const hybrid = rows => rows.find(row => row.id === "pld_identity_verification_aws:hybrid");
     assert.equal(hybrid(flows).referenceUsd, 0.292038);
     assert.equal(hybrid(flows).referenceMxn, 5.727654);
@@ -380,8 +383,9 @@ test("HTTP tarifario completo aun sin consumo; aplicación masiva sólo admin, c
     const report = (await contract("GET",reportPath)).body.data;
     assert.equal(report.total,0);
     assert.equal(report.totals.consumptionStatus,"no_activity");
-    assert.equal(report.rates.length,19);
-    assert.equal(report.referenceFlows.length,27);
+    assert.equal(report.rates.length,25);
+    assert.equal(report.rates.filter(row=>row.provider==="apimarket" && row.referenceUsd===null).length,4);
+    assert.equal(report.referenceFlows.length,40);
     assert.deepEqual(report.referenceExchangeRate,{mxnPerUsd:19.6127,date:"2026-12-03"});
     assert.equal(report.rates.find(row=>row.service==="identity_integral").referenceMxn,17.85);
     assert.equal(report.rates.find(row=>row.provider==="aws" && row.service==="ine_ocr_front").referenceMxn,0.029419);
@@ -389,22 +393,22 @@ test("HTTP tarifario completo aun sin consumo; aplicación masiva sólo admin, c
         version:1,unitCostMicros:25000,active:true,effectiveAt:past,reason:"Tarifa producción preservada",createdBy:"cost-fixture" });
     const applied = await contract("POST",applyPath,input);
     assert.equal(applied.status,200);
-    assert.equal(applied.body.data.created.length,17);
+    assert.equal(applied.body.data.created.length,19);
     assert.ok(applied.body.data.created.every(row=>row.version===1 && row.active));
-    assert.deepEqual(applied.body.data.skipped.map(row=>row.status).sort(),["already_configured","reference_unavailable"]);
+    assert.deepEqual(applied.body.data.skipped.map(row=>row.status).sort(),["already_configured",...Array(5).fill("reference_unavailable")]);
     assert.deepEqual(applied.body.data.failed,[]);
     const rows = store.list("billingproviderrates");
-    assert.equal(rows.filter(row=>row.clientId==="merchant-a" && row.environment==="development").length,19);
+    assert.equal(rows.filter(row=>row.clientId==="merchant-a" && row.environment==="development").length,21);
     assert.equal(rows.find(row=>row.environment==="production").unitCostMicros,25000);
-    const saved = rows.filter(row=>row.clientId==="merchant-a" && row.service==="face_liveness");
+    const saved = rows.filter(row=>row.clientId==="merchant-a" && row.provider==="aws" && row.service==="face_liveness");
     assert.equal(saved.length,2);
     assert.equal(saved.find(row=>row.version===2).active,false);
-    assert.equal(rows.some(row=>row.provider==="stp"),false);
+    assert.equal(rows.some(row=>row.provider==="stp" || row.provider==="apimarket"),false);
     assert.equal(rows.some(row=>row.clientId==="merchant-b"),false);
     const again = await contract("POST",applyPath,input);
     assert.equal(again.body.data.created.length,0);
-    assert.equal(again.body.data.skipped.length,19);
-    assert.equal(rows.length,20);
+    assert.equal(again.body.data.skipped.length,25);
+    assert.equal(rows.length,22);
     assert.equal(store.list("billingusdrates").length,0);
     assert.equal(store.list("billingusdclosingevents").length,0);
 });
@@ -414,7 +418,7 @@ test("aplicación masiva maneja carrera de versión y fallo parcial sin sobrescr
     const body = { clientId:"merchant-b",reason:"Aplicar referencias iniciales sin sobrescribir" };
     let conflict = false;
     BillingProviderRate.create = async input => {
-        if (input.clientId === "merchant-b" && input.service === "face_liveness" && !conflict) {
+        if (input.clientId === "merchant-b" && input.provider === "aws" && input.service === "face_liveness" && !conflict) {
             conflict = true;
             await create({ ...input, unitCostMicros: 38000, reason:"Tarifa concurrente preservada" });
             throw Object.assign(new Error("duplicate"), { code:11000 });
@@ -425,10 +429,10 @@ test("aplicación masiva maneja carrera de versión y fallo parcial sin sobrescr
     try {
         const result = await contract("POST","/api/billing/provider-rates/apply-references",body);
         assert.equal(result.status,200);
-        assert.equal(result.body.data.created.length,16);
+        assert.equal(result.body.data.created.length,18);
         assert.ok(result.body.data.skipped.some(row=>row.service==="face_liveness" && row.status==="conflict"));
         assert.deepEqual(result.body.data.failed,[{provider:"aws",service:"ine_ocr_back",status:"failed"}]);
-        const saved = store.list("billingproviderrates").filter(row=>row.clientId==="merchant-b" && row.service==="face_liveness");
+        const saved = store.list("billingproviderrates").filter(row=>row.clientId==="merchant-b" && row.provider==="aws" && row.service==="face_liveness");
         assert.equal(saved.length,1);
         assert.equal(saved[0].unitCostMicros,38000);
     } finally {
@@ -438,7 +442,7 @@ test("aplicación masiva maneja carrera de versión y fallo parcial sin sobrescr
     assert.equal(retry.status,200);
     assert.equal(retry.body.data.created.length,1);
     assert.equal(retry.body.data.created[0].service,"ine_ocr_back");
-    assert.equal(retry.body.data.skipped.length,18);
+    assert.equal(retry.body.data.skipped.length,24);
     assert.deepEqual(retry.body.data.failed,[]);
 });
 
@@ -497,4 +501,64 @@ test("OCR interno propio ($0.00 externo) y respaldo AWS registran eventType dist
     assert.equal(find(report, "ocr-aws-2").estimatedCostUsd, 0.0015);
     assert.equal(find(report, "ocr-aws-2").fallbackUsed, true);
     assert.equal(find(report, "ocr-aws-2").marginUsd, 0.0985);
+});
+test("API Market costo observado, sin precio inventado y respaldo sin duplicar cargo", () => {
+    const op = event("market", "identity_curp_renapo", {
+        referenceType: "standalone_identity_operation", referenceId: "market-op",
+        providerExecution: { providerMode: "standalone", fallbackUsed: true, steps: [
+            step("verificamex", "curp_renapo", "not_sent"), step("apimarket", "curp_renapo")
+        ]}
+    });
+    const unknown = build({ events: [op] });
+    assert.equal(unknown.rows[0].estimatedCostUsd, null);
+    const report = build({ events: [op], rates: [rate("apimarket", "curp_renapo", 100000)] });
+    assert.equal(report.rows[0].estimatedCostUsd, 0.1);
+});
+
+test("Biometria interna ONNX ($0.00 externo) y respaldo AWS registran eventos y costos separados", () => {
+    const liveOk = event("live-int-1", "identity_face_liveness_internal", {
+        referenceType: "standalone_identity_session", referenceId: "live-sess-1",
+        verificationSource: "perfect_flow_liveness", status: "billable",
+        providerExecution: { providerMode: "standalone", fallbackUsed: false, steps: [
+            { ...step("perfect_flow_liveness", "face_liveness"), engine: "perfect_flow_liveness" }
+        ] }
+    });
+    const cmpOk = event("cmp-int-1", "identity_face_comparison_internal", {
+        referenceType: "standalone_identity_operation", referenceId: "cmp-op-1",
+        verificationSource: "perfect_flow_liveness", status: "billable",
+        providerExecution: { providerMode: "standalone", fallbackUsed: false, steps: [
+            { ...step("perfect_flow_liveness", "face_comparison"), engine: "perfect_flow_liveness" }
+        ] }
+    });
+    const cmpFallback = event("cmp-aws-2", "identity_face_comparison_aws", {
+        referenceType: "standalone_identity_operation", referenceId: "cmp-op-2",
+        verificationSource: "aws", status: "billable",
+        providerExecution: { providerMode: "standalone", fallbackUsed: true, steps: [
+            { ...step("perfect_flow_liveness", "face_comparison", "failed"), engine: "perfect_flow_liveness" },
+            step("aws", "face_comparison", "accepted")
+        ] }
+    });
+    const report = build({
+        events: [liveOk, cmpOk, cmpFallback],
+        rates: [
+            rate("perfect_flow_liveness", "face_liveness", 0),
+            rate("perfect_flow_liveness", "face_comparison", 0),
+            rate("aws", "face_comparison", 1000)
+        ],
+        sales: new Map([["live-int-1", 0.25], ["cmp-int-1", 0.15], ["cmp-aws-2", 0.15]])
+    });
+    assert.equal(find(report, "live-int-1").estimatedCostUsd, 0);
+    assert.equal(find(report, "live-int-1").marginUsd, 0.25);
+    assert.equal(find(report, "cmp-int-1").estimatedCostUsd, 0);
+    assert.equal(find(report, "cmp-int-1").marginUsd, 0.15);
+    assert.equal(find(report, "cmp-aws-2").estimatedCostUsd, 0.001);
+    assert.equal(find(report, "cmp-aws-2").fallbackUsed, true);
+
+    const filtered = build({
+        events: [liveOk, cmpOk, cmpFallback],
+        rates: [rate("perfect_flow_liveness", "face_liveness", 0), rate("perfect_flow_liveness", "face_comparison", 0)],
+        filters: { provider: "perfect_flow_liveness", engine: "perfect_flow_liveness" }
+    });
+    assert.equal(filtered.rows.length, 3);
+    assert.equal(filtered.totals.estimatedCostUsd, 0);
 });

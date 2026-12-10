@@ -27,7 +27,7 @@ export async function refreshCustomerRisk(identity) {
             evaluation.score = null;
             evaluation.status = "partial";
         }
-        if (metrics && !metrics.depositHistoryCount && !metrics.recentRequests && !metrics.clabesCount && !metrics.trustedRfcAvailable && !metrics.sharedDeviceAvailable && !metrics.sharedIpAvailable && !metrics.sharedMacAvailable) {
+        if (metrics && !metrics.depositHistoryCount && !metrics.recentRequests && !metrics.clabesCount && !metrics.trustedRfcAvailable && !metrics.sharedIpAvailable) {
             evaluation.score = null;
             evaluation.status = "partial";
         }
@@ -39,7 +39,7 @@ export async function refreshCustomerRisk(identity) {
         evaluation.policy = policy.settings;
         evaluation.policyVersion = policy.version;
         evaluation.metrics = metrics;
-        const signature = createHash("sha256").update(JSON.stringify([policy.version, evaluation.score, evaluation.status, evaluation.action, evaluation.rules.filter(rule => rule.code !== "shared_mac" || policy.settings.rules?.sharedMac?.enabled).map(rule => [rule.code, rule.state, rule.points]), metrics?.depositCents, metrics?.pendingCents, metrics?.paidCents, metrics?.approvedCents, metrics?.amountCents, metrics?.relatedDepositId, metrics?.sharedPlayers, metrics?.sharedRfcProfiles, metrics?.sharedDeviceProfiles, metrics?.sharedIpProfiles, metrics?.sharedDeviceFingerprint, metrics?.sharedIpFingerprint, profile.webSiteKycStatus, metrics?.depositSources, metrics?.clabesCount, metrics?.unknownWithdrawals, metrics?.depositsCount, metrics?.recentRequests, metrics?.recentDepositsCount, transaction?.sessionId, ...(policy.settings.rules?.sharedMac?.enabled ? [metrics?.sharedMacProfiles, metrics?.sharedMacFingerprint] : [])])).digest("hex");
+        const signature = createHash("sha256").update(JSON.stringify([policy.version, evaluation.score, evaluation.status, evaluation.action, evaluation.rules.map(rule => [rule.code, rule.state, rule.points]), metrics?.depositCents, metrics?.pendingCents, metrics?.paidCents, metrics?.approvedCents, metrics?.amountCents, metrics?.relatedDepositId, metrics?.sharedPlayers, metrics?.sharedRfcProfiles, metrics?.sharedIpProfiles, metrics?.sharedIpFingerprint, profile.webSiteKycStatus, metrics?.depositSources, metrics?.clabesCount, metrics?.unknownWithdrawals, metrics?.depositsCount, metrics?.recentRequests, metrics?.recentDepositsCount, transaction?.sessionId])).digest("hex");
         if (profile.riskFingerprint !== signature) {
             const previous = profile.customerRiskScore ?? null;
             profile.riskRevision = (profile.riskRevision || 0) + 1;

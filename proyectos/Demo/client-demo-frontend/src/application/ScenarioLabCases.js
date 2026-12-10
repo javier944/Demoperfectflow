@@ -22,12 +22,8 @@ export const defaultRiskSample = () => ({
     minutesSinceDeposit: 60,
     trustedRfcAvailable: false,
     sharedRfcProfiles: 0,
-    sharedDeviceAvailable: false,
-    sharedDeviceProfiles: 0,
     sharedIpAvailable: false,
     sharedIpProfiles: 0,
-    sharedMacAvailable: false,
-    sharedMacProfiles: 0,
     accountHasApprovedWithdrawal: false,
     accountHasPaidWithdrawal: false,
     accountApprovedMaximum: 0,
@@ -67,12 +63,8 @@ export const riskFieldGroups = [
     {
         label: "Señales opcionales de registro y juego",
         fields: [
-            ["sharedDeviceAvailable", "Identificador de dispositivo disponible", "boolean"],
-            ["sharedDeviceProfiles", "Otros perfiles con el identificador", "integer"],
-            ["sharedIpAvailable", "IP disponible", "boolean"],
-            ["sharedIpProfiles", "Otros perfiles con la IP", "integer"],
-            ["sharedMacAvailable", "MAC declarada disponible", "boolean"],
-            ["sharedMacProfiles", "Otros perfiles con la MAC", "integer"],
+            ["sharedIpAvailable", "IP de registro o juego disponible", "boolean"],
+            ["sharedIpProfiles", "Otros perfiles con la misma IP", "integer"],
         ],
     },
     {

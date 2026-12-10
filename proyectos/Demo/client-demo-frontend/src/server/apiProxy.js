@@ -10,7 +10,7 @@ const allowedResponseHeaders = [
     "content-type", "cache-control", "x-request-id", "retry-after", "x-demo-session", "set-cookie",
     "content-security-policy", "x-frame-options", "referrer-policy", "cross-origin-resource-policy", "permissions-policy"
 ];
-const bankPortalPaths = /^\/(?:withdrawal|account-verification|withdrawal-api|account-verification-api|identity-liveness|identity-liveness-api|identity-session|identity-session-api|identity-session-assets|shared|portal-assets|withdrawal-assets|withdrawal-liveness-assets|identity-liveness-assets|account-verification-assets)\//;
+const bankPortalPaths = /^\/(?:withdrawal|account-verification|withdrawal-api|account-verification-api|identity-liveness|identity-liveness-api|identity-session|kyc-session|identity-session-api|identity-session-assets|shared|portal-assets|withdrawal-assets|withdrawal-liveness-assets|identity-liveness-assets|account-verification-assets)\//;
 
 function sendBackendUnavailable(res) {
     if (res.headersSent) {

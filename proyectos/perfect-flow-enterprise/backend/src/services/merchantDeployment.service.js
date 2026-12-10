@@ -1,5 +1,5 @@
 import { listDeploymentAddresses, assertDeploymentAddresses } from "./deploymentAddresses.service.js";
-import { validateAwsLivenessInstallation } from "./installationEnvironment.service.js";
+import { validateAwsLivenessInstallation, validateInternalServicesInstallation } from "./installationEnvironment.service.js";
 import { createHash } from "node:crypto";
 import { MongoClient } from "mongodb";
 import mongoose from "mongoose";
@@ -51,7 +51,8 @@ export const getDeploymentStatus = (clientId, record) => ({
     apiUrl: record?.apiUrl || null, apiPublicUrl: record?.apiPublicUrl || null, backofficeUrl: record?.backofficeUrl || null, backofficeOrigin: record?.backofficeOrigin || null,
     reportDatabase: record?.reportDatabase || null, backofficeDatabase: record?.backofficeDatabase || null, reportConfigured: Boolean(record?.reportingUri),
     infrastructureConfigured: Boolean(record?.infrastructureSecret), updatedAt: record?.updatedAt || null,
-    awsLiveness: validateAwsLivenessInstallation({}, deploymentEnvironment(), record || {})
+    awsLiveness: validateAwsLivenessInstallation({}, deploymentEnvironment(), record || {}),
+    internalServices: validateInternalServicesInstallation({}, deploymentEnvironment(), record || {})
 });
 
 export const findDeployment = clientId => MerchantDeployment.findOne({ clientId, environment: deploymentEnvironment() }).lean();
@@ -97,6 +98,7 @@ export async function configureDeployment(clientId, input, operator) {
     if (!await MerchantCompany.exists({ clientId, active: true })) throw controlled("Comercio no encontrado o inactivo.", "COMPANY_NOT_FOUND", 404);
     const previous = await findDeployment(clientId);
     const awsLiveness = validateAwsLivenessInstallation(input, input.environment, previous || {});
+    const internalServices = validateInternalServicesInstallation(input, input.environment, previous || {});
     const apiUrl = serviceOrigin(input.apiUrl || previous?.apiUrl);
     if (previous && previous.apiUrl !== apiUrl && !input.infrastructureSecret) throw controlled("Una API nueva requiere su propia clave de infraestructura.", "DEPLOYMENT_SECRET_REQUIRED");
     const backofficeUrl = input.backofficeUrl ? serviceOrigin(input.backofficeUrl) : previous?.backofficeUrl;
@@ -136,7 +138,7 @@ export async function configureDeployment(clientId, input, operator) {
     if (bridge.data.databaseIdentity !== report.identity) throw controlled("La API y la URI de reportes no corresponden a la misma base operativa.", "DEPLOYMENT_DATABASE_MISMATCH", 409);
     if (bridge.data.deploymentClientId !== clientId && !(allowedLegacyClients().includes(clientId) && !bridge.data.deploymentClientId && legacyApi && apiUrl === serviceOrigin(legacyApi))) throw controlled("Configura PERFECT_FLOW_DEPLOYMENT_CLIENT_ID con este comercio en su API.", "DEPLOYMENT_CLIENT_MISMATCH", 409);
     const now = new Date();
-    const values = { apiUrl, apiPublicUrl, addressKeys, ...(backofficeUrl ? { backofficeUrl } : {}), ...(backofficeOrigin ? { backofficeOrigin } : {}), reportDatabase: report.database, reportIdentity: report.identity, ...(backoffice ? { backofficeIdentity: backoffice.identity, backofficeDatabase: backoffice.database } : {}), reportingUri: encryptBackofficeSecret(uri), infrastructureSecret: encryptBackofficeSecret(secret), ...awsLiveness, updatedAt: now, updatedBy: operator };
+    const values = { apiUrl, apiPublicUrl, addressKeys, ...(backofficeUrl ? { backofficeUrl } : {}), ...(backofficeOrigin ? { backofficeOrigin } : {}), reportDatabase: report.database, reportIdentity: report.identity, ...(backoffice ? { backofficeIdentity: backoffice.identity, backofficeDatabase: backoffice.database } : {}), reportingUri: encryptBackofficeSecret(uri), infrastructureSecret: encryptBackofficeSecret(secret), ...awsLiveness, ...internalServices, updatedAt: now, updatedBy: operator };
     const record = await MerchantDeployment.findOneAndUpdate({ clientId, environment: input.environment }, { $set: values, $setOnInsert: { createdAt: now, clientId, environment: input.environment } }, { upsert: true, new: true, runValidators: true }).lean();
     await closeIdlePools(true);
     return getDeploymentStatus(clientId, record);

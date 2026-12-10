@@ -38,7 +38,7 @@ test("PLD real: el borrador abre con KYC y el expediente vigente se reutiliza", 
         const response = await fetch(base + path, { method: body ? "POST" : "GET", headers, ...(body ? { body: JSON.stringify(body) } : {}) });
         return { status: response.status, data: await response.json() };
     };
-    const payload = { websiteUsernameId: owner.websiteUsernameId, customerName: name, withdrawalAmount: 100, currency: "MXN", webSiteKycStatus: "verified" };
+    const payload = { websiteUsernameId: owner.websiteUsernameId, customerName: name, withdrawalAmount: 100, currency: "MXN", webSiteKycStatus: "verified", gameIp: "198.51.100.20" };
     try {
         await seedMerchant(owner.clientId, key);
         let result = await request("/api/v1/withdrawals/session", payload);

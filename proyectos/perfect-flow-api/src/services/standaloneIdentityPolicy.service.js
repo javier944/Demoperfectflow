@@ -2,15 +2,17 @@ import { createHash } from "node:crypto";
 import StandaloneIdentityServicePolicy from "../models/StandaloneIdentityServicePolicy.js";
 import { getIdentityProviderConfiguration } from "../utils/identityProviderConfiguration.js";
 import { isInternalIneOcrConfigured } from "./internalIneOcr.service.js";
+import { isInternalFaceLivenessConfigured } from "./internalFaceLiveness.service.js";
+import { isApiMarketConfigured } from "./apimarketIdentity.service.js";
 
 export const STANDALONE_IDENTITY_SERVICES = Object.freeze({
-    ine_ocr_front: Object.freeze(["aws", "verificamex", "perfect_flow_ocr"]),
-    ine_ocr_back: Object.freeze(["aws", "verificamex", "perfect_flow_ocr"]),
-    face_comparison: Object.freeze(["aws", "verificamex"]),
-    face_liveness: Object.freeze(["aws"]),
+    ine_ocr_front: Object.freeze(["aws", "verificamex", "perfect_flow_ocr", "apimarket"]),
+    ine_ocr_back: Object.freeze(["aws", "verificamex", "perfect_flow_ocr", "apimarket"]),
+    face_comparison: Object.freeze(["aws", "verificamex", "perfect_flow_liveness"]),
+    face_liveness: Object.freeze(["aws", "perfect_flow_liveness"]),
     ine_nominal: Object.freeze(["verificamex"]),
-    curp_renapo: Object.freeze(["verificamex"]),
-    fiscal_rfc_validation: Object.freeze(["verificamex"])
+    curp_renapo: Object.freeze(["verificamex", "apimarket"]),
+    fiscal_rfc_validation: Object.freeze(["verificamex", "apimarket"])
 });
 
 export const identityServiceError = (status, code, message, extra = {}) =>
@@ -35,6 +37,7 @@ export const standaloneIdentityConfiguration = (env = process.env) => {
     const awsOcrReady = keyConfigured && config.awsOcrReady === true;
     const verificamexReady = keyConfigured && config.verificamex;
     const internalOcrReady = keyConfigured && isInternalIneOcrConfigured(env);
+    const internalLivenessReady = keyConfigured && isInternalFaceLivenessConfigured(env);
     return Object.fromEntries(Object.entries(STANDALONE_IDENTITY_SERVICES).map(([id, providers]) => [
         id, {
             aws: providers.includes("aws") && (
@@ -43,7 +46,9 @@ export const standaloneIdentityConfiguration = (env = process.env) => {
                     : (id === "ine_ocr_front" || id === "ine_ocr_back") ? awsOcrReady : awsDocumentReady
             ),
             verificamex: providers.includes("verificamex") && verificamexReady,
-            ...(providers.includes("perfect_flow_ocr") ? { perfect_flow_ocr: internalOcrReady } : {})
+            ...(providers.includes("apimarket") ? { apimarket: keyConfigured && isApiMarketConfigured(env) } : {}),
+            ...(providers.includes("perfect_flow_ocr") ? { perfect_flow_ocr: internalOcrReady } : {}),
+            ...(providers.includes("perfect_flow_liveness") ? { perfect_flow_liveness: internalLivenessReady } : {})
         }
     ]));
 };
@@ -63,7 +68,13 @@ const policyView = (clientId, row, env) => {
         if (settings.enabled && settings.fallbackProvider && !configured[id]?.[settings.fallbackProvider]) warnings.push(id + ": respaldo sin configuracion local.");
     }
     return {
-        policy: { clientId, version: row?.version || 0, services, changedAt: row?.changedAt || null },
+        policy: {
+            clientId,
+            version: row?.version || 0,
+            services,
+            allowTrustedOcrAutoReplace: row?.allowTrustedOcrAutoReplace === true,
+            changedAt: row?.changedAt || null
+        },
         supported: STANDALONE_IDENTITY_SERVICES, configured, warnings
     };
 };
@@ -105,8 +116,15 @@ export const saveStandaloneIdentityPolicy = async (clientId, input, actor, conte
         !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(input?.changeId || "") ||
         reason.length < 10 || reason.length > 500) throw invalid("Indica version, referencia y motivo del cambio.");
     const services = normalizeStandaloneIdentityServices(input.services, env);
+    if (input?.allowTrustedOcrAutoReplace !== undefined && typeof input.allowTrustedOcrAutoReplace !== "boolean") {
+        throw invalid("Indica un valor booleano para el reemplazo automatico con OCR.");
+    }
+    const allowTrustedOcrAutoReplace = input?.allowTrustedOcrAutoReplace === true;
+    if (allowTrustedOcrAutoReplace && services.ine_ocr_front?.enabled !== true) {
+        throw invalid("Habilita OCR frontal del INE para permitir el reemplazo automatico con OCR.");
+    }
     const operator = { userId: actor.userId, username: actor.username, role: actor.role };
-    const payloadHash = createHash("sha256").update(JSON.stringify([input.expectedVersion, services, reason, operator])).digest("hex");
+    const payloadHash = createHash("sha256").update(JSON.stringify([input.expectedVersion, services, allowTrustedOcrAutoReplace, reason, operator])).digest("hex");
     const replay = await store.findOne({ clientId, changeId: input.changeId }).lean();
     const conflict = () => identityServiceError(409, "IDENTITY_SERVICE_VERSION_CONFLICT", "La configuracion cambio. Recarga antes de guardar.");
     if (replay) {
@@ -115,9 +133,10 @@ export const saveStandaloneIdentityPolicy = async (clientId, input, actor, conte
     }
     const current = await readStandaloneIdentityPolicy(clientId, env, store);
     if (current.policy.version !== input.expectedVersion) throw conflict();
-    if (JSON.stringify(current.policy.services) === JSON.stringify(services)) return current;
+    if (JSON.stringify(current.policy.services) === JSON.stringify(services) &&
+        current.policy.allowTrustedOcrAutoReplace === allowTrustedOcrAutoReplace) return current;
     try {
-        const row = await store.create({ clientId, version: input.expectedVersion + 1, services, changeId: input.changeId,
+        const row = await store.create({ clientId, version: input.expectedVersion + 1, services, allowTrustedOcrAutoReplace, changeId: input.changeId,
             payloadHash, actor: operator, reason, requestId: context.requestId || null, changedAt: new Date() });
         return policyView(clientId, row, env);
     } catch (error) {

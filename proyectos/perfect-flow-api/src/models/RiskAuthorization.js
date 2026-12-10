@@ -24,7 +24,7 @@ const schema = new Schema({
     revokedAt: { type: Date, default: null },
     revokedBy: { type: String, default: null },
     revokedReason: { type: String, default: null },
-    metricLimits: { type: new Schema({ rfcFingerprint: String, sharedRfcFingerprint: String, sharedClabeFingerprint: String, sharedDeviceFingerprint: String, sharedIpFingerprint: String, sharedMacFingerprint: String, exposureCents: Number, ratio: Number, sharedPlayers: Number, sharedRfcProfiles: Number, sharedDeviceProfiles: Number, sharedIpProfiles: Number, sharedMacProfiles: Number, recentRequests: Number, recentDepositsCount: Number, recentDepositCents: Number, minutesSinceDeposit: Number }, { _id: false }), default: () => ({}) }
+    metricLimits: { type: new Schema({ rfcFingerprint: String, sharedRfcFingerprint: String, sharedClabeFingerprint: String, sharedIpFingerprint: String, exposureCents: Number, ratio: Number, sharedPlayers: Number, sharedRfcProfiles: Number, sharedIpProfiles: Number, recentRequests: Number, recentDepositsCount: Number, recentDepositCents: Number, minutesSinceDeposit: Number }, { _id: false }), default: () => ({}) }
 }, { collection: "riskauthorizations", timestamps: true, versionKey: false });
 schema.index({ clientId: 1, websiteUsernameId: 1, active: 1, clabe: 1, currency: 1 });
 export default model("RiskAuthorization", schema);

@@ -21,9 +21,14 @@ test("Certeza y validación bancaria no se mezclan", () => {
     assert.ok(external.errors.includes("503 STP_NOT_CONFIGURED"));
 });
 
-test("La ruta de auditoría no se presenta como autorización bancaria", () => {
-    const audit = endpointById.get("cuentas-compartidas");
-    assert.equal(audit.method, "GET");
-    assert.equal(audit.request, null);
-    assert.match(audit.purpose, /no aprueba ni bloquea/i);
+test("La consulta de retiro documenta la cuenta seleccionada aprobada y no publica rutas internas de backoffice", () => {
+    const consulta = endpointById.get("retiro-consultar");
+    assert.equal(consulta.method, "GET");
+    assert.equal(consulta.request, null);
+    assert.equal(consulta.response.status, "approved");
+    assert.equal(consulta.response.canWithdraw, true);
+    assert.ok(consulta.response.account?.clabe);
+    assert.equal(endpointById.has("cuentas-compartidas"), false);
+    assert.equal(endpointById.has("eventos-cliente"), false);
+    assert.equal(endpointById.has("riesgo-evaluar"), false);
 });

@@ -20,6 +20,7 @@
                 <span class="liveness-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                 <p>Consultando tu sesión...</p>
             </div>
+            <div id="handoff" class="liveness-panel liveness-handoff" hidden></div>
             <div id="intro" class="liveness-panel" hidden>
                 <h2>Confirma que estás presente</h2>
                 <p>Solo necesitas la cámara frontal. No se solicita tu INE ni subir fotos o videos.</p>
@@ -31,6 +32,7 @@
                 <p class="liveness-disclosure">La captura biométrica se procesa mediante un proveedor tecnológico externo. Perfect Flow conserva cifradas las imágenes de referencia y auditoría y el resultado de la prueba; no recibe el video completo.</p>
                 <label class="liveness-consent"><input id="consent" type="checkbox" /> Autorizo el tratamiento de mis datos biométricos para realizar esta prueba, de acuerdo con el aviso de privacidad del comercio.</label>
                 <button id="start" type="button" disabled>Iniciar prueba de vida</button>
+                <button id="backToMobile" type="button" class="secondary-button" hidden>Continuar en mi celular (código QR)</button>
             </div>
             <div id="detector" class="liveness-detector" hidden></div>
             <div id="result" class="liveness-panel liveness-result" hidden>
@@ -38,6 +40,7 @@
                 <h2 id="resultTitle"></h2>
                 <p id="resultMessage"></p>
                 <button id="check" type="button" hidden>Consultar resultado</button>
+                <button id="backToMobileResult" type="button" class="secondary-button" hidden>Continuar en mi celular (código QR)</button>
             </div>
         </section>
         <footer class="portal-brand">POWERED BY PERFECTFLOW</footer>

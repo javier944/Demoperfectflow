@@ -874,7 +874,7 @@ export async function applyProfileCorrectionAtomic({
         }
         const legacyMigration = legacyKyc(profile);
         const trustedOcrFlow = authorizationType === "trusted_ine_ocr" &&
-            riskPolicy?.settings?.withdrawalIdentityAutoReplaceFromOcr === true;
+            contracts?.policy?.allowTrustedOcrAutoReplace === true;
         if (legacyMigration && !trustedOcrFlow && (authorizationType !== "official_corroborated" || currentCorrection.source !== "withdrawal_identity")) {
             throw serviceError(409, "DEMO_SIMULATION_CORRECTION_FORBIDDEN", "Un perfil de simulación no puede autorizar correcciones reales de identidad.");
         }

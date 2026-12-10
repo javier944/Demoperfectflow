@@ -38,9 +38,7 @@ function sampleForRule(policy, ruleId) {
             return { sharedPlayers: example("sharedPlayers") };
         case "sharedRfc":
             return { trustedRfcAvailable: true, sharedRfcProfiles: example("sharedRfcMinimum") };
-        case "sharedDevice": return { sharedDeviceAvailable: true, sharedDeviceProfiles: example("sharedDeviceMinimum") };
         case "sharedIp": return { sharedIpAvailable: true, sharedIpProfiles: example("sharedIpMinimum") };
-        case "sharedMac": return { sharedMacAvailable: true, sharedMacProfiles: example("sharedMacMinimum") };
         case "requestFrequency":
             return { recentRequests: example("velocityCount") };
         case "quickWithdrawal":

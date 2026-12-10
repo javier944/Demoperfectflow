@@ -1,3 +1,39 @@
+## Estilo Xavier integral, matriz completa de sesiones/combinaciones, documentación rápida, Landing renovada y cierre de producción — 8 de diciembre de 2026
+
+Aplicado primero en la fuente oficial `Demoperfectflow/proyectos` (`perfect-flow-api`, `perfect-flow-enterprise`, `perfect-flow-backoffice`, `perfect-flow-liveness`, `Demo`, `landingPerfectFlow`, `postman`, `GUIA_INTEGRACION_RAPIDA.md`, `GUIA_INSTALACION.md`, `RESULTADOS_PRUEBAS.md`) y sincronizado byte a byte por SHA-256 hacia `proyectos/` (únicamente los 5 proyectos comunes, `postman/` y guías compartidas; sin copiar `Demo` ni `landingPerfectFlow`, ni alterar `.env`, credenciales, tarifas ni bases de datos).
+
+- **Ajuste visual de botón "Cerrar" en modales MFA (`mfa.css` en Enterprise y Backoffice):** `.pf-mfa .pf-mfa__secondary` limpia explícitamente el gradiente heredado (`background: #ffffff; background-image: none; color: var(--navy, #141d30); border-color: #cbd5e1;`).
+- **Alineación integral al estilo de Xavier (`AGENTS.md` + `documentacion/ESTILO_XAVIER.md`):**
+  - Eliminación total de helpers emisores/wrappers (`respond`, `reply`, `fail`, `respondError`, `sendError`, `send`, `run`, `relay`) en los 11 controladores pendientes (`perfect-flow-api`, `perfect-flow-enterprise`, `perfect-flow-backoffice`, `Demo`), dejándolos como funciones `async` exportadas con validación visible, retornos tempranos, `try/catch` explícito y `res.status(...).json(...)` (`controllerEmitters: 0`).
+  - Separación por capas en `perfect-flow-liveness` (`src/services/imageValidation.service.js`, `src/controllers/liveness.controller.js`, `src/app.js`).
+  - Refactorización de `perfect-flow-api/public/shared/InternalLivenessCapture.js` a componente de clase reutilizable (`constructor -> render -> updateStep -> destroy`) conservando compatibilidad con `mountInternalLivenessCapture`.
+- **Correcciones reales detectadas con pruebas exhaustivas de matriz:**
+  - `identityVerificationSession.service.js`: `assertPolicySnapshotCompatible` valida servicios internos (`name_matching`, `ine_document_math`) mediante `assertCommercialCapabilityEnabled`, evitando `409 IDENTITY_SESSION_POLICY_CHANGED` dentro de `/api/v1/kyc-sessions`.
+  - `standaloneIdentityProvider.service.js`: `ine_document_math` extrae líneas MRZ desde `backFields.mrzLine1..3` o `backFields.mrz` además de `body.mrzLines`.
+  - `merchantProductPolicy.service.js`: exige incondicionalmente los servicios obligatorios (`name_matching`, `ine_document_math`, `withdrawal_management`) al habilitar sesiones aunque no se envíe `sessionCompositions`.
+  - `integration.controller.js`: `GET /api/v1/capabilities` expone `block`, `aliasEndpoint`, `executionModel`, `executionModelLabel`, `mandatoryServices`, `composition` y `mandatoryInSessions`.
+- **Documentación fácil de integrar y colecciones Postman:** nueva `GUIA_INTEGRACION_RAPIDA.md` (5 pasos cURL + Node.js `fetch` por los 3 bloques), actualización de `GUIA_INSTALACION.md`, actualización de la guía interactiva de Landing (`guides/endpoints.js`, `GuideExamples.js`, `documentation.html`) y nueva carpeta *"Sesiones KYC y Servicios Independientes (v2026)"* en las 3 colecciones Postman (resolviendo `{{identitySessionId}}` con 0 variables faltantes).
+- **Mejora visual de `landingPerfectFlow`:** nueva sección de 3 bloques (`#bloques`), estudio interactivo de integración API (`IntegrationShowcase.js` + `#integracion`), hoja de estilos `landing-premium.css`, iconos geométricos SVG limpios (0 emojis) y cobertura unitaria en `tests/integration-showcase.test.js`.
+
+### Resultados verificados (aislados con `pruebas/solo-local.cjs`, fixtures sintéticos, sin `.env`, Atlas ni proveedores externos)
+
+| Verificación | Oficial (`Demoperfectflow/proyectos`) | Copia (`proyectos`) |
+|---|---|---|
+| Suite completa `perfect-flow-api` (`102` archivos con `--experimental-vm-modules` + `pruebas/solo-local.cjs`, incluye nueva matriz `all-sessions-and-combinations.test.js` y contratos Postman/Guía) | **1,433 aprobadas / 0 fallos / 9 omitidas** (`1,442` total) | Misma fuente SHA-256 (`0` diffs) |
+| Suite `perfect-flow-liveness` (ONNX C++ real: YuNet + MiniFASNetV2 + MobileFaceNet, auth HTTP, degradación `/health` 503 y espejo) | **5 aprobadas / 0 fallos** | **5 aprobadas / 0 fallos** |
+| Suite completa `perfect-flow-enterprise` (backend + frontend, incluye combinaciones bancarias auto/manual, `ine_document_math`, `withdrawal_management` y `per_service` vs `package`) | **1,093 BE + 45 FE aprobadas / 0 fallos** | Misma fuente SHA-256 (`0` diffs) |
+| Suite completa `perfect-flow-backoffice` (backend + frontend) | **10 BE + 71 FE aprobadas / 0 fallos** | Misma fuente SHA-256 (`0` diffs) |
+| Suite completa `Demo` (backend + frontend) | **87 BE + 158 FE aprobadas / 0 fallos** | No aplica (solo oficial) |
+| Suite completa `landingPerfectFlow` (backend + frontend, incluye `integration-showcase.test.js`) | **6 BE + 20 FE aprobadas / 0 fallos** | No aplica (solo oficial) |
+| Compilación de producción (Babel + Webpack) | **9/9 PASS** (API, Enterprise BE/FE, Backoffice BE/FE, Demo BE/FE, Landing BE/FE) | **5/5 PASS** (API, Enterprise BE/FE, Backoffice BE/FE) |
+| Auditoría sintáctica (`pruebas/source-audit.js`) | `736 JS, 70 CSS, 2,487 localImports, 0 findings` | Incluida en mismo audit (`0 findings`) |
+| Sincronización SHA-256 (5 proyectos comunes + `postman/` + 3 guías compartidas) | **1,021/1,021 archivos idénticos** (`0` diffs, `0` faltantes, `0` sobrantes) | **1,021/1,021 archivos idénticos** |
+
+**Limitaciones reales y alcances no ejecutados (declaración honesta):**
+- Las 9 pruebas omitidas en `perfect-flow-api` y las suites `*.mongo.test.js` requieren una instancia local de `mongod` en modo replica set (no instalado en esta máquina); todas las demás pruebas se ejecutaron en aislamiento local con `pruebas/solo-local.cjs` sin contactar MongoDB Atlas, proveedores externos reales ni modificar ningún `.env` o servidor vivo.
+
+---
+
 ## Motor OCR interno propio (`perfect-flow-ocr`), respaldo transparente AWS y reemplazo auditable post-OCR — 6 de diciembre de 2026
 
 Aplicado primero en la fuente oficial `Demoperfectflow/proyectos` (`perfect-flow-api`, `perfect-flow-enterprise`, `perfect-flow-ocr`, `GUIA_INSTALACION.md`, `RESULTADOS_PRUEBAS.md`) y sincronizado byte a byte por SHA-256 hacia `proyectos/`, sin modificar `.env`, credenciales, tarifas activas ni bases de datos.

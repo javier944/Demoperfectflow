@@ -53,10 +53,10 @@ test("el laboratorio usa las pruebas derivadas de la política guardada y las co
         upperBounds: { newAccountMinimum: 5000 },
     };
     const data = presentDemoRiskPolicy({ settings: policy, version: 11, updatedBy: "usuario interno" });
-    assert.equal(data.rules.length, 11);
-    assert.ok(data.rules.some(rule => rule.id === "sharedDevice"));
+    assert.equal(data.rules.length, 9);
+    assert.equal(data.rules.some(rule => rule.id === "sharedDevice"), false);
     assert.ok(data.rules.some(rule => rule.id === "sharedIp"));
-    assert.ok(data.rules.some(rule => rule.id === "sharedMac"));
+    assert.equal(data.rules.some(rule => rule.id === "sharedMac"), false);
     assert.equal(data.currency, "USD");
     assert.equal(data.policyVersion, 11);
     assert.equal(data.updatedBy, undefined);

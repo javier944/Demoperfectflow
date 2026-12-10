@@ -554,12 +554,27 @@ export const getCapabilities = async (req, res) => {
         profileEndpoint: "/api/v1/accounts/profile",
         ...(composition ? {
             commercialPolicyVersion: composition.commercialPolicyVersion,
-            services: composition.individualServices.map(({ id, label, category, kind, endpoint, integrated, contracted, enabled, configured, observedStatus, dependencies, notes }) => ({
-                id, label, category, kind, endpoint, integrated, contracted, enabled, configured, observedStatus, dependencies, notes
+            services: composition.individualServices.map(({ id, label, category, kind, endpoint, integrated, contracted, enabled, configured, observedStatus, dependencies, mandatoryInSessions, notes }) => ({
+                id, label, category, kind, endpoint, integrated, contracted, enabled, configured, observedStatus, dependencies,
+                ...(Array.isArray(mandatoryInSessions) && mandatoryInSessions.length ? { mandatoryInSessions } : {}),
+                notes
             })),
-            sessions: composition.sessions.map(({ id, label, endpoint, statusEndpoint, stepEndpoint, closeEndpoint, livenessEndpoint, policyVersion, contracted, enabled, configured, coverageStatus, requiresDeposit, requiresWithdrawal, createsPldExpedient, independentFromPld, requiredServices, conditionalServices, warnings, notes }) => ({
-                id, label, endpoint, statusEndpoint, ...(stepEndpoint ? { stepEndpoint } : {}), ...(closeEndpoint ? { closeEndpoint } : {}), ...(livenessEndpoint ? { livenessEndpoint } : {}),
-                policyVersion, contracted, enabled, configured, coverageStatus, requiresDeposit, requiresWithdrawal, createsPldExpedient, independentFromPld, requiredServices, conditionalServices, warnings, notes
+            sessions: composition.sessions.map(({ id, block, label, executionModel, executionModelLabel, endpoint, aliasEndpoint, statusEndpoint, stepEndpoint, closeEndpoint, livenessEndpoint, policyVersion, contracted, enabled, configured, coverageStatus, requiresDeposit, requiresWithdrawal, createsPldExpedient, independentFromPld, requiredServices, conditionalServices, mandatoryServices, composition: sessionComposition, warnings, notes }) => ({
+                id,
+                ...(block ? { block } : {}),
+                label,
+                ...(executionModel ? { executionModel } : {}),
+                ...(executionModelLabel ? { executionModelLabel } : {}),
+                endpoint,
+                ...(aliasEndpoint ? { aliasEndpoint } : {}),
+                statusEndpoint,
+                ...(stepEndpoint ? { stepEndpoint } : {}),
+                ...(closeEndpoint ? { closeEndpoint } : {}),
+                ...(livenessEndpoint ? { livenessEndpoint } : {}),
+                policyVersion, contracted, enabled, configured, coverageStatus, requiresDeposit, requiresWithdrawal, createsPldExpedient, independentFromPld, requiredServices, conditionalServices,
+                ...(Array.isArray(mandatoryServices) ? { mandatoryServices } : {}),
+                ...(sessionComposition ? { composition: sessionComposition } : {}),
+                warnings, notes
             }))
         } : {}),
         message: "PerfectFlow comprueba la identidad y la cuenta; el backend del comercio ejecuta y confirma el retiro.",

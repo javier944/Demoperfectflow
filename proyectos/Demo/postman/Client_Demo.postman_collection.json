@@ -135,14 +135,8 @@
       "description": "Frase de confirmación del reinicio; vacía por omisión."
     },
     {
-      "key": "depositDeviceId",
-      "value": "",
-      "type": "string",
-      "description": "Identificador opaco del dispositivo, opcional"
-    },
-    {
       "key": "depositClientIp",
-      "value": "",
+      "value": "198.51.100.20",
       "type": "string",
       "description": "IPv4/IPv6 del cliente, opcional"
     },
@@ -185,23 +179,6 @@
       "key": "pldDocumentBase64",
       "value": "",
       "type": "string"
-    },
-    {
-      "key": "registrationDeviceId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "demoRegistrationDeviceMac",
-      "value": "",
-      "type": "string",
-      "description": "MAC opcional declarada por el comercio."
-    },
-    {
-      "key": "demoDeviceMac",
-      "value": "",
-      "type": "string",
-      "description": "MAC opcional declarada por el comercio."
     },
     {
       "key": "identityServiceIdempotencyKey",
@@ -477,7 +454,7 @@
             "description": "Autentica una cuenta aprobada del portal de documentación. Captura pf_demo_session de Set-Cookie.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "raw": "{\n    \"email\": \"{{demoEmail}}\",\n    \"password\": \"{{demoPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -525,7 +502,7 @@
                 "description": "Autentica una cuenta aprobada del portal de documentación. Captura pf_demo_session de Set-Cookie.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"approved@example.test\",\n  \"password\": \"fixture-password\"\n}",
+                  "raw": "{\n    \"email\": \"approved@example.test\",\n    \"password\": \"fixture-password\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -918,7 +895,7 @@
             "description": "Configura exclusivamente datos reales del titular; no declara pagos ni aprueba KYC.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"scenarioId\": \"bank-validation\",\n    \"websiteUsernameId\": \"{{demoWebsiteUsernameId}}\",\n    \"customerName\": \"{{demoRealCustomerName}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"beneficiaryName\": \"{{demoRealBeneficiaryName}}\",\n    \"clabe\": \"{{demoRealClabe}}\",\n    \"bankRfc\": null,\n    \"email\": \"{{demoCustomerEmail}}\",\n    \"phone\": \"{{demoCustomerPhone}}\",\n    \"registrationDeviceMac\": \"{{demoRegistrationDeviceMac}}\",\n    \"deviceMac\": \"{{demoDeviceMac}}\"\n}",
+              "raw": "{\n    \"scenarioId\": \"bank-validation\",\n    \"websiteUsernameId\": \"{{demoWebsiteUsernameId}}\",\n    \"customerName\": \"{{demoRealCustomerName}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"beneficiaryName\": \"{{demoRealBeneficiaryName}}\",\n    \"clabe\": \"{{demoRealClabe}}\",\n    \"bankRfc\": null,\n    \"email\": \"{{demoCustomerEmail}}\",\n    \"phone\": \"{{demoCustomerPhone}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1670,7 +1647,7 @@
             "description": "Envía la identidad fiscal al cálculo real de Perfect Flow.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombres\": \"ANA MARIA\",\n  \"apellidoPaterno\": \"GARCIA\",\n  \"apellidoMaterno\": \"LOPEZ\",\n  \"fechaNacimiento\": \"1990-05-15\"\n}",
+              "raw": "{\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1733,7 +1710,7 @@
                 "description": "Envía la identidad fiscal al cálculo real de Perfect Flow.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nombres\": \"ANA MARIA\",\n  \"apellidoPaterno\": \"GARCIA\",\n  \"apellidoMaterno\": \"LOPEZ\",\n  \"fechaNacimiento\": \"1990-05-15\"\n}",
+                  "raw": "{\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1803,7 +1780,7 @@
                 "description": "Envía la identidad fiscal al cálculo real de Perfect Flow.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nombres\": \"ANA MARIA\",\n  \"apellidoPaterno\": \"GARCIA\",\n  \"apellidoMaterno\": \"LOPEZ\",\n  \"fechaNacimiento\": \"1990-05-15\"\n}",
+                  "raw": "{\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1915,7 +1892,7 @@
             "description": "Obtiene el perfil del usuario seleccionado. No crea pagos.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"amount\": 500\n}",
+              "raw": "{\n    \"amount\": 500\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1974,7 +1951,7 @@
                 "description": "Obtiene el perfil del usuario seleccionado. No crea pagos.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"amount\": 500\n}",
+                  "raw": "{\n    \"amount\": 500\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2040,7 +2017,7 @@
                 "description": "Obtiene el perfil del usuario seleccionado. No crea pagos.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"amount\": 500\n}",
+                  "raw": "{\n    \"amount\": 500\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2136,16 +2113,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Demo-Device-Id",
-                "value": "{{registrationDeviceId}}",
-                "disabled": true,
-                "description": "Identificador opcional de navegador"
               }
             ],
             "url": "{{demoUrl}}/client-api/profile/register",
-            "description": "Sesi?n del Demo requerida. Captura IP observada por el backend y, si est? disponible, identificador opaco X-Demo-Device-Id. El perfil se identifica desde el escenario activo. El backend Demo usa phone y email del escenario activo y registra los datos del perfil en Perfect Flow. No acepta datos de contacto desde este body.",
+            "description": "Sesi?n del Demo requerida. Captura IP observada por el backend como registrationIp obligatoria. El perfil se identifica desde el escenario activo. El backend Demo usa phone y email del escenario activo y registra los datos del perfil en Perfect Flow. No acepta datos de contacto desde este body.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -2524,7 +2495,7 @@
             "description": "Envía la CLABE de prueba capturada para verificación manual.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clabe\": \"002010000000002009\"\n}",
+              "raw": "{\n    \"clabe\": \"002010000000002009\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2587,7 +2558,7 @@
                 "description": "Envía la CLABE de prueba capturada para verificación manual.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"clabe\": \"002010000000002009\"\n}",
+                  "raw": "{\n    \"clabe\": \"002010000000002009\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2657,7 +2628,7 @@
                 "description": "Envía la CLABE de prueba capturada para verificación manual.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"clabe\": \"002010000000002009\"\n}",
+                  "raw": "{\n    \"clabe\": \"002010000000002009\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2943,7 +2914,7 @@
             "description": "Abre el portal bancario. El backend fija cliente y usuario; puede recuperar la validación reciente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"useRecentValidation\": true\n}",
+              "raw": "{\n    \"useRecentValidation\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3006,7 +2977,7 @@
                 "description": "Abre el portal bancario. El backend fija cliente y usuario; puede recuperar la validación reciente.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"useRecentValidation\": true\n}",
+                  "raw": "{\n    \"useRecentValidation\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3076,7 +3047,7 @@
                 "description": "Abre el portal bancario. El backend fija cliente y usuario; puede recuperar la validación reciente.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"useRecentValidation\": true\n}",
+                  "raw": "{\n    \"useRecentValidation\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3612,7 +3583,7 @@
             "description": "Abre una sesión de retiro usando el KYC guardado y el importe de prueba.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"withdrawalAmount\": 100,\n  \"paymentMethod\": \"bank_transfer\",\n  \"currency\": \"USD\"\n}",
+              "raw": "{\n    \"withdrawalAmount\": 100,\n    \"paymentMethod\": \"bank_transfer\",\n    \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3675,7 +3646,7 @@
                 "description": "Abre una sesión de retiro usando el KYC guardado y el importe de prueba.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"withdrawalAmount\": 100,\n  \"paymentMethod\": \"bank_transfer\",\n  \"currency\": \"USD\"\n}",
+                  "raw": "{\n    \"withdrawalAmount\": 100,\n    \"paymentMethod\": \"bank_transfer\",\n    \"currency\": \"USD\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3745,7 +3716,7 @@
                 "description": "Abre una sesión de retiro usando el KYC guardado y el importe de prueba.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"withdrawalAmount\": 100,\n  \"paymentMethod\": \"bank_transfer\",\n  \"currency\": \"USD\"\n}",
+                  "raw": "{\n    \"withdrawalAmount\": 100,\n    \"paymentMethod\": \"bank_transfer\",\n    \"currency\": \"USD\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4616,7 +4587,7 @@
             "description": "Consulta primero el alcance, confirma manualmente y ejecuta solo sobre clientes de prueba autorizados. El comercio y la base se fijan en el servidor. Usa confirmCustomerReset=true y customerScopeToken del GET.",
             "body": {
               "mode": "raw",
-              "raw": "{\"confirm\": {{confirmCustomerReset}}, \"scopeToken\": \"{{customerScopeToken}}\"}",
+              "raw": "{\n    \"confirm\": {{confirmCustomerReset}},\n    \"scopeToken\": \"{{customerScopeToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4677,7 +4648,7 @@
                 "description": "Consulta primero el alcance, confirma manualmente y ejecuta solo sobre clientes de prueba autorizados. El comercio y la base se fijan en el servidor. Usa confirmCustomerReset=true y customerScopeToken del GET.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirm\": true,\n  \"scopeToken\": \"scope-customer-fixture\"\n}",
+                  "raw": "{\n    \"confirm\": true,\n    \"scopeToken\": \"scope-customer-fixture\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4745,7 +4716,7 @@
                 "description": "Consulta primero el alcance, confirma manualmente y ejecuta solo sobre clientes de prueba autorizados. El comercio y la base se fijan en el servidor. Usa confirmCustomerReset=true y customerScopeToken del GET.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirm\": true,\n  \"scopeToken\": \"scope-customer-fixture\"\n}",
+                  "raw": "{\n    \"confirm\": true,\n    \"scopeToken\": \"scope-customer-fixture\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5030,7 +5001,7 @@
             "description": "Consulta primero el alcance, confirma manualmente y ejecuta solo sobre clientes de prueba autorizados. El comercio y la base se fijan en el servidor. Usa resetConfirmation=REINICIAR PRUEBAS y labScopeToken del GET.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation\": \"{{resetConfirmation}}\",\n  \"scopeToken\": \"{{labScopeToken}}\"\n}",
+              "raw": "{\n    \"confirmation\": \"{{resetConfirmation}}\",\n    \"scopeToken\": \"{{labScopeToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5090,7 +5061,7 @@
                 "description": "Consulta primero el alcance, confirma manualmente y ejecuta solo sobre clientes de prueba autorizados. El comercio y la base se fijan en el servidor. Usa resetConfirmation=REINICIAR PRUEBAS y labScopeToken del GET.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirmation\": \"REINICIAR PRUEBAS\",\n  \"scopeToken\": \"scope-lab-fixture\"\n}",
+                  "raw": "{\n    \"confirmation\": \"REINICIAR PRUEBAS\",\n    \"scopeToken\": \"scope-lab-fixture\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5157,7 +5128,7 @@
                 "description": "Consulta primero el alcance, confirma manualmente y ejecuta solo sobre clientes de prueba autorizados. El comercio y la base se fijan en el servidor. Usa resetConfirmation=REINICIAR PRUEBAS y labScopeToken del GET.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirmation\": \"REINICIAR PRUEBAS\",\n  \"scopeToken\": \"scope-lab-fixture\"\n}",
+                  "raw": "{\n    \"confirmation\": \"REINICIAR PRUEBAS\",\n    \"scopeToken\": \"scope-lab-fixture\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5429,7 +5400,7 @@
             "description": "Ruta administrativa. Requiere operador aprobado específicamente autorizado por DEMO_DIRECT_RESET_OPERATOR_IDS, DEMO_DIRECT_RESET_ENABLED=true y secreto interno en el backend. No se envía el secreto desde Postman. Usa confirmCustomerReset=true únicamente cuando proceda.",
             "body": {
               "mode": "raw",
-              "raw": "{\"confirm\": {{confirmCustomerReset}}}",
+              "raw": "{\n    \"confirm\": {{confirmCustomerReset}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5489,7 +5460,7 @@
                 "description": "Ruta administrativa. Requiere operador aprobado específicamente autorizado por DEMO_DIRECT_RESET_OPERATOR_IDS, DEMO_DIRECT_RESET_ENABLED=true y secreto interno en el backend. No se envía el secreto desde Postman. Usa confirmCustomerReset=true únicamente cuando proceda.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirm\": true\n}",
+                  "raw": "{\n    \"confirm\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5552,7 +5523,7 @@
                 "description": "Ruta administrativa. Requiere operador aprobado específicamente autorizado por DEMO_DIRECT_RESET_OPERATOR_IDS, DEMO_DIRECT_RESET_ENABLED=true y secreto interno en el backend. No se envía el secreto desde Postman. Usa confirmCustomerReset=true únicamente cuando proceda.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirm\": true\n}",
+                  "raw": "{\n    \"confirm\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5664,7 +5635,7 @@
             "description": "Ruta administrativa. Requiere operador aprobado específicamente autorizado por DEMO_DIRECT_RESET_OPERATOR_IDS, DEMO_DIRECT_RESET_ENABLED=true y secreto interno en el backend. No se envía el secreto desde Postman. Frase según el alcance consultado: REINICIAR PRUEBAS o BORRAR HISTORIAL COMERCIO <clientId> cuando la API lo permite.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation\": \"{{resetConfirmation}}\"\n}",
+              "raw": "{\n    \"confirmation\": \"{{resetConfirmation}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5723,7 +5694,7 @@
                 "description": "Ruta administrativa. Requiere operador aprobado específicamente autorizado por DEMO_DIRECT_RESET_OPERATOR_IDS, DEMO_DIRECT_RESET_ENABLED=true y secreto interno en el backend. No se envía el secreto desde Postman. Frase según el alcance consultado: REINICIAR PRUEBAS o BORRAR HISTORIAL COMERCIO <clientId> cuando la API lo permite.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirmation\": \"REINICIAR PRUEBAS\"\n}",
+                  "raw": "{\n    \"confirmation\": \"REINICIAR PRUEBAS\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5789,7 +5760,7 @@
                 "description": "Ruta administrativa. Requiere operador aprobado específicamente autorizado por DEMO_DIRECT_RESET_OPERATOR_IDS, DEMO_DIRECT_RESET_ENABLED=true y secreto interno en el backend. No se envía el secreto desde Postman. Frase según el alcance consultado: REINICIAR PRUEBAS o BORRAR HISTORIAL COMERCIO <clientId> cuando la API lo permite.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"confirmation\": \"REINICIAR PRUEBAS\"\n}",
+                  "raw": "{\n    \"confirmation\": \"REINICIAR PRUEBAS\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6070,7 +6041,7 @@
             "description": "Demo cliente 1. Usa contexto autenticado. Puede consumir saldo real.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  }\n}",
+              "raw": "{\n    \"consent\": true,\n    \"image\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityFrontImageBase64}}\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6132,7 +6103,7 @@
             "description": "No inicia PLD ni requiere un retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityBackImageBase64}}\"\n  }\n}",
+              "raw": "{\n    \"consent\": true,\n    \"image\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityBackImageBase64}}\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6309,7 +6280,7 @@
             "url": "{{demoUrl}}/client-api/identity-sessions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requiredServices\": [\n    \"ine_ocr_front\"\n  ]\n}",
+              "raw": "{\n    \"requiredServices\": [\n        \"ine_ocr_front\"\n    ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6412,7 +6383,7 @@
             "url": "{{demoUrl}}/client-api/risk-evaluations",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"metrics\": {\n    \"withdrawalAmount\": 500,\n    \"deposits\": 1000\n  }\n}",
+              "raw": "{\n    \"metrics\": {\n        \"withdrawalAmount\": 500,\n        \"deposits\": 1000\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"

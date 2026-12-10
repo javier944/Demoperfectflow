@@ -18,6 +18,7 @@ import { defaultStandaloneIdentityServices } from "../src/services/standaloneIde
 import { generarRfc } from "../src/services/rfc.service.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
 import { seedMerchant, authorizeProcessor } from "./helpers/authFixtures.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import { OPERATOR_ASSERTION_HEADER, signBackofficeOperatorAssertion } from "../src/utils/backofficeOperatorAssertion.js";
 
 const JPEG = { mimeType: "image/jpeg", base64: Buffer.from("ffd8ffe000104a4649460001ffd9", "hex").toString("base64") };
@@ -79,7 +80,7 @@ async function startHarness({ providerHandler }) {
                 "X-API-Key": apiKey,
                 ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {})
             },
-            ...(body === undefined ? {} : { body: JSON.stringify(body) })
+            ...(body === undefined ? {} : { body: JSON.stringify(withProfileContactFixture(path, body)) })
         });
         return { status: response.status, data: await response.json() };
     };

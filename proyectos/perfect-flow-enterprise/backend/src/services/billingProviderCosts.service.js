@@ -14,16 +14,18 @@ import { withClientReportSource, reportModel, deploymentEnvironment } from "./me
 const MAX_ROWS = 50000;
 const MICROS = 1000000;
 const bankTypes = ["bank_account_verification", "manual_bank_account_verification"];
-const identityTypes = ["pld_identity_verification", "pld_identity_verification_aws"];
+const identityTypes = ["pld_identity_verification", "pld_identity_verification_aws", "pld_identity_verification_internal"];
 const independentIdentityServices = {
     identity_ocr_front: "ine_ocr_front", identity_ocr_back: "ine_ocr_back",
     identity_ocr_front_internal: "ine_ocr_front", identity_ocr_back_internal: "ine_ocr_back",
     identity_ocr_front_aws: "ine_ocr_front", identity_ocr_back_aws: "ine_ocr_back",
     identity_face_comparison: "face_comparison", identity_face_liveness: "face_liveness",
+    identity_face_comparison_internal: "face_comparison", identity_face_liveness_internal: "face_liveness",
+    identity_face_comparison_aws: "face_comparison", identity_face_liveness_aws: "face_liveness",
     identity_ine_nominal: "ine_nominal", identity_curp_renapo: "curp_renapo",
     identity_fiscal_rfc_validation: "fiscal_rfc_validation"
 };
-const operationalProviders = ["perfect_flow_ocr", "aws", "verificamex", "stp"];
+const operationalProviders = ["perfect_flow_ocr", "perfect_flow_liveness", "aws", "verificamex", "stp", "apimarket"];
 
 // Tarifario público base (sin IVA ni descuentos). Es orientativo, no equivale a facturas del proveedor.
 export const PROVIDER_COST_REFERENCE_EXCHANGE_RATE = { mxnPerUsd: 19.6127, date: "2026-12-03" };
@@ -64,6 +66,8 @@ export const PROVIDER_COST_SERVICES = [
     { provider: "verificamex", service: "face_comparison", label: "Comparación facial Verificamex", referenceUsd: 0.182025, referenceMxn: 3.57, referenceCurrency: "MXN", referenceBasis: "4 tokens", referenceSource: verificamexSource },
     { provider: "perfect_flow_ocr", service: "ine_ocr_front", engine: "perfect_flow_ocr", unitType: "page", label: "OCR interno Perfect Flow frente", referenceUsd: 0, referenceMxn: 0, referenceCurrency: "USD", referenceBasis: "Motor interno propio (sin costo externo)", referenceSource: null },
     { provider: "perfect_flow_ocr", service: "ine_ocr_back", engine: "perfect_flow_ocr", unitType: "page", label: "OCR interno Perfect Flow reverso", referenceUsd: 0, referenceMxn: 0, referenceCurrency: "USD", referenceBasis: "Motor interno propio (sin costo externo)", referenceSource: null },
+    { provider: "perfect_flow_liveness", service: "face_liveness", engine: "perfect_flow_liveness", unitType: "session", label: "Prueba de vida interna Perfect Flow", referenceUsd: 0, referenceMxn: 0, referenceCurrency: "USD", referenceBasis: "Motor interno propio ONNX (sin costo externo)", referenceSource: null },
+    { provider: "perfect_flow_liveness", service: "face_comparison", engine: "perfect_flow_liveness", unitType: "comparison", label: "Comparación facial interna Perfect Flow", referenceUsd: 0, referenceMxn: 0, referenceCurrency: "USD", referenceBasis: "Motor interno propio ONNX (sin costo externo)", referenceSource: null },
     { provider: "aws", service: "ine_ocr_front", engine: "textract", unitType: "page", label: "Textract OCR frente", referenceUsd: 0.0015, referenceMxn: toReferenceMxn(0.0015), referenceCurrency: "USD", referenceBasis: "Una página", referenceSource: textractSource },
     { provider: "aws", service: "ine_ocr_back", engine: "textract", unitType: "page", label: "Textract OCR reverso", referenceUsd: 0.0015, referenceMxn: toReferenceMxn(0.0015), referenceCurrency: "USD", referenceBasis: "Una página", referenceSource: textractSource },
     { provider: "aws", service: "bedrock_nova_pro_input_1k", engine: "bedrock", modelId: "us.amazon.nova-pro-v1:0", unitType: "per_1k_tokens", label: "Bedrock Nova Pro — entrada (1K tokens)", referenceUsd: 0.0008, referenceMxn: toReferenceMxn(0.0008), referenceCurrency: "USD", referenceBasis: "Por cada 1,000 tokens de entrada", referenceSource: bedrockSource },
@@ -71,7 +75,11 @@ export const PROVIDER_COST_SERVICES = [
     { provider: "aws", service: "bedrock_claude_haiku_45_input_1k", engine: "bedrock", modelId: "us.anthropic.claude-haiku-4-5-20251001-v1:0", unitType: "per_1k_tokens", label: "Bedrock Claude Haiku 4.5 — entrada (1K tokens)", referenceUsd: 0.001, referenceMxn: toReferenceMxn(0.001), referenceCurrency: "USD", referenceBasis: "Por cada 1,000 tokens de entrada", referenceSource: bedrockSource },
     { provider: "aws", service: "bedrock_claude_haiku_45_output_1k", engine: "bedrock", modelId: "us.anthropic.claude-haiku-4-5-20251001-v1:0", unitType: "per_1k_tokens", label: "Bedrock Claude Haiku 4.5 — salida (1K tokens)", referenceUsd: 0.005, referenceMxn: toReferenceMxn(0.005), referenceCurrency: "USD", referenceBasis: "Por cada 1,000 tokens de salida", referenceSource: bedrockSource },
     { provider: "aws", service: "face_comparison", label: "Rekognition CompareFaces", referenceUsd: 0.001, referenceMxn: toReferenceMxn(0.001), referenceCurrency: "USD", referenceBasis: "Una comparación", referenceSource: rekognitionSource },
-    { provider: "aws", service: "face_liveness", label: "Rekognition Face Liveness", referenceUsd: 0.015, referenceMxn: toReferenceMxn(0.015), referenceCurrency: "USD", referenceBasis: "Una prueba de vida", referenceSource: rekognitionSource }
+    { provider: "aws", service: "face_liveness", label: "Rekognition Face Liveness", referenceUsd: 0.015, referenceMxn: toReferenceMxn(0.015), referenceCurrency: "USD", referenceBasis: "Una prueba de vida", referenceSource: rekognitionSource },
+    { provider: "apimarket", service: "curp_renapo", label: "API Market CURP RENAPO", referenceUsd: null, referenceMxn: null, referenceCurrency: null, referenceBasis: "Confirmar tarifa de cuenta", referenceSource: "https://apimarket.mx/marketplace/valida-curp" },
+    { provider: "apimarket", service: "fiscal_rfc_validation", label: "API Market datos fiscales SAT", referenceUsd: null, referenceMxn: null, referenceCurrency: null, referenceBasis: "Confirmar tarifa de cuenta", referenceSource: "https://apimarket.mx/marketplace" },
+    { provider: "apimarket", service: "ine_ocr_front", label: "API Market OCR INE frente", referenceUsd: null, referenceMxn: null, referenceCurrency: null, referenceBasis: "Confirmar tarifa de cuenta", referenceSource: "https://apimarket.mx/docs/ocr-id" },
+    { provider: "apimarket", service: "ine_ocr_back", label: "API Market OCR INE reverso", referenceUsd: null, referenceMxn: null, referenceCurrency: null, referenceBasis: "Confirmar tarifa de cuenta", referenceSource: "https://apimarket.mx/docs/ocr-id" }
 ];
 
 const controlled = (message, code, status = 400) => Object.assign(new Error(message), { status, code });
@@ -197,7 +205,7 @@ const cleanUsage = usage => {
 };
 
 const observedStep = (provider, service, status, occurredAt, quantity = 1, meta = {}) => {
-    const engine = ["textract", "bedrock", "perfect_flow_ocr"].includes(meta?.engine) ? meta.engine : null;
+    const engine = ["textract", "bedrock", "perfect_flow_ocr", "perfect_flow_liveness"].includes(meta?.engine) ? meta.engine : null;
     const modelId = typeof meta?.modelId === "string" && meta.modelId.trim() ? meta.modelId.trim().slice(0, 128) : null;
     const attemptRole = ["primary", "complement", "fallback", "rescue"].includes(meta?.attemptRole) ? meta.attemptRole : null;
     const operationId = externalId(meta?.operationId);
@@ -295,7 +303,7 @@ const eventSteps = (event, attempt) => {
         }
         return [unknownStep()];
     }
-    if (["rfc_calculation", "withdrawal_management"].includes(event.eventType)) {
+    if (["rfc_calculation", "withdrawal_management", "name_matching", "ine_document_math"].includes(event.eventType)) {
         // Costo externo cero no significa costo de infraestructura, personal ni operación cero.
         return [observedStep("perfectflow", event.eventType, "accepted", event.createdAt, event.quantity)];
     }
@@ -361,11 +369,19 @@ export const buildProviderReferenceFlows = rates => {
             ["aws", "ine_ocr_front"], ["aws", "ine_ocr_back"], ["aws", "face_comparison"], ["aws", "face_liveness"],
             ["verificamex", "ine_nominal"], ["verificamex", "curp_renapo"]
         ] },
+        { id: "pld_identity_verification_internal:hybrid", eventType: "pld_identity_verification_internal", providerLabel: "Motores internos ONNX + Verificamex (INE/CURP)", components: [
+            ["perfect_flow_ocr", "ine_ocr_front"], ["perfect_flow_ocr", "ine_ocr_back"],
+            ["perfect_flow_liveness", "face_comparison"], ["perfect_flow_liveness", "face_liveness"],
+            ["verificamex", "ine_nominal"], ["verificamex", "curp_renapo"]
+        ] },
+        { id: "name_matching:perfectflow", eventType: "name_matching", providerLabel: "Perfect Flow (interno)", components: [] },
+        { id: "ine_document_math:perfectflow", eventType: "ine_document_math", providerLabel: "Perfect Flow (interno)", components: [] },
         { id: "fiscal_rfc_validation:verificamex", eventType: "fiscal_rfc_validation", providerLabel: "Verificamex", components: [["verificamex", "fiscal_rfc_validation"]] }
     ];
     for (const [eventType, service] of Object.entries(independentIdentityServices)) {
-        for (const item of PROVIDER_COST_SERVICES.filter(row => row.service === service && ["aws", "verificamex"].includes(row.provider))) {
-            flows.push({ id: eventType + ":" + item.provider, eventType, providerLabel: item.provider === "aws" ? "Amazon AWS" : "Verificamex",
+        for (const item of PROVIDER_COST_SERVICES.filter(row => row.service === service && ["aws", "verificamex", "apimarket"].includes(row.provider) &&
+            (row.provider !== "apimarket" || !/_(internal|aws)$/.test(eventType)))) {
+            flows.push({ id: eventType + ":" + item.provider, eventType, providerLabel: item.provider === "aws" ? "Amazon AWS" : item.provider === "apimarket" ? "API Market" : "Verificamex",
                 components: [[item.provider, service]] });
         }
     }
@@ -448,7 +464,8 @@ const ratedStep = (step, rates) => {
             issue, billingUnit: "tokens"
         };
     }
-    if ((step.status === "not_sent" || (step.provider === "perfect_flow_ocr" && ["failed", "uncertain"].includes(step.status))) && step.provider && step.service && step.quantity) costMicros = 0;
+    const isInternalZeroCostProvider = step.provider === "perfect_flow_ocr" || step.provider === "perfect_flow_liveness";
+    if ((step.status === "not_sent" || (isInternalZeroCostProvider && ["failed", "uncertain"].includes(step.status))) && step.provider && step.service && step.quantity) costMicros = 0;
     else if (step.status !== "accepted") issue = step.status === "unattributed" ? "EVIDENCE_NOT_AVAILABLE" : "CHARGE_NOT_CONFIRMED";
     else if (step.provider === "perfectflow" && step.quantity) costMicros = 0;
     else if (!step.provider || !step.service || !step.quantity || !step.occurredAt) issue = "EVIDENCE_NOT_AVAILABLE";
@@ -464,7 +481,7 @@ const ratedStep = (step, rates) => {
     }
     // Referencia independiente de la tarifa registrada. No se usa para cierres, venta o margen.
     let referenceCostMicros = null;
-    if ((step.status === "not_sent" || (step.provider === "perfect_flow_ocr" && ["failed", "uncertain"].includes(step.status))) && step.provider && step.service && step.quantity) referenceCostMicros = 0;
+    if ((step.status === "not_sent" || (isInternalZeroCostProvider && ["failed", "uncertain"].includes(step.status))) && step.provider && step.service && step.quantity) referenceCostMicros = 0;
     else if (step.status === "accepted" && step.quantity && step.occurredAt) {
         const reference = step.provider === "perfectflow" ? 0 : catalog.get(keyOf(step.provider, step.service))?.referenceUsd;
         if (typeof reference === "number" && Number.isFinite(reference)) {
@@ -485,8 +502,8 @@ const sumSafe = (previous, value) => {
     return next;
 };
 
-const VALID_FILTER_PROVIDERS = new Set(["aws", "verificamex", "stp", "perfectflow", "perfect_flow_ocr"]);
-const VALID_FILTER_ENGINES = new Set(["textract", "bedrock", "perfect_flow_ocr"]);
+const VALID_FILTER_PROVIDERS = new Set(["aws", "verificamex", "stp", "perfectflow", "perfect_flow_ocr", "perfect_flow_liveness", "apimarket"]);
+const VALID_FILTER_ENGINES = new Set(["textract", "bedrock", "perfect_flow_ocr", "perfect_flow_liveness"]);
 const VALID_FILTER_STATUSES = new Set(["accepted", "not_sent", "failed", "uncertain", "sending", "unattributed"]);
 
 const normalizeReportFilters = (filters = {}) => {
@@ -507,7 +524,9 @@ const stepMatchesFilters = (step, filters) => {
     if (filters.engine) {
         const stepEngine = step.engine === "bedrock"
             ? "bedrock"
-            : (step.provider === "aws" && ["ine_ocr_front", "ine_ocr_back"].includes(step.service) ? "textract" : null);
+            : ["perfect_flow_ocr", "perfect_flow_liveness"].includes(step.engine)
+                ? step.engine
+                : (step.provider === "aws" && ["ine_ocr_front", "ine_ocr_back"].includes(step.service) ? "textract" : null);
         if (stepEngine !== filters.engine) return false;
     }
     if (filters.service && step.service !== filters.service) return false;
@@ -675,7 +694,7 @@ export const buildProviderCostReport = ({ events = [], attempts = [], identityAt
                     if (includedOpIds.has(childRefId)) continue;
                     const rawChildSteps = child.operationId
                         ? (child.providerSteps || [])
-                        : [{ provider: "aws", service: "face_liveness", status: "uncertain", occurredAt: child.providerAttemptedAt }];
+                        : [{ provider: child.provider || "aws", service: "face_liveness", status: "uncertain", occurredAt: child.providerAttemptedAt }];
                     for (const rawStep of rawChildSteps) {
                         if (!rawStep || rawStep.status === "not_sent" || !validDate(rawStep.occurredAt) || !catalog.has(keyOf(rawStep.provider, rawStep.service))) continue;
                         const sig = stepSig(rawStep);
@@ -743,7 +762,7 @@ export const buildProviderCostReport = ({ events = [], attempts = [], identityAt
         if (!referenceId || standaloneSeen.has(key) || standaloneWithEvent.has(key)) continue;
         // Los pasos técnicos de un paquete ya facturado (en este período u otra fecha) pertenecen a su evento comercial identity_verification_session.
         if (row.billingMode === "package_step" && row.sessionReference && packageSessionRefs.has(row.sessionReference)) continue;
-        const raw = row.operationId ? row.providerSteps : [{ provider: "aws", service: "face_liveness", status: "uncertain", occurredAt: row.providerAttemptedAt }];
+        const raw = row.operationId ? row.providerSteps : [{ provider: row.provider || "aws", service: "face_liveness", status: "uncertain", occurredAt: row.providerAttemptedAt }];
         const steps = (raw || []).filter(step => step.status !== "not_sent" && validDate(step.occurredAt) &&
             catalog.has(keyOf(step.provider, step.service))).map(step => observedStep(step.provider, step.service, "uncertain", step.occurredAt, step.quantity || 1, step));
         if (!steps.length) continue;
@@ -870,7 +889,7 @@ export const getProviderCostReport = async query => {
                 { providerAttemptedAt: attemptDates },
                 ...(packageRefsInPeriod.length ? [{ sessionReference: { $in: packageRefsInPeriod } }] : [])
             ]
-        }, { _id: 0, sessionId: 1, providerAttemptedAt: 1, sessionReference: 1, billingMode: 1 }));
+        }, { _id: 0, sessionId: 1, provider: 1, providerAttemptedAt: 1, sessionReference: 1, billingMode: 1 }));
         const standaloneAttempts = [...standaloneOperations, ...standaloneLiveness];
         const standaloneIds = [...new Set(standaloneAttempts.map(row => externalId(row.operationId || row.sessionId)).filter(Boolean))];
         const standaloneLinks = standaloneIds.length ? await collect(reportModel(BillingEvent).find({

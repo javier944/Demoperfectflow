@@ -258,7 +258,7 @@
             "description": "Inicia sesión. MFA_REQUIRED devuelve challengeToken. MFA_ENROLLMENT_REQUIRED entrega un token limitado para vincular el autenticador.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{backofficeUsername}}\",\n  \"password\": \"{{backofficePassword}}\"\n}",
+              "raw": "{\n    \"username\": \"{{backofficeUsername}}\",\n    \"password\": \"{{backofficePassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -307,7 +307,7 @@
                 "description": "Inicia sesión. MFA_REQUIRED devuelve challengeToken. MFA_ENROLLMENT_REQUIRED entrega un token limitado para vincular el autenticador.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{backofficeUsername}}\",\n  \"password\": \"{{backofficePassword}}\"\n}",
+                  "raw": "{\n    \"username\": \"{{backofficeUsername}}\",\n    \"password\": \"{{backofficePassword}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -367,7 +367,7 @@
                 "description": "Inicia sesión. MFA_REQUIRED devuelve challengeToken. MFA_ENROLLMENT_REQUIRED entrega un token limitado para vincular el autenticador.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{backofficeUsername}}\",\n  \"password\": \"{{backofficePassword}}\"\n}",
+                  "raw": "{\n    \"username\": \"{{backofficeUsername}}\",\n    \"password\": \"{{backofficePassword}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -490,7 +490,7 @@
             "description": "Usa el reto de login y el siguiente código TOTP válido. Guarda el JWT de sesión si la respuesta confirma SIGNED_IN.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totpCode}}\"\n}",
+              "raw": "{\n    \"challengeToken\": \"{{challengeToken}}\",\n    \"code\": \"{{totpCode}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -540,7 +540,7 @@
                 "description": "Usa el reto de login y el siguiente código TOTP válido. Guarda el JWT de sesión si la respuesta confirma SIGNED_IN.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totpCode}}\"\n}",
+                  "raw": "{\n    \"challengeToken\": \"{{challengeToken}}\",\n    \"code\": \"{{totpCode}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -659,7 +659,7 @@
             "description": "Solicita una cuenta nueva pendiente de aprobación. Completa username y password.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -708,7 +708,7 @@
                 "description": "Solicita una cuenta nueva pendiente de aprobación. Completa username y password.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1064,7 +1064,7 @@
             "description": "Comprueba la contraseña actual y devuelve enrollmentId y el QR local. Escanea el QR antes de confirmar.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"password\": \"{{currentPassword}}\"\n}",
+              "raw": "{\n    \"password\": \"{{currentPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1177,7 +1177,7 @@
             "description": "Confirma el código generado por el autenticador para el enrollmentId vigente. Debes volver a iniciar sesión después de la vinculación.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{totpCode}}\",\n  \"enrollmentId\": \"{{enrollmentId}}\"\n}",
+              "raw": "{\n    \"code\": \"{{totpCode}}\",\n    \"enrollmentId\": \"{{enrollmentId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1234,7 +1234,7 @@
                 "description": "Confirma el código generado por el autenticador para el enrollmentId vigente. Debes volver a iniciar sesión después de la vinculación.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"code\": \"{{totpCode}}\",\n  \"enrollmentId\": \"{{enrollmentId}}\"\n}",
+                  "raw": "{\n    \"code\": \"{{totpCode}}\",\n    \"enrollmentId\": \"{{enrollmentId}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1785,7 +1785,7 @@
             "description": "Admin o superadmin. Crea un usuario del comercio. El superadmin se aprovisiona mediante Enterprise.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"user\"\n}",
+              "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"role\": \"user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1840,7 +1840,7 @@
                 "description": "Admin o superadmin. Crea un usuario del comercio. El superadmin se aprovisiona mediante Enterprise.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"user\"\n}",
+                  "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"role\": \"user\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1945,7 +1945,7 @@
             "description": "Admin o superadmin. Cambia rol o estado de un usuario permitido; usa el ID real del listado.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"moderator\",\n  \"active\": true\n}",
+              "raw": "{\n    \"role\": \"moderator\",\n    \"active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2001,7 +2001,7 @@
                 "description": "Admin o superadmin. Cambia rol o estado de un usuario permitido; usa el ID real del listado.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"role\": \"moderator\",\n  \"active\": true\n}",
+                  "raw": "{\n    \"role\": \"moderator\",\n    \"active\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2107,7 +2107,7 @@
             "description": "Admin o superadmin. Cambia la contraseña y revoca sesiones anteriores.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n    \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2164,7 +2164,7 @@
                 "description": "Admin o superadmin. Cambia la contraseña y revoca sesiones anteriores.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"password\": \"{{password}}\"\n}",
+                  "raw": "{\n    \"password\": \"{{password}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2271,7 +2271,7 @@
             "description": "Operación administrativa con motivo de 10 a 500 caracteres. Revoca el autenticador y las sesiones del usuario seleccionado.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2329,7 +2329,7 @@
                 "description": "Operación administrativa con motivo de 10 a 500 caracteres. Revoca el autenticador y las sesiones del usuario seleccionado.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+                  "raw": "{\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4448,7 +4448,7 @@
             "description": "La ruta existe para conservar el contrato y devuelve 403 porque Enterprise administra permisos de procesador; requiere admin.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"clientId\": \"{{clientId}}\",\n  \"status\": \"active\",\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"clientId\": \"{{clientId}}\",\n    \"status\": \"active\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4503,7 +4503,7 @@
                 "description": "La ruta existe para conservar el contrato y devuelve 403 porque Enterprise administra permisos de procesador; requiere admin.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"clientId\": \"{{clientId}}\",\n  \"status\": \"active\",\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+                  "raw": "{\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"clientId\": \"{{clientId}}\",\n    \"status\": \"active\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -4609,7 +4609,7 @@
             "description": "Roles de decisión. Selecciona una verificación real: verified, review o rejected. La evidencia bancaria vigente condiciona el resultado.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"status\": \"review\",\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"status\": \"review\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4704,7 +4704,7 @@
             "description": "Roles de decisión. Presenta evidencia bancaria autorizada; la fuente puede ser bank_document, bank_confirmation o processor_certificate.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"beneficiaryName\": \"{{customerName}}\",\n  \"evidenceSource\": \"bank_document\",\n  \"evidenceReference\": \"EVIDENCIA-REFERENCIA-PRUEBA\",\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"beneficiaryName\": \"{{customerName}}\",\n    \"evidenceSource\": \"bank_document\",\n    \"evidenceReference\": \"EVIDENCIA-REFERENCIA-PRUEBA\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4922,7 +4922,7 @@
             "description": "Admin o superadmin. Actualiza un aviso informativo sin autorizar ni bloquear retiros.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"enabled\": true,\n  \"statuses\": [\n    \"review\"\n  ],\n  \"message\": \"Revisar el estado de la solicitud de retiro.\",\n  \"minAmount\": null,\n  \"currency\": \"USD\"\n}",
+              "raw": "{\n    \"enabled\": true,\n    \"statuses\": [\n        \"review\"\n    ],\n    \"message\": \"Revisar el estado de la solicitud de retiro.\",\n    \"minAmount\": null,\n    \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4978,7 +4978,7 @@
                 "description": "Admin o superadmin. Actualiza un aviso informativo sin autorizar ni bloquear retiros.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"enabled\": true,\n  \"statuses\": [\n    \"review\"\n  ],\n  \"message\": \"Revisar el estado de la solicitud de retiro.\",\n  \"minAmount\": null,\n  \"currency\": \"USD\"\n}",
+                  "raw": "{\n    \"enabled\": true,\n    \"statuses\": [\n        \"review\"\n    ],\n    \"message\": \"Revisar el estado de la solicitud de retiro.\",\n    \"minAmount\": null,\n    \"currency\": \"USD\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5163,7 +5163,7 @@
             "description": "Admin o superadmin. Cambia un bloqueo usando la versión real vigente. Cambia blocked a false para desbloquear.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clabe\": \"{{clabe}}\",\n  \"blocked\": true,\n  \"version\": {{accountControlVersion}},\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"clabe\": \"{{clabe}}\",\n    \"blocked\": true,\n    \"version\": {{accountControlVersion}},\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5355,7 +5355,7 @@
             "description": "Simula reglas y escenario de prueba; no crea operaciones, cargos ni autorizaciones.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"settings\": {{riskPolicySettings}},\n  \"sample\": { \"deposits\": 1000, \"withdrawalAmount\": 200, \"sharedPlayers\": 1, \"sharedDeviceAvailable\": false, \"sharedDeviceProfiles\": 0, \"sharedIpAvailable\": false, \"sharedIpProfiles\": 0, \"sharedMacAvailable\": true, \"sharedMacProfiles\": 1 }\n}",
+              "raw": "{\n    \"settings\": {{riskPolicySettings}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5449,7 +5449,7 @@
             "description": "Admin o superadmin. Usa la versión obtenida del GET y el JSON de configuración revisado.\n\nPLD: pldWithdrawalNumber es el número desde el cual se solicita el expediente (1 por defecto); pldAccumulatedAmount es el acumulado histórico incluyendo el retiro actual (0 desactiva el criterio de monto). Se aplica al alcanzar cualquiera de los dos, con el módulo de identidad habilitado.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"version\": {{riskPolicyVersion}},\n  \"settings\": {{riskPolicySettings}}\n}",
+              "raw": "{\n    \"version\": {{riskPolicyVersion}},\n    \"settings\": {{riskPolicySettings}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5847,7 +5847,7 @@
             "description": "Admin, superadmin o moderator. Registra atención con motivo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5943,7 +5943,7 @@
             "description": "Roles de decisión. Resuelve una revisión vigente con el fingerprint recibido de la API y un motivo. Los estados permitidos son approved y rejected.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"approved\",\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\",\n  \"fingerprint\": \"{{riskFingerprint}}\"\n}",
+              "raw": "{\n    \"decision\": \"approved\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\",\n    \"fingerprint\": \"{{riskFingerprint}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6214,7 +6214,7 @@
             "description": "Admin o superadmin. Revoca una autorización de riesgo existente con motivo documentado.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6665,7 +6665,7 @@
             "description": "Admin o superadmin. Prepara el plan de borrado para el comercio y jugador seleccionados; revisa alcance, elementos protegidos y expiración antes de copiar el planId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"startDate\": \"{{startDate}}\",\n    \"endDate\": \"{{endDate}}\",\n    \"reason\": \"Revisión administrativa documentada en entorno de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6759,7 +6759,7 @@
             "description": "Admin o superadmin. Ejecuta un borrado previamente revisado. Completa monitorPlanId manualmente con el plan vigente del usuario que lo solicitó.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"planId\": \"{{monitorPlanId}}\",\n  \"confirm\": true\n}",
+              "raw": "{\n    \"planId\": \"{{monitorPlanId}}\",\n    \"confirm\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7136,7 +7136,7 @@
             "description": "Canal privado. Crea una única cuenta superadmin usando el clientId y secreto del comercio. No reemplaza una cuenta existente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7195,7 +7195,7 @@
                 "description": "Canal privado. Crea una única cuenta superadmin usando el clientId y secreto del comercio. No reemplaza una cuenta existente.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7798,7 +7798,7 @@
             "url": "{{backofficeUrl}}/api/identity-corrections/{{identityCorrectionId}}/decision",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"approve\",\n  \"reason\": \"Confirmado con evidencia documental oficial INE y RENAPO.\",\n  \"expectedProfileVersion\": 0,\n  \"expectedProfileFingerprint\": \"{{identityProfileFingerprint}}\"\n}",
+              "raw": "{\n    \"decision\": \"approve\",\n    \"reason\": \"Confirmado con evidencia documental oficial INE y RENAPO.\",\n    \"expectedProfileVersion\": 0,\n    \"expectedProfileFingerprint\": \"{{identityProfileFingerprint}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -7981,7 +7981,7 @@
     },
     {
       "key": "riskPolicySettings",
-      "value": "{\"enabled\":false,\"engine\":\"rules\",\"rules\":{\"amountRatio\":{\"enabled\":false,\"action\":null},\"sharedClabe\":{\"enabled\":false,\"action\":null},\"sharedRfc\":{\"enabled\":false,\"action\":null},\"requestFrequency\":{\"enabled\":false,\"action\":null},\"quickWithdrawal\":{\"enabled\":false,\"action\":null},\"depositFrequency\":{\"enabled\":false,\"action\":null},\"unusualAmount\":{\"enabled\":false,\"action\":null},\"newAccountAmount\":{\"enabled\":false,\"action\":null},\"sharedDevice\":{\"enabled\":false,\"action\":null},\"sharedIp\":{\"enabled\":false,\"action\":null},\"sharedMac\":{\"enabled\":false,\"action\":null}},\"quickWithdrawalMinutes\":10,\"depositWindowMinutes\":20,\"depositCount\":6,\"depositTotalMinimum\":1000,\"newAccountMinimum\":10000,\"currency\":\"MXN\",\"periodDays\":30,\"minimumAmount\":1000,\"ratioMedium\":3,\"ratioHigh\":10,\"ratioCritical\":100,\"sharedPlayers\":2,\"sharedRfcMinimum\":1,\"velocityMinutes\":15,\"velocityCount\":5,\"historyMinimum\":5,\"historyMultiplier\":5,\"ranges\":[{\"maxScore\":19,\"action\":\"allow\"},{\"maxScore\":39,\"action\":\"notify\"},{\"maxScore\":69,\"action\":\"review\"},{\"maxScore\":100,\"action\":\"reject\"}],\"pldWithdrawalNumber\":1,\"pldAccumulatedAmount\":0,\"pldEnabled\":true,\"pldPrivacyNoticeVersion\":\"\",\"sharedDeviceMinimum\":1,\"sharedIpMinimum\":2,\"sharedMacMinimum\":1,\"identityMatchMode\":\"balanced\"}",
+      "value": "{\"enabled\":false,\"engine\":\"rules\",\"rules\":{\"amountRatio\":{\"enabled\":false,\"action\":null},\"sharedClabe\":{\"enabled\":false,\"action\":null},\"sharedRfc\":{\"enabled\":false,\"action\":null},\"requestFrequency\":{\"enabled\":false,\"action\":null},\"quickWithdrawal\":{\"enabled\":false,\"action\":null},\"depositFrequency\":{\"enabled\":false,\"action\":null},\"unusualAmount\":{\"enabled\":false,\"action\":null},\"newAccountAmount\":{\"enabled\":false,\"action\":null},\"sharedIp\":{\"enabled\":false,\"action\":null}},\"quickWithdrawalMinutes\":10,\"depositWindowMinutes\":20,\"depositCount\":6,\"depositTotalMinimum\":1000,\"newAccountMinimum\":10000,\"currency\":\"MXN\",\"periodDays\":30,\"minimumAmount\":1000,\"ratioMedium\":3,\"ratioHigh\":10,\"ratioCritical\":100,\"sharedPlayers\":2,\"sharedRfcMinimum\":1,\"velocityMinutes\":15,\"velocityCount\":5,\"historyMinimum\":5,\"historyMultiplier\":5,\"ranges\":[{\"maxScore\":19,\"action\":\"allow\"},{\"maxScore\":39,\"action\":\"notify\"},{\"maxScore\":69,\"action\":\"review\"},{\"maxScore\":100,\"action\":\"reject\"}],\"pldWithdrawalNumber\":1,\"pldAccumulatedAmount\":0,\"pldEnabled\":true,\"pldPrivacyNoticeVersion\":\"\",\"sharedIpMinimum\":2,\"identityMatchMode\":\"balanced\"}",
       "type": "string",
       "description": "Configuración JSON completa. GET /api/risk/policy sustituye el ejemplo por la política actual. Revisa antes de guardar."
     },

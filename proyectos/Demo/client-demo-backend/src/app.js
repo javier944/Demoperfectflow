@@ -22,7 +22,7 @@ const allowedOrigins = (process.env.CLIENT_DEMO_ORIGINS || defaultOrigins.join("
 app.use(cors({
     origin: allowedOrigins,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Idempotency-Key", "X-Demo-Context", "X-Demo-Scenario", "X-Demo-Portal", "X-Demo-Device-Id", "Authorization"]
+    allowedHeaders: ["Content-Type", "Idempotency-Key", "X-Demo-Context", "X-Demo-Scenario", "X-Demo-Portal", "Authorization"]
 }));
 // Las fotos de OCR son como máximo 2 MB antes de Base64; el resto de las rutas conserva su límite.
 app.use("/client-api/identity-services", express.json({ limit: "3mb", inflate: false }));

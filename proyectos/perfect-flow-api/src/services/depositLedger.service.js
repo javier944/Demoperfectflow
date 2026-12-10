@@ -48,8 +48,6 @@ function storedRequestHash(deposit) {
     };
     if (typeof deposit.confirmedData === "boolean") evidence.confirmedData = deposit.confirmedData;
     if (deposit.rfc) evidence.rfc = deposit.rfc;
-    if (deposit.deviceId) evidence.deviceId = deposit.deviceId;
-    if (deposit.deviceMac) evidence.deviceMac = deposit.deviceMac;
     if (deposit.clientIp) evidence.clientIp = deposit.clientIp;
     return digest(stable(evidence));
 }
@@ -85,7 +83,7 @@ export async function recordDeposit(evidence, evidenceTrust) {
             new: true,
             includeResultMetadata: true,
             session: mongoSession
-        }).select("+deviceId +clientIp +deviceMac");
+        }).select("+clientIp");
         const inserted = !result.lastErrorObject?.updatedExisting;
         if (inserted || storedRequestHash(result.value) === requestHash) {
             await classifyRegisteredDeposit(result.value, inserted, mongoSession);

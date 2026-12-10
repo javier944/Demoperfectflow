@@ -18,7 +18,8 @@ const mxnMoney = value => {
 };
 const providerLabel = provider => ({
     perfect_flow_ocr: "OCR interno Perfect Flow",
-    aws: "Amazon AWS", verificamex: "Verificamex", stp: "STP", perfectflow: "Perfect Flow (interno)"
+    perfect_flow_liveness: "Biometría interna Perfect Flow",
+    aws: "Amazon AWS", verificamex: "Verificamex", apimarket: "API Market", stp: "STP", perfectflow: "Perfect Flow (interno)"
 }[provider] || "Sin evidencia");
 const statusLabel = status => ({
     accepted: "Aceptado", not_sent: "No enviado", failed: "Fallido (cobro sin confirmar)",

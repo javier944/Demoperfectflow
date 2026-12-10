@@ -45,7 +45,7 @@ test("las rutas de perfil requieren contactos del casino y conservan los datos h
             assert.equal(invalid.body.code,"PROFILE_CONTACT_REQUIRED");
         }
         assert.equal(await WithdrawalProfile.countDocuments({clientId:"fixture"}),0);
-        const contact = {phone:"+52 55 1234 5678",email:"Jugador@example.test",occupation:"ingeniera"};
+        const contact = {phone:"+52 55 1234 5678",email:"Jugador@example.test",occupation:"ingeniera",registrationIp:"198.51.100.10"};
         assert.ok([200,201].includes((await request("/api/v1/accounts/profile",{...customer,...contact})).status));
         const saved = await WithdrawalProfile.findOne({clientId:"fixture",websiteUsernameId:customer.websiteUsernameId}).select("+phone +email +occupation").lean();
         assert.equal(saved.customerName,"ANA MARÍA GARCÍA LÓPEZ");

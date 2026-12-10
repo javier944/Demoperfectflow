@@ -416,6 +416,7 @@ export const buildBillingFilters = (query = {}) => {
                 "withdrawal_management",
                 "pld_identity_verification",
                 "pld_identity_verification_aws",
+                "pld_identity_verification_internal",
                 "fiscal_rfc_validation",
                 "identity_ocr_front",
                 "identity_ocr_back",
@@ -425,10 +426,16 @@ export const buildBillingFilters = (query = {}) => {
                 "identity_ocr_back_aws",
                 "identity_face_comparison",
                 "identity_face_liveness",
+                "identity_face_comparison_internal",
+                "identity_face_liveness_internal",
+                "identity_face_comparison_aws",
+                "identity_face_liveness_aws",
                 "identity_ine_nominal",
                 "identity_curp_renapo",
                 "identity_fiscal_rfc_validation",
                 "identity_verification_session",
+                "name_matching",
+                "ine_document_math",
             ]
         }
     });

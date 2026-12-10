@@ -149,6 +149,29 @@ export default class ProvisioningView {
             hint: "Opcional y exclusivo de desarrollo. Usa el perfil existente en tu computadora; no se copian credenciales."
         });
 
+        const internalServices = deployment.internalServices || {};
+        createGroup("5. Motores internos Perfect Flow (OCR y Prueba de vida)", "Genera automáticamente los secretos de 64 caracteres hexadecimales y los archivos .env de perfect-flow-ocr y perfect-flow-liveness junto con perfect-flow-api. Si ya tienes un microservicio compartido en ejecución, puedes pegar su secreto actual para conservarlo.");
+        add("internalOcrUrl", "URL del microservicio OCR interno", "url", internalServices.internalOcrUrl ?? (local ? "http://127.0.0.1:4020" : ""), false, {
+            variable: "PERFECT_FLOW_OCR_URL",
+            placeholder: local ? "http://127.0.0.1:4020" : "https://ocr.tu-dominio.com",
+            hint: "Déjalo vacío si este comercio no usará el motor OCR interno. En producción exige HTTPS."
+        });
+        add("internalOcrSecret", "Secreto OCR interno (opcional)", "password", "", false, {
+            variable: "PERFECT_FLOW_OCR_SECRET",
+            placeholder: "Déjalo vacío para generar uno nuevo automáticamente",
+            hint: "Opcional: 64 caracteres hexadecimales. Si lo dejas vacío, Enterprise genera un secreto único al preparar la instalación."
+        });
+        add("internalLivenessUrl", "URL del microservicio de prueba de vida", "url", internalServices.internalLivenessUrl ?? (local ? "http://127.0.0.1:4022" : ""), false, {
+            variable: "PERFECT_FLOW_LIVENESS_URL",
+            placeholder: local ? "http://127.0.0.1:4022" : "https://liveness.tu-dominio.com",
+            hint: "Déjalo vacío si este comercio no usará el motor propio de prueba de vida ONNX. En producción exige HTTPS."
+        });
+        add("internalLivenessSecret", "Secreto de prueba de vida (opcional)", "password", "", false, {
+            variable: "PERFECT_FLOW_LIVENESS_SECRET",
+            placeholder: "Déjalo vacío para generar uno nuevo automáticamente",
+            hint: "Opcional: 64 caracteres hexadecimales. Si lo dejas vacío, Enterprise genera un secreto único y lo incluye en perfect-flow-api y perfect-flow-liveness."
+        });
+
         fields.apiPublicUrl.addEventListener("change", () => {
             if (!local && fields.apiPublicUrl.value && (!fields.webhookUrl.value || fields.webhookUrl.value === "/webhooks/verificamex")) {
                 fields.webhookUrl.value = fields.apiPublicUrl.value.replace(/\/$/, "") + "/webhooks/verificamex";
@@ -226,7 +249,7 @@ export default class ProvisioningView {
                 config = configuration();
                 draft = await request("POST", "/installation/prepare", { environment, configuration: config });
                 files.replaceChildren(); addFiles(draft.files);
-                status.textContent = "Paso 1: descarga e instala el .env de Perfect Flow API. Inicia su servidor y después comprueba y activa.";
+                status.textContent = "Paso 1: descarga e instala el .env de Perfect Flow API (y los .env de OCR / Prueba de vida si los habilitaste). Inicia sus servidores y después comprueba y activa.";
                 activate.disabled = false;
             } catch (error) { this.showError(error); }
             finally { prepare.disabled = false; }
@@ -236,7 +259,7 @@ export default class ProvisioningView {
             if (credentials.configured && !await confirmReportAction("Rotar credenciales", "Se reemplazarán las claves de Backoffice y API de este comercio. ¿Continuar?")) return;
             activate.disabled = true; prepare.disabled = true;
             try {
-                deployment = await request("PUT", "/deployment", { environment, apiUrl: config.apiUrl, apiPublicUrl: config.apiPublicUrl, backofficeUrl: config.backofficeUrl, backofficeOrigin: config.backofficeOrigin, reportingUri: config.reportingUri, backofficeMongoUri: config.backofficeMongoUri, infrastructureSecret: draft.infrastructureSecret, ...draft.awsLiveness });
+                deployment = await request("PUT", "/deployment", { environment, apiUrl: config.apiUrl, apiPublicUrl: config.apiPublicUrl, backofficeUrl: config.backofficeUrl, backofficeOrigin: config.backofficeOrigin, reportingUri: config.reportingUri, backofficeMongoUri: config.backofficeMongoUri, infrastructureSecret: draft.infrastructureSecret, ...draft.awsLiveness, ...(draft.internalServices || {}) });
                 issued = await request("POST", "/backoffice-secrets", {
                     rotate: credentials.configured, includeApiKey: true,
                     rotateApiKey: credentials.apiCredentialStatus === "active", installation: config

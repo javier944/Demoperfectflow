@@ -225,7 +225,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"status\": \"active\",\n    \"reason\": \"Autorización administrativa de prueba\",\n    \"clientId\": \"{{clientId}}\"\n}",
+              "raw": "{\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"status\": \"active\",\n  \"reason\": \"Autorización administrativa de prueba\",\n  \"clientId\": \"{{clientId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -751,7 +751,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"environment\": \"development\",\n    \"purpose\": \"all\"\n}",
+              "raw": "{\n  \"environment\": \"development\",\n  \"purpose\": \"all\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -836,7 +836,7 @@
             "url": "{{enterpriseUrl}}/api/companies/{{clientId}}/deployment/secrets",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"environment\": \"development\"\n}",
+              "raw": "{\n  \"environment\": \"development\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -864,7 +864,7 @@
             "url": "{{enterpriseUrl}}/api/companies/{{clientId}}/deployment",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"environment\": \"development\",\n    \"apiUrl\": \"{{deploymentApiUrl}}\",\n    \"backofficeUrl\": \"{{deploymentBackofficeUrl}}\",\n    \"reportingUri\": \"{{deploymentReadonlyMongoUri}}\",\n    \"infrastructureSecret\": \"{{deploymentInfrastructureSecret}}\",\n    \"apiPublicUrl\": \"{{apiPublicUrl}}\",\n    \"backofficeOrigin\": \"{{backofficeOrigin}}\",\n    \"backofficeMongoUri\": \"{{backofficeMongoUri}}\"\n}",
+              "raw": "{\n  \"environment\": \"development\",\n  \"apiUrl\": \"{{deploymentApiUrl}}\",\n  \"backofficeUrl\": \"{{deploymentBackofficeUrl}}\",\n  \"reportingUri\": \"{{deploymentReadonlyMongoUri}}\",\n  \"infrastructureSecret\": \"{{deploymentInfrastructureSecret}}\",\n  \"apiPublicUrl\": \"{{apiPublicUrl}}\",\n  \"backofficeOrigin\": \"{{backofficeOrigin}}\",\n  \"backofficeMongoUri\": \"{{backofficeMongoUri}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -904,7 +904,7 @@
             "description": "Alta inicial autorizada una única vez cuando no existe ningún usuario. Usa el secreto de infraestructura del aprovisionamiento.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"{{enterpriseUsername}}\",\n    \"password\": \"{{enterprisePassword}}\"\n}",
+              "raw": "{\n  \"username\": \"{{enterpriseUsername}}\",\n  \"password\": \"{{enterprisePassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1019,7 +1019,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"{{enterpriseUsername}}\",\n    \"password\": \"{{enterprisePassword}}\"\n}",
+              "raw": "{\n  \"username\": \"{{enterpriseUsername}}\",\n  \"password\": \"{{enterprisePassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1219,7 +1219,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"{{enterpriseUsername}}\",\n    \"password\": \"{{enterprisePassword}}\"\n}",
+              "raw": "{\n  \"username\": \"{{enterpriseUsername}}\",\n  \"password\": \"{{enterprisePassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2665,7 +2665,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"legalName\": \"COMERCIO DE PRUEBA\",\n    \"tradeName\": \"Comercio de prueba\",\n    \"contactEmail\": \"{{email}}\"\n}",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"legalName\": \"COMERCIO DE PRUEBA\",\n  \"tradeName\": \"Comercio de prueba\",\n  \"contactEmail\": \"{{email}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2736,7 +2736,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"active\": true\n}",
+              "raw": "{\n  \"active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2856,7 +2856,7 @@
             "description": "Paquete inicial de un comercio: API Key pfm, JWT, puente, reportes y MFA para una nueva instalacion. Para rotar, confirma el cambio y utiliza rotate y rotateApiKey en true cuando las claves existan. MFA se conserva en una rotacion ordinaria.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"rotate\": false,\n    \"includeApiKey\": true,\n    \"rotateApiKey\": false\n}",
+              "raw": "{\n  \"rotate\": false,\n  \"includeApiKey\": true,\n  \"rotateApiKey\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3118,7 +3118,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3287,7 +3287,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"month\": \"{{billingMonth}}\"\n}",
+              "raw": "{\n  \"month\": \"{{billingMonth}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3471,7 +3471,7 @@
             "description": "Tarifa USD por comercio. eventType: rfc_calculation, bank_account_verification, manual_bank_account_verification, withdrawal_management, pld_identity_verification o fiscal_rfc_validation (consulta SAT, no cálculo local). unitPrice es un ejemplo; configura sólo el precio aprobado. La consulta SAT se factura sólo si el proveedor entrega datos fiscales, incluso si el RFC es inválido; un fallo técnico o reutilización no genera cargo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"eventType\": \"{{eventType}}\",\n    \"unitPrice\": 1.25,\n    \"active\": true\n}",
+              "raw": "{\n  \"eventType\": \"{{eventType}}\",\n  \"unitPrice\": 1.25,\n  \"active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3711,7 +3711,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"status\": \"active\",\n    \"reason\": \"Autorización administrativa de prueba\"\n}",
+              "raw": "{\n  \"paymentProcessor\": \"{{paymentProcessor}}\",\n  \"status\": \"active\",\n  \"reason\": \"Autorización administrativa de prueba\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3831,7 +3831,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"enabled\": true,\n    \"modules\": [\n        \"dashboard\",\n        \"validations\",\n        \"accounts\",\n        \"withdrawals\",\n        \"deposits\",\n        \"billing\",\n        \"shared-clabes\",\n        \"processors\",\n        \"users\"\n    ],\n    \"maxReportDays\": 31,\n    \"pageSize\": 30\n}",
+              "raw": "{\n  \"enabled\": true,\n  \"modules\": [\n    \"dashboard\",\n    \"validations\",\n    \"accounts\",\n    \"withdrawals\",\n    \"deposits\",\n    \"billing\",\n    \"shared-clabes\",\n    \"processors\",\n    \"users\"\n  ],\n  \"maxReportDays\": 31,\n  \"pageSize\": 30\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4000,7 +4000,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"maxActiveUsers\": 5\n}",
+              "raw": "{\n  \"maxActiveUsers\": 5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4071,7 +4071,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"reference\": \"{{paymentReference}}\"\n}",
+              "raw": "{\n  \"reference\": \"{{paymentReference}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4191,7 +4191,7 @@
             "description": "Evalúa el ejemplo con el motor de riesgo real sin persistir cambios ni movimientos. Usa la política por defecto si no se envía settings.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sample\": {\n    \"deposits\": 100,\n    \"withdrawalAmount\": 200,\n    \"sharedPlayers\": 1,\n    \"recentRequests\": 1,\n    \"pendingWithdrawals\": 0,\n    \"approvedWithdrawals\": 0, \"sharedDeviceAvailable\": false, \"sharedDeviceProfiles\": 0, \"sharedIpAvailable\": false, \"sharedIpProfiles\": 0, \"sharedMacAvailable\": true, \"sharedMacProfiles\": 1\n  }\n}",
+              "raw": "{\n  \"sample\": {\n    \"deposits\": 100,\n    \"withdrawalAmount\": 200,\n    \"sharedPlayers\": 1,\n    \"recentRequests\": 1,\n    \"pendingWithdrawals\": 0,\n    \"approvedWithdrawals\": 0,\n    \"sharedIpAvailable\": false,\n    \"sharedIpProfiles\": 0\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4267,7 +4267,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"dueDays\": 15\n}",
+              "raw": "{\n  \"dueDays\": 15\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4458,7 +4458,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"amountMxn\": 10,\n    \"reference\": \"{{paymentReference}}\",\n    \"method\": \"transfer\"\n}",
+              "raw": "{\n  \"amountMxn\": 10,\n  \"reference\": \"{{paymentReference}}\",\n  \"method\": \"transfer\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4733,7 +4733,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"effectiveFrom\": \"{{effectiveFrom}}\",\n    \"rate\": 18.5\n}",
+              "raw": "{\n  \"effectiveFrom\": \"{{effectiveFrom}}\",\n  \"rate\": 18.5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4853,7 +4853,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4969,7 +4969,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"companyName\": \"Comercio de prueba\"\n}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"companyName\": \"Comercio de prueba\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5089,7 +5089,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"status\": \"approved\",\n    \"clientId\": \"{{clientId}}\"\n}",
+              "raw": "{\n  \"status\": \"approved\",\n  \"clientId\": \"{{clientId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5317,7 +5317,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"role\": \"user\"\n}",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"user\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5388,7 +5388,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"role\": \"user\",\n    \"active\": true\n}",
+              "raw": "{\n  \"role\": \"user\",\n  \"active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5459,7 +5459,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

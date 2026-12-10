@@ -40,9 +40,16 @@ const rate = (changes = {}) =>
         },
         changes,
     );
-test("catálogo comercial: diecinueve servicios (incluye OCR interno y respaldo AWS separados, paquete identity_verification_session), identidad PLD Verificamex y AWS sin cobro KYC externo y con verificación manual", () => {
-    assert.equal(BILLING_EVENT_TYPES.length, 19);
+test("catálogo comercial: veintiséis servicios (incluye OCR/biometría internos, respaldos AWS, name_matching, ine_document_math, PLD interno y paquete KYC)", () => {
+    assert.equal(BILLING_EVENT_TYPES.length, 26);
+    assert.ok(BILLING_EVENT_TYPES.includes("name_matching"));
+    assert.ok(BILLING_EVENT_TYPES.includes("ine_document_math"));
+    assert.ok(BILLING_EVENT_TYPES.includes("pld_identity_verification_internal"));
     assert.ok(BILLING_EVENT_TYPES.includes("identity_face_liveness"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_face_liveness_internal"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_face_comparison_internal"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_face_liveness_aws"));
+    assert.ok(BILLING_EVENT_TYPES.includes("identity_face_comparison_aws"));
     assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_front"));
     assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_front_internal"));
     assert.ok(BILLING_EVENT_TYPES.includes("identity_ocr_back_internal"));

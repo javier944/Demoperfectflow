@@ -28,9 +28,7 @@ export const defaultRiskPolicy = () => {
         ratioCritical: 100,
         sharedPlayers: 2,
         sharedRfcMinimum: 1,
-        sharedDeviceMinimum: 1,
         sharedIpMinimum: 2,
-        sharedMacMinimum: 1,
         velocityMinutes: 15,
         velocityCount: 5,
         historyMinimum: 5,
@@ -109,7 +107,7 @@ export const validateRiskPolicy = body => {
     if (result.engine === "rules") {
         let activeRules = 0;
         for (const definition of riskRuleCatalog()) {
-            const value = body.rules?.[definition.id] || (["sharedDevice", "sharedIp", "sharedMac"].includes(definition.id) ? { enabled: false, action: null } : null);
+            const value = body.rules?.[definition.id] || (definition.id === "sharedIp" ? { enabled: false, action: null } : null);
             if (!value || typeof value.enabled !== "boolean") {
                 const error = new Error(`Indica si está activa la regla: ${definition.label}.`);
                 error.status = 400;
@@ -177,9 +175,7 @@ export const validateRiskPolicy = body => {
         ratioCritical: [1, 100000],
         sharedPlayers: [2, 1000],
         sharedRfcMinimum: [1, 1000],
-        sharedDeviceMinimum: [1, 1000],
         sharedIpMinimum: [1, 1000],
-        sharedMacMinimum: [1, 1000],
         velocityMinutes: [1, 1440],
         velocityCount: [2, 1000],
         historyMinimum: [3, 1000],

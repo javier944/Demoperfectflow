@@ -1,29 +1,18 @@
 import { isIP } from "node:net";
 
-/** MAC declarada exclusivamente por el comercio. El navegador no puede obtenerla. */
-export const normalizeDemoMac = value => {
-    if (typeof value !== "string") return null;
-    const text = value.trim();
-    if (!/^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|(?:[0-9a-f]{2}-){5}[0-9a-f]{2})$/i.test(text)) return null;
-    const hex = text.replace(/[:-]/g, "").toUpperCase();
-    if (hex === "000000000000" || hex === "FFFFFFFFFFFF" || hex === "020000000000" || (parseInt(hex.slice(0, 2), 16) & 1)) return null;
-    return hex.match(/.{2}/g).join(":");
+const resolveDemoIp = req => {
+    const raw = typeof req?.ip === "string" ? req.ip.trim() : "";
+    const cleaned = raw.startsWith("::ffff:") ? raw.slice(7) : raw;
+    if (cleaned && isIP(cleaned)) return cleaned;
+    return "127.0.0.1";
 };
 
-/** IP observada por el servidor; Express sólo interpreta proxies configurados explícitamente. */
-export const demoDeviceEvidence = req => {
-    const ip = req?.ip;
-    const id = req?.get?.("X-Demo-Device-Id");
-    const mac = normalizeDemoMac(req?.demoScenario?.deviceMac);
-    return { ...(typeof ip === "string" && isIP(ip) && { gameIp: ip }),
-        ...(typeof id === "string" && /^[A-Za-z0-9._-]{8,128}$/.test(id) && { deviceId: id }),
-        ...(mac && { deviceMac: mac }) };
-};
+/** IP de juego observada por el servidor; Express sólo interpreta proxies configurados explícitamente. */
+export const demoDeviceEvidence = req => ({
+    gameIp: resolveDemoIp(req)
+});
 
-export const demoRegistrationEvidence = req => {
-    const observed = demoDeviceEvidence(req);
-    const mac = normalizeDemoMac(req?.demoScenario?.registrationDeviceMac);
-    return { ...(observed.gameIp && { registrationIp: observed.gameIp }),
-        ...(observed.deviceId && { registrationDeviceId: observed.deviceId }),
-        ...(mac && { registrationDeviceMac: mac }) };
-};
+/** IP de registro observada por el servidor para el alta del perfil. */
+export const demoRegistrationEvidence = req => ({
+    registrationIp: resolveDemoIp(req)
+});

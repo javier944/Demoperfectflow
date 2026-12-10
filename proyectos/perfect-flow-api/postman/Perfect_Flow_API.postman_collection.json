@@ -166,7 +166,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. IP y dispositivo de registro opcionales; se conserva el primer valor. Tel?fono y correo del jugador obligatorios, aportados por el comercio.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"registrationIp\": \"{{registrationIp}}\",\n    \"registrationDeviceId\": \"{{registrationDeviceId}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"{{registrationDeviceMac}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"registrationIp\": \"{{registrationIp}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -203,7 +203,7 @@
                 "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. Tel?fono y correo del jugador obligatorios, aportados por el comercio.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationIp\": \"{{registrationIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -239,7 +239,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"\"\n}",
+                  "raw": "{\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationIp\": \"{{registrationIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1129,10 +1129,10 @@
               }
             ],
             "url": "{{apiUrl}}/api/v1/deposits",
-            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. deviceId y clientIp son opcionales; vacios se ignoran. deviceMac (MAC de juego) es opcional y distinta de deviceId. gameIp es alias compatible de clientIp; identifica la IP de juego.",
+            "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. gameIp (alias compatible clientIp) es obligatoria con una direccion IPv4 o IPv6 valida de juego.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"transactionId\": \"{{transactionId}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"amount\": 1000,\n    \"beneficiaryName\": \"{{customerName}}\",\n    \"clabe\": \"{{clabe}}\",\n    \"email\": \"{{email}}\",\n    \"rfc\": null,\n    \"confirmedData\": {{depositConfirmedData}},\n    \"deviceId\": \"{{depositDeviceId}}\",\n    \"gameIp\": \"{{depositClientIp}}\",\n    \"deviceMac\": \"{{depositDeviceMac}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"transactionId\": \"{{transactionId}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"amount\": 1000,\n    \"beneficiaryName\": \"{{customerName}}\",\n    \"clabe\": \"{{clabe}}\",\n    \"email\": \"{{email}}\",\n    \"rfc\": null,\n    \"confirmedData\": {{depositConfirmedData}},\n    \"gameIp\": \"{{depositClientIp}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1169,7 +1169,7 @@
                 "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"transactionId\": \"{{transactionId}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"amount\": 1000,\n    \"beneficiaryName\": \"{{customerName}}\",\n    \"clabe\": \"{{clabe}}\",\n    \"email\": \"{{email}}\",\n    \"rfc\": null,\n    \"confirmedData\": {{depositConfirmedData}},\n    \"deviceMac\": \"\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"transactionId\": \"{{transactionId}}\",\n    \"paymentProcessor\": \"{{paymentProcessor}}\",\n    \"amount\": 1000,\n    \"beneficiaryName\": \"{{customerName}}\",\n    \"clabe\": \"{{clabe}}\",\n    \"email\": \"{{email}}\",\n    \"rfc\": null,\n    \"confirmedData\": {{depositConfirmedData}},\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1205,7 +1205,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{,\n  \"deviceMac\": \"\"\n}",
+                  "raw": "{\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1392,7 +1392,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo. Tel?fono y correo del jugador obligatorios, aportados por el comercio. Sólo evidencia KYC auténtica del comercio. No envíes referencias ni proveedores de simulación.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"webSiteKycStatus\": \"verified\",\n    \"kycProvider\": \"{{realKycProvider}}\",\n    \"kycReferenceId\": \"{{realKycReferenceId}}\",\n    \"rfc\": null,\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"{{registrationDeviceMac}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"nombres\": \"ANA MARIA\",\n    \"apellidoPaterno\": \"GARCIA\",\n    \"apellidoMaterno\": \"LOPEZ\",\n    \"fechaNacimiento\": \"1990-05-15\",\n    \"webSiteKycStatus\": \"verified\",\n    \"kycProvider\": \"{{realKycProvider}}\",\n    \"kycReferenceId\": \"{{realKycReferenceId}}\",\n    \"rfc\": null,\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationIp\": \"189.203.10.15\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1434,7 +1434,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.\n\nSi se alcanza la política PLD sin expediente vigente, responde HTTP 403 PLD_WITHDRAWAL_REQUIRED con data.pending. Completa identidad, RFC, perfil y declaraciones; reintenta con el importe original.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"customerName\": \"{{customerName}}\",\n  \"withdrawalAmount\": 100000,\n  \"paymentMethod\": \"bank_transfer\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"withdrawalAmount\": 100000,\n    \"paymentMethod\": \"bank_transfer\",\n    \"gameIp\": \"189.203.10.15\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1475,7 +1475,7 @@
                 "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"customerName\": \"{{customerName}}\",\n  \"withdrawalAmount\": 100000,\n  \"paymentMethod\": \"bank_transfer\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"withdrawalAmount\": 100000,\n    \"paymentMethod\": \"bank_transfer\",\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1511,7 +1511,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{}",
+                  "raw": "{\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1664,7 +1664,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}"
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"gameIp\": \"{{gameIp}}\"\n}"
             },
             "url": "{{apiUrl}}/api/v1/withdrawals/session/{{withdrawalSessionId}}/close",
             "description": "Termina el acceso al portal. Los movimientos confirmados y las consultas bancarias se conservan."
@@ -1696,7 +1696,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}"
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"gameIp\": \"{{gameIp}}\"\n}"
                 },
                 "url": "{{apiUrl}}/api/v1/withdrawals/session/{{withdrawalSessionId}}/close",
                 "description": "Termina el acceso al portal. Los movimientos confirmados y las consultas bancarias se conservan."
@@ -1729,7 +1729,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{}",
+                  "raw": "{\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1794,7 +1794,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}"
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}"
             },
             "url": "{{apiUrl}}/api/v1/accounts/verification-session/{{bankSessionId}}/close",
             "description": "Termina el acceso al portal. Los movimientos confirmados y las consultas bancarias se conservan."
@@ -1826,7 +1826,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}"
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}"
                 },
                 "url": "{{apiUrl}}/api/v1/accounts/verification-session/{{bankSessionId}}/close",
                 "description": "Termina el acceso al portal. Los movimientos confirmados y las consultas bancarias se conservan."
@@ -1912,7 +1912,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"status\": \"paid\",\n  \"reference\": \"{{withdrawalPaymentReference}}\",\n  \"occurredAt\": \"{{paymentOccurredAt}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"status\": \"paid\",\n    \"reference\": \"{{withdrawalPaymentReference}}\",\n    \"occurredAt\": \"{{paymentOccurredAt}}\",\n    \"gameIp\": \"{{gameIp}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1949,7 +1949,7 @@
                 "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"status\": \"paid\",\n  \"reference\": \"{{withdrawalPaymentReference}}\",\n  \"occurredAt\": \"{{paymentOccurredAt}}\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"status\": \"paid\",\n    \"reference\": \"{{withdrawalPaymentReference}}\",\n    \"occurredAt\": \"{{paymentOccurredAt}}\",\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1985,7 +1985,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{}",
+                  "raw": "{\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2042,7 +2042,7 @@
             "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.\n\nSi se alcanza la política PLD sin expediente vigente, responde HTTP 403 PLD_WITHDRAWAL_REQUIRED con data.pending. Completa identidad, RFC, perfil y declaraciones; reintenta con el importe original.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"customerName\": \"{{customerName}}\",\n  \"paymentMethod\": \"bank_transfer\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"paymentMethod\": \"bank_transfer\",\n    \"gameIp\": \"189.203.10.15\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2083,7 +2083,7 @@
                 "description": "Contrato de PerfectFlow. Consulta documentacion/ARQUITECTURA.md. La respuesta real depende de credenciales, permisos y evidencia. Las operaciones de escritura deben ejecutarse individualmente en una base de ensayo.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"customerName\": \"{{customerName}}\",\n  \"paymentMethod\": \"bank_transfer\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"paymentMethod\": \"bank_transfer\",\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2119,7 +2119,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{}",
+                  "raw": "{\n    \"gameIp\": \"{{gameIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2172,7 +2172,7 @@
             "description": "Crear o recuperar perfil independiente del medio de pago. Respuestas originadas por PerfectFlow; no contiene claves reales. IP y dispositivo de registro opcionales; se conserva el primer valor. Tel?fono y correo del jugador obligatorios, aportados por el comercio.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"registrationIp\": \"{{registrationIp}}\",\n    \"registrationDeviceId\": \"{{registrationDeviceId}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"{{registrationDeviceMac}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"registrationIp\": \"{{registrationIp}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2209,7 +2209,7 @@
                 "description": "Crear o recuperar perfil independiente del medio de pago. Respuestas originadas por PerfectFlow; no contiene claves reales. Tel?fono y correo del jugador obligatorios, aportados por el comercio.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\",\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationIp\": \"{{registrationIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2245,7 +2245,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationDeviceMac\": \"\"\n}",
+                  "raw": "{\n    \"phone\": \"{{customerPhone}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"registrationIp\": \"{{registrationIp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2484,7 +2484,7 @@
             "description": "Solicita el canal de verificación manual para el cliente autenticado.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"customerName\": \"{{customerName}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2524,7 +2524,7 @@
                 "description": "Solicita el canal de verificación manual para el cliente autenticado.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"customerName\": \"{{customerName}}\"\n}",
+                  "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"customerName\": \"{{customerName}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2680,7 +2680,7 @@
             "url": "{{demoApiUrl}}/api/v1/demo-lab/customer/reset",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirm\": true,\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}",
+              "raw": "{\n    \"confirm\": true,\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2760,7 +2760,7 @@
             "url": "{{demoApiUrl}}/api/v1/demo-lab/reset",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation\": \"REINICIAR PRUEBAS\"\n}",
+              "raw": "{\n    \"confirmation\": \"REINICIAR PRUEBAS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2840,7 +2840,7 @@
             "url": "{{demoApiUrl}}/api/v1/demo-lab/reset",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation\": \"BORRAR HISTORIAL COMERCIO {{demoClientId}}\"\n}",
+              "raw": "{\n    \"confirmation\": \"BORRAR HISTORIAL COMERCIO {{demoClientId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2985,7 +2985,7 @@
             "description": "Ejecuta el alcance autorizado por la consulta anterior, con la sesión del portal aprobada.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"confirm\": true,\n  \"scopeToken\": \"{{apiDemoCustomerScopeToken}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"confirm\": true,\n    \"scopeToken\": \"{{apiDemoCustomerScopeToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3130,7 +3130,7 @@
             "description": "Confirma el alcance general de prueba consultado; usa el token vigente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmation\": \"REINICIAR PRUEBAS\",\n  \"scopeToken\": \"{{apiDemoResetScopeToken}}\"\n}",
+              "raw": "{\n    \"confirmation\": \"REINICIAR PRUEBAS\",\n    \"scopeToken\": \"{{apiDemoResetScopeToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3265,7 +3265,7 @@
             "description": "Evalúa el ejemplo con el motor real y la política vigente, sin crear operaciones.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sample\": {\n    \"withdrawalAmount\": 2000,\n    \"deposits\": 1000,\n    \"sharedPlayers\": 1,\n    \"recentRequests\": 1, \"sharedDeviceAvailable\": false, \"sharedDeviceProfiles\": 0, \"sharedIpAvailable\": false, \"sharedIpProfiles\": 0, \"sharedMacAvailable\": true, \"sharedMacProfiles\": 1\n  }\n}",
+              "raw": "{\n    \"sample\": {\n        \"withdrawalAmount\": 2000,\n        \"deposits\": 1000,\n        \"sharedPlayers\": 1,\n        \"recentRequests\": 1,\n        \"sharedIpAvailable\": false,\n        \"sharedIpProfiles\": 0\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4789,7 +4789,7 @@
             "description": "Operación de Enterprise. Consulta la versión vigente y utiliza un UUID nuevo para cada cambio de configuración intencional.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"settings\": {\n    \"primaryProvider\": \"stp\",\n    \"fallbackEnabled\": false,\n    \"providers\": {\n      \"stp\": {\n        \"enabled\": true,\n        \"timeoutSeconds\": 15,\n        \"intervalSeconds\": 300,\n        \"observationMinutes\": 41760\n      },\n      \"verificamex\": {\n        \"enabled\": false,\n        \"timeoutSeconds\": 15,\n        \"intervalSeconds\": 5,\n        \"observationMinutes\": 30\n      }\n    },\n    \"expectedVersion\": {{providerPolicyVersion}},\n    \"changeId\": \"{{providerChangeId}}\",\n    \"reason\": \"Revisión administrativa de prueba.\"\n  },\n  \"actor\": {\n    \"userId\": \"{{operatorId}}\",\n    \"username\": \"{{operatorName}}\",\n    \"role\": \"admin\"\n  }\n}",
+              "raw": "{\n    \"settings\": {\n        \"primaryProvider\": \"stp\",\n        \"fallbackEnabled\": false,\n        \"providers\": {\n            \"stp\": {\n                \"enabled\": true,\n                \"timeoutSeconds\": 15,\n                \"intervalSeconds\": 300,\n                \"observationMinutes\": 41760\n            },\n            \"verificamex\": {\n                \"enabled\": false,\n                \"timeoutSeconds\": 15,\n                \"intervalSeconds\": 5,\n                \"observationMinutes\": 30\n            }\n        },\n        \"expectedVersion\": {{providerPolicyVersion}},\n        \"changeId\": \"{{providerChangeId}}\",\n        \"reason\": \"Revisión administrativa de prueba.\"\n    },\n    \"actor\": {\n        \"userId\": \"{{operatorId}}\",\n        \"username\": \"{{operatorName}}\",\n        \"role\": \"admin\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4979,7 +4979,7 @@
             "description": "Operación de Enterprise. Sólo se permite con PLD habilitado para el comercio; en caso contrario responde 403 PLD_CONFIGURATION_DISABLED. Consulta la versión vigente. Ejemplo: Verificamex activo como configuración conservadora; AWS sólo si el despliegue se ha habilitado y probado. La matriz serviceAssignments conserva los seis controles del paquete integral; una asignación incompatible o incompleta no se activa.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"settings\": {\n    \"expectedVersion\": {{identityProviderVersion}},\n    \"changeId\": \"{{$guid}}\",\n    \"reason\": \"Mantener Verificamex activo mientras se completa la captura AWS\",\n    \"primaryProvider\": \"verificamex\",\n    \"officialComplement\": \"verificamex\",\n    \"fallbackEnabled\": false,\n    \"providers\": {\n      \"aws\": {\n        \"enabled\": false,\n        \"timeoutSeconds\": 20\n      },\n      \"verificamex\": {\n        \"enabled\": true,\n        \"timeoutSeconds\": 25\n      }\n    },\n    \"serviceAssignments\": {\n      \"ine_ocr_front\": \"verificamex\",\n      \"ine_ocr_back\": \"verificamex\",\n      \"face_comparison\": \"verificamex\",\n      \"face_liveness\": \"verificamex\",\n      \"ine_nominal\": \"verificamex\",\n      \"curp_renapo\": \"verificamex\"\n    }\n  },\n  \"actor\": {\n    \"userId\": \"{{operatorId}}\",\n    \"username\": \"{{operatorName}}\",\n    \"role\": \"admin\"\n  },\n  \"context\": {\n    \"enterpriseRequestId\": \"req-demo-1\",\n    \"ip\": \"127.0.0.1\",\n    \"userAgent\": \"PostmanRuntime\"\n  }\n}"
+              "raw": "{\n    \"settings\": {\n        \"expectedVersion\": {{identityProviderVersion}},\n        \"changeId\": \"{{$guid}}\",\n        \"reason\": \"Mantener Verificamex activo mientras se completa la captura AWS\",\n        \"primaryProvider\": \"verificamex\",\n        \"officialComplement\": \"verificamex\",\n        \"fallbackEnabled\": false,\n        \"providers\": {\n            \"aws\": {\n                \"enabled\": false,\n                \"timeoutSeconds\": 20\n            },\n            \"verificamex\": {\n                \"enabled\": true,\n                \"timeoutSeconds\": 25\n            }\n        },\n        \"serviceAssignments\": {\n            \"ine_ocr_front\": \"verificamex\",\n            \"ine_ocr_back\": \"verificamex\",\n            \"face_comparison\": \"verificamex\",\n            \"face_liveness\": \"verificamex\",\n            \"ine_nominal\": \"verificamex\",\n            \"curp_renapo\": \"verificamex\"\n        }\n    },\n    \"actor\": {\n        \"userId\": \"{{operatorId}}\",\n        \"username\": \"{{operatorName}}\",\n        \"role\": \"admin\"\n    },\n    \"context\": {\n        \"enterpriseRequestId\": \"req-demo-1\",\n        \"ip\": \"127.0.0.1\",\n        \"userAgent\": \"PostmanRuntime\"\n    }\n}"
             }
           },
           "response": [
@@ -5104,7 +5104,7 @@
             "description": "Evalúa la política completa del ejemplo con el motor vigente. Verificación adicional: disabled preserva selección, habilitar exige controles contratados. Vigencia 0 cada retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"settings\": {\n    \"identityMatchMode\": \"balanced\",\n    \"withdrawalIdentityEnabled\": false,\n    \"withdrawalIdentityServices\": {\n      \"ine_ocr_front\": false,\n      \"ine_ocr_back\": false,\n      \"face_liveness\": false,\n      \"face_comparison\": false,\n      \"ine_nominal\": false,\n      \"curp_renapo\": false\n    },\n    \"withdrawalIdentityNumber\": 1,\n    \"withdrawalIdentityAccumulatedAmount\": 0,\n    \"withdrawalIdentityValidityDays\": 0,\n    \"enabled\": false,\n    \"engine\": \"rules\",\n    \"rules\": {\n      \"amountRatio\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedClabe\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedRfc\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"requestFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"quickWithdrawal\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"depositFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"unusualAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"newAccountAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      }\n    },\n    \"quickWithdrawalMinutes\": 10,\n    \"depositWindowMinutes\": 20,\n    \"depositCount\": 6,\n    \"depositTotalMinimum\": 1000,\n    \"newAccountMinimum\": 10000,\n    \"currency\": \"MXN\",\n    \"periodDays\": 30,\n    \"minimumAmount\": 1000,\n    \"ratioMedium\": 3,\n    \"ratioHigh\": 10,\n    \"ratioCritical\": 100,\n    \"sharedPlayers\": 2,\n    \"sharedRfcMinimum\": 1,\n    \"velocityMinutes\": 15,\n    \"velocityCount\": 5,\n    \"historyMinimum\": 5,\n    \"historyMultiplier\": 5,\n    \"ranges\": [\n      {\n        \"maxScore\": 19,\n        \"action\": \"allow\"\n      },\n      {\n        \"maxScore\": 39,\n        \"action\": \"notify\"\n      },\n      {\n        \"maxScore\": 69,\n        \"action\": \"review\"\n      },\n      {\n        \"maxScore\": 100,\n        \"action\": \"reject\"\n      }\n    ]\n  },\n  \"sample\": {\n    \"withdrawalAmount\": 2000,\n    \"deposits\": 1000,\n    \"sharedPlayers\": 1,\n    \"recentRequests\": 1\n  }\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"settings\": {\n        \"identityMatchMode\": \"balanced\",\n        \"withdrawalIdentityEnabled\": false,\n        \"withdrawalIdentityServices\": {\n            \"ine_ocr_front\": false,\n            \"ine_ocr_back\": false,\n            \"face_liveness\": false,\n            \"face_comparison\": false,\n            \"ine_nominal\": false,\n            \"curp_renapo\": false\n        },\n        \"withdrawalIdentityNumber\": 1,\n        \"withdrawalIdentityAccumulatedAmount\": 0,\n        \"withdrawalIdentityValidityDays\": 0,\n        \"enabled\": false,\n        \"engine\": \"rules\",\n        \"rules\": {\n            \"amountRatio\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"sharedClabe\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"sharedRfc\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"requestFrequency\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"quickWithdrawal\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"depositFrequency\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"unusualAmount\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"newAccountAmount\": {\n                \"enabled\": false,\n                \"action\": null\n            }\n        },\n        \"quickWithdrawalMinutes\": 10,\n        \"depositWindowMinutes\": 20,\n        \"depositCount\": 6,\n        \"depositTotalMinimum\": 1000,\n        \"newAccountMinimum\": 10000,\n        \"currency\": \"MXN\",\n        \"periodDays\": 30,\n        \"minimumAmount\": 1000,\n        \"ratioMedium\": 3,\n        \"ratioHigh\": 10,\n        \"ratioCritical\": 100,\n        \"sharedPlayers\": 2,\n        \"sharedRfcMinimum\": 1,\n        \"velocityMinutes\": 15,\n        \"velocityCount\": 5,\n        \"historyMinimum\": 5,\n        \"historyMultiplier\": 5,\n        \"ranges\": [\n            {\n                \"maxScore\": 19,\n                \"action\": \"allow\"\n            },\n            {\n                \"maxScore\": 39,\n                \"action\": \"notify\"\n            },\n            {\n                \"maxScore\": 69,\n                \"action\": \"review\"\n            },\n            {\n                \"maxScore\": 100,\n                \"action\": \"reject\"\n            }\n        ]\n    },\n    \"sample\": {\n        \"withdrawalAmount\": 2000,\n        \"deposits\": 1000,\n        \"sharedPlayers\": 1,\n        \"recentRequests\": 1\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5237,7 +5237,7 @@
             "description": "Guarda una política completa de riesgo. Ajusta los campos a la política deseada y consulta primero la versión.\n\nPLD: pldWithdrawalNumber es el número desde el cual se solicita el expediente (1 por defecto); pldAccumulatedAmount es el acumulado histórico incluyendo el retiro actual (0 desactiva el criterio de monto). Se aplica al alcanzar cualquiera de los dos, con el módulo de identidad habilitado.\n\nsettings.pldEnabled (boolean): false desactiva la política de identidad PLD en retiros sin borrar expedientes ni desactivar KYC anterior.\nEl titular acepta el aviso de privacidad directamente con su casino. Perfect Flow registra la confirmacion; pldPrivacyNoticeVersion es opcional y no se necesita URL. Verificación adicional: disabled preserva selección, habilitar exige controles contratados. Vigencia 0 cada retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"version\": {{riskPolicyVersion}},\n  \"settings\": {\n    \"identityMatchMode\": \"balanced\",\n    \"withdrawalIdentityEnabled\": false,\n    \"withdrawalIdentityServices\": {\n      \"ine_ocr_front\": false,\n      \"ine_ocr_back\": false,\n      \"face_liveness\": false,\n      \"face_comparison\": false,\n      \"ine_nominal\": false,\n      \"curp_renapo\": false\n    },\n    \"withdrawalIdentityNumber\": 1,\n    \"withdrawalIdentityAccumulatedAmount\": 0,\n    \"withdrawalIdentityValidityDays\": 0,\n    \"pldEnabled\": true,\n    \"pldWithdrawalNumber\": 1,\n    \"pldAccumulatedAmount\": 0,\n    \"pldPrivacyNoticeVersion\": \"\",\n    \"enabled\": false,\n    \"engine\": \"rules\",\n    \"rules\": {\n      \"amountRatio\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedClabe\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"sharedRfc\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"requestFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"quickWithdrawal\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"depositFrequency\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"unusualAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      },\n      \"newAccountAmount\": {\n        \"enabled\": false,\n        \"action\": null\n      }\n    },\n    \"quickWithdrawalMinutes\": 10,\n    \"depositWindowMinutes\": 20,\n    \"depositCount\": 6,\n    \"depositTotalMinimum\": 1000,\n    \"newAccountMinimum\": 10000,\n    \"currency\": \"MXN\",\n    \"periodDays\": 30,\n    \"minimumAmount\": 1000,\n    \"ratioMedium\": 3,\n    \"ratioHigh\": 10,\n    \"ratioCritical\": 100,\n    \"sharedPlayers\": 2,\n    \"sharedRfcMinimum\": 1,\n    \"velocityMinutes\": 15,\n    \"velocityCount\": 5,\n    \"historyMinimum\": 5,\n    \"historyMultiplier\": 5,\n    \"ranges\": [\n      {\n        \"maxScore\": 19,\n        \"action\": \"allow\"\n      },\n      {\n        \"maxScore\": 39,\n        \"action\": \"notify\"\n      },\n      {\n        \"maxScore\": 69,\n        \"action\": \"review\"\n      },\n      {\n        \"maxScore\": 100,\n        \"action\": \"reject\"\n      }\n    ]\n  }\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"version\": {{riskPolicyVersion}},\n    \"settings\": {\n        \"identityMatchMode\": \"balanced\",\n        \"withdrawalIdentityEnabled\": false,\n        \"withdrawalIdentityServices\": {\n            \"ine_ocr_front\": false,\n            \"ine_ocr_back\": false,\n            \"face_liveness\": false,\n            \"face_comparison\": false,\n            \"ine_nominal\": false,\n            \"curp_renapo\": false\n        },\n        \"withdrawalIdentityNumber\": 1,\n        \"withdrawalIdentityAccumulatedAmount\": 0,\n        \"withdrawalIdentityValidityDays\": 0,\n        \"pldEnabled\": true,\n        \"pldWithdrawalNumber\": 1,\n        \"pldAccumulatedAmount\": 0,\n        \"pldPrivacyNoticeVersion\": \"\",\n        \"enabled\": false,\n        \"engine\": \"rules\",\n        \"rules\": {\n            \"amountRatio\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"sharedClabe\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"sharedRfc\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"requestFrequency\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"quickWithdrawal\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"depositFrequency\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"unusualAmount\": {\n                \"enabled\": false,\n                \"action\": null\n            },\n            \"newAccountAmount\": {\n                \"enabled\": false,\n                \"action\": null\n            }\n        },\n        \"quickWithdrawalMinutes\": 10,\n        \"depositWindowMinutes\": 20,\n        \"depositCount\": 6,\n        \"depositTotalMinimum\": 1000,\n        \"newAccountMinimum\": 10000,\n        \"currency\": \"MXN\",\n        \"periodDays\": 30,\n        \"minimumAmount\": 1000,\n        \"ratioMedium\": 3,\n        \"ratioHigh\": 10,\n        \"ratioCritical\": 100,\n        \"sharedPlayers\": 2,\n        \"sharedRfcMinimum\": 1,\n        \"velocityMinutes\": 15,\n        \"velocityCount\": 5,\n        \"historyMinimum\": 5,\n        \"historyMultiplier\": 5,\n        \"ranges\": [\n            {\n                \"maxScore\": 19,\n                \"action\": \"allow\"\n            },\n            {\n                \"maxScore\": 39,\n                \"action\": \"notify\"\n            },\n            {\n                \"maxScore\": 69,\n                \"action\": \"review\"\n            },\n            {\n                \"maxScore\": 100,\n                \"action\": \"reject\"\n            }\n        ]\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5370,7 +5370,7 @@
             "description": "Actualiza la evaluación vigente del retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5449,7 +5449,7 @@
             "description": "Revoca una autorización específica del comercio.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"reason\": \"Revisión administrativa de prueba.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"reason\": \"Revisión administrativa de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5638,7 +5638,7 @@
             "description": "Marca una alerta como leída.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5717,7 +5717,7 @@
             "description": "Marca la alerta como atendida.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"reason\": \"Revisión administrativa de prueba.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"reason\": \"Revisión administrativa de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5795,7 +5795,7 @@
             "description": "Registra decisión de revisión con la huella vigente del retiro.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"decision\": \"approved\",\n  \"reason\": \"Revisión administrativa de prueba.\",\n  \"fingerprint\": \"{{riskFingerprint}}\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"decision\": \"approved\",\n    \"reason\": \"Revisión administrativa de prueba.\",\n    \"fingerprint\": \"{{riskFingerprint}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5874,7 +5874,7 @@
             "description": "Importa una acción administrativa real e identificable del Backoffice.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"id\": \"{{auditActionId}}\",\n  \"action\": \"configuration_updated\",\n  \"target\": \"referencia-prueba\",\n  \"occurredAt\": \"{{paymentOccurredAt}}\",\n  \"reason\": \"Revisión administrativa de prueba.\",\n  \"before\": {},\n  \"after\": {}\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"id\": \"{{auditActionId}}\",\n    \"action\": \"configuration_updated\",\n    \"target\": \"referencia-prueba\",\n    \"occurredAt\": \"{{paymentOccurredAt}}\",\n    \"reason\": \"Revisión administrativa de prueba.\",\n    \"before\": {},\n    \"after\": {}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6065,7 +6065,7 @@
             "description": "Registra decisión de bloqueo del comercio con versión vigente y motivo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"clabe\": \"{{clabe}}\",\n  \"blocked\": true,\n  \"version\": {{accountControlVersion}},\n  \"reason\": \"Revisión administrativa de prueba.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"clabe\": \"{{clabe}}\",\n    \"blocked\": true,\n    \"version\": {{accountControlVersion}},\n    \"reason\": \"Revisión administrativa de prueba.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6144,7 +6144,7 @@
             "description": "Consulta el alcance de eliminación informativa y obtiene un planId temporal.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"startDate\": \"{{startDate}}\",\n  \"endDate\": \"{{endDate}}\",\n  \"reason\": \"Limpiar historial informativo de pruebas.\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"startDate\": \"{{startDate}}\",\n    \"endDate\": \"{{endDate}}\",\n    \"reason\": \"Limpiar historial informativo de pruebas.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6223,7 +6223,7 @@
             "description": "Confirma un plan vigente de eliminación de eventos informativos.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\",\n  \"planId\": \"{{monitorPlanId}}\",\n  \"confirm\": true\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\",\n    \"planId\": \"{{monitorPlanId}}\",\n    \"confirm\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6403,7 +6403,7 @@
             "description": "Acciones permitidas: acknowledge o attend.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"operatorId\": \"{{operatorId}}\",\n  \"operator\": \"{{operatorName}}\",\n  \"operatorRole\": \"admin\"\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"operatorId\": \"{{operatorId}}\",\n    \"operator\": \"{{operatorName}}\",\n    \"operatorRole\": \"admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6773,7 +6773,7 @@
             "description": "Aviso del proveedor correspondiente a una referencia conocida. La API confirma evidencia mediante su propia consulta.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"empresa\": \"{{stpEmpresa}}\",\n  \"claveRastreo\": \"{{stpClaveRastreo}}\"\n}",
+              "raw": "{\n    \"empresa\": \"{{stpEmpresa}}\",\n    \"claveRastreo\": \"{{stpClaveRastreo}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6803,7 +6803,7 @@
                 "description": "Aviso del proveedor correspondiente a una referencia conocida. La API confirma evidencia mediante su propia consulta.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"empresa\": \"{{stpEmpresa}}\",\n  \"claveRastreo\": \"{{stpClaveRastreo}}\"\n}",
+                  "raw": "{\n    \"empresa\": \"{{stpEmpresa}}\",\n    \"claveRastreo\": \"{{stpClaveRastreo}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6881,7 +6881,7 @@
             "description": "Aviso contractual STP. Usar el estado recibido del proveedor; el aviso no acredita el pago.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"empresa\": \"{{stpEmpresa}}\",\n  \"claveRastreo\": \"{{stpClaveRastreo}}\",\n  \"estado\": \"LQ\"\n}",
+              "raw": "{\n    \"empresa\": \"{{stpEmpresa}}\",\n    \"claveRastreo\": \"{{stpClaveRastreo}}\",\n    \"estado\": \"LQ\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6911,7 +6911,7 @@
                 "description": "Aviso contractual STP. Usar el estado recibido del proveedor; el aviso no acredita el pago.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"empresa\": \"{{stpEmpresa}}\",\n  \"claveRastreo\": \"{{stpClaveRastreo}}\",\n  \"estado\": \"LQ\"\n}",
+                  "raw": "{\n    \"empresa\": \"{{stpEmpresa}}\",\n    \"claveRastreo\": \"{{stpClaveRastreo}}\",\n    \"estado\": \"LQ\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -7831,7 +7831,7 @@
             "description": "Finaliza la captura oficial en el portal de retiro. El servidor consulta la sesión AWS vinculada y valida el resultado real; no acepta declaraciones del navegador como prueba de vida. Conserva frente/reverso con mimeType/base64. Para pruebas de contrato usa exclusivamente datos sintéticos, no INE real. Opcionales: frontOriginalImage y backOriginalImage con mimeType/base64 (JPEG/PNG hasta 2 MiB cada una), capturas sin rectificar para evidencia cifrada; no generan servicios adicionales. El body de ejemplo sigue siendo valido; limite JSON 12 MiB.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"frontImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"REPLACE_WITH_SYNTHETIC_INE_FRONT\"\n  },\n  \"backImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"REPLACE_WITH_SYNTHETIC_INE_BACK\"\n  }\n}"
+              "raw": "{\n    \"frontImage\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"REPLACE_WITH_SYNTHETIC_INE_FRONT\"\n    },\n    \"backImage\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"REPLACE_WITH_SYNTHETIC_INE_BACK\"\n    }\n}"
             }
           },
           "response": []
@@ -8132,7 +8132,7 @@
             "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida. Acepta opcionalmente originalImage ({ mimeType, base64 }) para conservar la captura original cifrada sin alterar el contrato existente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  }\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"image\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityFrontImageBase64}}\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8186,7 +8186,7 @@
             "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida. Acepta opcionalmente originalImage ({ mimeType, base64 }) para conservar la captura original cifrada sin alterar el contrato existente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityBackImageBase64}}\"\n  }\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"image\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityBackImageBase64}}\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8240,7 +8240,7 @@
             "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida. Acepta opcionalmente sourceOriginalImage ({ mimeType, base64 }) para conservar la captura original del documento cifrada sin alterar el contrato existente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"sourceImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  },\n  \"targetImage\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identitySelfieImageBase64}}\"\n  }\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"sourceImage\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityFrontImageBase64}}\"\n    },\n    \"targetImage\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identitySelfieImageBase64}}\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8294,7 +8294,7 @@
             "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"cic\": \"{{identityCic}}\",\n  \"idCiudadano\": \"{{identityCitizenId}}\",\n  \"model\": \"E\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"cic\": \"{{identityCic}}\",\n    \"idCiudadano\": \"{{identityCitizenId}}\",\n    \"model\": \"E\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8348,7 +8348,7 @@
             "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"curp\": \"{{identityCurp}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"curp\": \"{{identityCurp}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8402,7 +8402,7 @@
             "description": "Operacion unitaria. Requiere consentimiento documentado, política habilitada e idempotencia por solicitud. Puede consumir saldo real y registrar un evento comercial. No acredita PLD ni prueba de vida.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"consent\": true,\n  \"rfc\": \"{{identityRfc}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"rfc\": \"{{identityRfc}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8479,7 +8479,7 @@
             "description": "Abre portalUrl en navegador mobile/HTTPS o localhost local. El participante debe consentir y capturar en vivo; no se envían im?genes como prueba de vida.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8586,7 +8586,7 @@
             "description": "Configuracion independiente del expediente PLD. Los servicios no seleccionados quedan desactivados; habilita solo el servicio contratado y revisa las tarifas. Envía una referencia UUID de cambio nueva. No ejecutar en lote sobre producci?n.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"settings\": {\n    \"expectedVersion\": {{identityServicePolicyVersion}},\n    \"changeId\": \"{{identityServiceChangeId}}\",\n    \"reason\": \"Cambio revisado de servicios independientes\",\n    \"services\": {\n      \"ine_ocr_front\": {\n        \"enabled\": true,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"ine_ocr_back\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"face_comparison\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"face_liveness\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"aws\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"ine_nominal\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"verificamex\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"curp_renapo\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"verificamex\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      },\n      \"fiscal_rfc_validation\": {\n        \"enabled\": false,\n        \"primaryProvider\": \"verificamex\",\n        \"fallbackProvider\": null,\n        \"timeoutSeconds\": 20\n      }\n    }\n  },\n  \"actor\": {\n    \"userId\": \"{{operatorId}}\",\n    \"username\": \"{{operatorName}}\",\n    \"role\": \"admin\"\n  },\n  \"context\": {}\n}",
+              "raw": "{\n    \"settings\": {\n        \"expectedVersion\": {{identityServicePolicyVersion}},\n        \"changeId\": \"{{identityServiceChangeId}}\",\n        \"reason\": \"Cambio revisado de servicios independientes\",\n        \"services\": {\n            \"ine_ocr_front\": {\n                \"enabled\": true,\n                \"primaryProvider\": \"aws\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            },\n            \"ine_ocr_back\": {\n                \"enabled\": false,\n                \"primaryProvider\": \"aws\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            },\n            \"face_comparison\": {\n                \"enabled\": false,\n                \"primaryProvider\": \"aws\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            },\n            \"face_liveness\": {\n                \"enabled\": false,\n                \"primaryProvider\": \"aws\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            },\n            \"ine_nominal\": {\n                \"enabled\": false,\n                \"primaryProvider\": \"verificamex\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            },\n            \"curp_renapo\": {\n                \"enabled\": false,\n                \"primaryProvider\": \"verificamex\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            },\n            \"fiscal_rfc_validation\": {\n                \"enabled\": false,\n                \"primaryProvider\": \"verificamex\",\n                \"fallbackProvider\": null,\n                \"timeoutSeconds\": 20\n            }\n        }\n    },\n    \"actor\": {\n        \"userId\": \"{{operatorId}}\",\n        \"username\": \"{{operatorName}}\",\n        \"role\": \"admin\"\n    },\n    \"context\": {}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8647,7 +8647,7 @@
             "description": "Ejecuta OCR del frente y match en servidor. Usar captura consentida únicamente. Un resultado incierto se consulta con GET, no reenviar como otra operación. Opcional: originalImage con mimeType/base64 (JPEG/PNG hasta 2 MiB), captura sin rectificar destinada solo a evidencia cifrada. El body de ejemplo sigue siendo valido sin el original; limite JSON 6 MiB.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"side\": \"front\",\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityFrontImageBase64}}\"\n  },\n  \"consent\": true\n}",
+              "raw": "{\n    \"side\": \"front\",\n    \"image\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityFrontImageBase64}}\"\n    },\n    \"consent\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8681,7 +8681,7 @@
             "description": "Sólo cuando pending solicita ine_ocr_back. INE Lista Nominal/CURP contratados se ejecutan según política en servidor. Opcional: originalImage con mimeType/base64 (JPEG/PNG hasta 2 MiB), captura sin rectificar destinada solo a evidencia cifrada. El body de ejemplo sigue siendo valido sin el original; limite JSON 6 MiB.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"side\": \"back\",\n  \"image\": {\n    \"mimeType\": \"image/jpeg\",\n    \"base64\": \"{{identityBackImageBase64}}\"\n  },\n  \"consent\": true\n}",
+              "raw": "{\n    \"side\": \"back\",\n    \"image\": {\n        \"mimeType\": \"image/jpeg\",\n        \"base64\": \"{{identityBackImageBase64}}\"\n    },\n    \"consent\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8715,7 +8715,7 @@
             "description": "Abre la captura real AWS; use el portal oficial con cámara. No almacenar las credenciales temporales ni usar imágenes para simular una prueba de vida.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"consent\": true\n}",
+              "raw": "{\n    \"consent\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8782,7 +8782,7 @@
             "description": "Inicia recopilación de evidencia para revisión únicamente si el servidor ofrece canCollectIdentityEvidence y reviewVerificationId de la sesión actual. Nunca autoriza el retiro. Usa el id mostrado en ese resultado, no otro registro. La confirmación y consentimiento documental permanecen en la captura; no se exige confirmar el RFC registrado antes de leer el INE.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"verificationId\": \"{{verificationId}}\"\n}",
+              "raw": "{\n    \"verificationId\": \"{{verificationId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8826,7 +8826,7 @@
             "url": "{{apiUrl}}/api/v1/identity-sessions",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"externalReference\": \"ref-identidad-sintetica-001\",\n  \"requiredServices\": [\n    \"ine_ocr_front\",\n    \"curp_renapo\"\n  ],\n  \"expiresInMinutes\": 60\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"externalReference\": \"ref-identidad-sintetica-001\",\n    \"requiredServices\": [\n        \"ine_ocr_front\",\n        \"curp_renapo\"\n    ],\n    \"expiresInMinutes\": 60\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8878,7 +8878,7 @@
             "url": "{{apiUrl}}/api/v1/identity-sessions/{{identitySessionId}}/steps/curp_renapo",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"consent\": true,\n  \"curp\": \"GALA900101MDFRPN01\"\n}",
+              "raw": "{\n    \"consent\": true,\n    \"curp\": \"GALA900101MDFRPN01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8950,7 +8950,7 @@
             "url": "{{apiUrl}}/api/v1/risk-evaluations",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n  \"metrics\": {\n    \"withdrawalAmount\": 500,\n    \"deposits\": 1000\n  }\n}",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"metrics\": {\n        \"withdrawalAmount\": 500,\n        \"deposits\": 1000\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8997,7 +8997,7 @@
             "url": "{{apiUrl}}/internal/backoffice/bridge-credentials/{{clientId}}/operator-assertion",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"operatorAssertionSecret\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "raw": "{\n    \"operatorAssertionSecret\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9039,7 +9039,7 @@
             "url": "{{apiUrl}}/internal/backoffice/merchant-products?clientId={{clientId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"expectedVersion\": 0,\n  \"changeId\": \"{{$guid}}\",\n  \"reason\": \"Actualización de servicios y sesiones contratados\",\n  \"services\": {},\n  \"sessions\": {},\n  \"actor\": {\n    \"userId\": \"admin-1\",\n    \"username\": \"admin\",\n    \"role\": \"admin\"\n  }\n}",
+              "raw": "{\n    \"clientId\": \"{{clientId}}\",\n    \"expectedVersion\": 0,\n    \"changeId\": \"{{$guid}}\",\n    \"reason\": \"Actualización de servicios y sesiones contratados\",\n    \"services\": {},\n    \"sessions\": {},\n    \"actor\": {\n        \"userId\": \"admin-1\",\n        \"username\": \"admin\",\n        \"role\": \"admin\"\n    }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9047,6 +9047,175 @@
               }
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Sesiones KYC y Servicios Independientes (v2026)",
+      "description": "Rutas actualizadas de Bloque 1 (Sesión KYC /api/v1/kyc-sessions) y servicios independientes deterministas y biométricos.",
+      "item": [
+        {
+          "name": "Bloque 1 — Crear Sesión KYC (/api/v1/kyc-sessions)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "kyc-session-{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"externalReference\": \"kyc-ref-001\",\n    \"expiresInMinutes\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{apiUrl}}/api/v1/kyc-sessions",
+            "description": "Crea una Sesión KYC heredando automáticamente la plantilla y modalidad de facturación (paquete único o por servicio) configuradas para el comercio en Enterprise. No crea expediente PLD."
+          },
+          "response": []
+        },
+        {
+          "name": "Bloque 1 — Consultar Sesión KYC (/api/v1/kyc-sessions/:sessionId)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": "{{apiUrl}}/api/v1/kyc-sessions/{{identitySessionId}}",
+            "description": "Consulta el estado, pasos completados, evidencias y resultado consolidado de una Sesión KYC."
+          },
+          "response": []
+        },
+        {
+          "name": "Servicio independiente — Match de nombres (name_matching)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "name-match-{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"expectedName\": \"{{customerName}}\",\n    \"receivedName\": \"GARCIA LOPEZ ANA MARIA\",\n    \"mode\": \"balanced\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{apiUrl}}/api/v1/identity-services/name_matching",
+            "description": "Compara dos nombres con el motor interno determinista v3.1 de Perfect Flow (costo externo $0)."
+          },
+          "response": []
+        },
+        {
+          "name": "Servicio independiente — Validación matemática INE (ine_document_math)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "ine-math-{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\",\n    \"consent\": true,\n    \"frontFields\": {\n        \"nombres\": \"ANA MARIA\",\n        \"primer_apellido\": \"LOPEZ\",\n        \"segundo_apellido\": \"GARCIA\",\n        \"fecha_nacimiento\": \"1990-05-15\",\n        \"curp\": \"LOGA900515MDFPRN02\"\n    },\n    \"backFields\": {\n        \"mrzLine1\": \"IDMEX1234567891<<102938475612<\",\n        \"mrzLine2\": \"9005157M3212315MEX000000000004\",\n        \"mrzLine3\": \"LOPEZ<GARCIA<<ANA<MARIA<<<<<<<\"\n    }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{apiUrl}}/api/v1/identity-services/ine_document_math",
+            "description": "Verifica dígito CURP RENAPO, dígitos MRZ ICAO-9303, cruce frente/reverso y recálculo de RFC (costo externo $0)."
+          },
+          "response": []
+        },
+        {
+          "name": "Servicio independiente — Crear sesión de prueba de vida (liveness)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "{{clientId}}"
+              },
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "liveness-{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"websiteUsernameId\": \"{{websiteUsernameId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{apiUrl}}/api/v1/identity-services/liveness/session",
+            "description": "Abre una sesión de prueba de vida biométrica en vivo (motor interno ONNX en Node.js o AWS según política del comercio)."
+          },
+          "response": []
         }
       ]
     }
@@ -9366,14 +9535,8 @@
       "type": "string"
     },
     {
-      "key": "depositDeviceId",
-      "value": "",
-      "type": "string",
-      "description": "Identificador opaco del dispositivo, opcional"
-    },
-    {
       "key": "depositClientIp",
-      "value": "",
+      "value": "198.51.100.20",
       "type": "string",
       "description": "IPv4/IPv6 del cliente, opcional"
     },
@@ -9431,12 +9594,7 @@
     },
     {
       "key": "registrationIp",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "registrationDeviceId",
-      "value": "",
+      "value": "198.51.100.10",
       "type": "string"
     },
     {
@@ -9458,18 +9616,6 @@
       "key": "pldReviewEvidenceReference",
       "value": "",
       "type": "string"
-    },
-    {
-      "key": "registrationDeviceMac",
-      "value": "",
-      "type": "string",
-      "description": "Optional MAC declared by the merchant, never obtained from the browser."
-    },
-    {
-      "key": "depositDeviceMac",
-      "value": "",
-      "type": "string",
-      "description": "Optional MAC declared by the merchant, never obtained from the browser."
     },
     {
       "key": "pldIdentityStatus",
@@ -9573,6 +9719,10 @@
       "value": "",
       "type": "string",
       "description": "Referencia real de la evidencia KYC emitida por el proveedor"
+    },
+    {
+      "key": "gameIp",
+      "value": "198.51.100.20"
     }
   ],
   "event": [

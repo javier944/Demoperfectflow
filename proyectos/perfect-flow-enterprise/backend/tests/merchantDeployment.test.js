@@ -87,7 +87,8 @@ test("Antes de registrar se comprueban roles de solo lectura, identidad de la ba
         assert.equal(writes, 0);
         role = "find";
         const aws = { awsLivenessStreamRoleArn: "arn:aws:iam::123456789012:role/Client3Capture", awsProfile: "pf-client3" };
-        const configured = await configureDeployment("3", { ...body, ...aws }, "admin");
+        const internalServices = { internalOcrUrl: "http://127.0.0.1:4020", internalLivenessUrl: "http://127.0.0.1:4022" };
+        const configured = await configureDeployment("3", { ...body, ...aws, ...internalServices }, "admin");
         assert.equal(configured.configured, true);
         assert.equal(configured.reportDatabase, "perfectflow");
         assert.equal(configured.reportingUri, undefined);
@@ -95,10 +96,12 @@ test("Antes de registrar se comprueban roles de solo lectura, identidad de la ba
         assert.equal(configured.awsLiveness.awsLivenessStreamRoleArn, aws.awsLivenessStreamRoleArn);
         assert.equal(configured.awsLiveness.awsProfile, aws.awsProfile);
         assert.equal(configured.awsLiveness.awsLivenessCaptureEnabled, false);
+        assert.deepEqual(configured.internalServices, internalServices);
         assert.equal(writes, 1);
-        MerchantDeployment.findOne = () => query({ ...body, ...configured.awsLiveness });
+        MerchantDeployment.findOne = () => query({ ...body, ...configured.awsLiveness, ...configured.internalServices });
         const preserved = await configureDeployment("3", body, "admin");
         assert.deepEqual(preserved.awsLiveness, configured.awsLiveness);
+        assert.deepEqual(preserved.internalServices, internalServices);
         MerchantDeployment.findOne = () => query(null);
         const legacy = process.env.PERFECT_FLOW_INTERNAL_URL;
         try {

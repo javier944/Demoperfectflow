@@ -107,9 +107,11 @@ test("Política editable conserva versión y exige acción explícita por regla"
         editable: true,
     });
     await view.render(root);
-    assert.equal(Object.keys(view.rules).length, 11);
-    assert.ok(view.rules.sharedMac);
-    assert.equal(view.rules.sharedMac.enabled.checked, false);
+    assert.equal(Object.keys(view.rules).length, 9);
+    assert.ok(view.rules.sharedIp);
+    assert.equal(view.rules.sharedIp.enabled.checked, false);
+    assert.equal(view.rules.sharedDevice, undefined);
+    assert.equal(view.rules.sharedMac, undefined);
     assert.match(root.textContent, /Si coinciden varias reglas/);
     assert.equal(view.pldEnabled.checked, true);
     view.pldEnabled.checked = false; view.pldEnabled.listeners.change();
@@ -300,20 +302,20 @@ for (const [name, View] of [["Backoffice", RiskPreviewView], ["Enterprise", Ente
         const view = new View({ url: "/preview", settings: () => ({}) });
         mockHttp({ post: async (_, body) => {
             sample = body.sample;
-            return { data: { evaluation: { score: 20, rules: [{ code: "shared_mac", label: "MAC declarada compartida", state: "triggered", points: 20, explanation: "Dos perfiles coinciden." }] }, message: "Ejemplo" } };
+            return { data: { evaluation: { score: 10, rules: [{ code: "shared_ip", label: "Dirección IP coincidente", state: "triggered", points: 10, explanation: "Dos perfiles coinciden." }] }, message: "Ejemplo" } };
         } });
         view.render(root);
-        view.sharedMacProfiles.value = "2";
-        view.checks.sharedMacAvailable.checked = true;
-        view.approvals.shared_mac.checked = true;
+        view.sharedIpProfiles.value = "2";
+        view.checks.sharedIpAvailable.checked = true;
+        view.approvals.shared_ip.checked = true;
         await view.evaluate({ preventDefault() {}, currentTarget: { reportValidity: () => true } });
-        assert.equal(sample.sharedMacProfiles, 2);
-        assert.equal(sample.sharedMacAvailable, true);
-        assert.equal(sample.sharedDeviceAvailable, false);
-        assert.equal(sample.sharedIpAvailable, false);
-        assert.deepEqual(sample.approvedRules, ["shared_mac"]);
-        assert.match(root.textContent, /MAC declarada compartida/);
-        assert.match(root.textContent, /una coincidencia no prueba fraude/);
+        assert.equal(sample.sharedIpProfiles, 2);
+        assert.equal(sample.sharedIpAvailable, true);
+        assert.equal(sample.sharedDeviceAvailable, undefined);
+        assert.equal(sample.sharedMacAvailable, undefined);
+        assert.deepEqual(sample.approvedRules, ["shared_ip"]);
+        assert.match(root.textContent, /Dirección IP coincidente/);
+        assert.match(root.textContent, /no prueba fraude/);
     });
     test(name + ": el desglose usa el total y la decisión de la API", () => {
         dom();
@@ -358,25 +360,25 @@ test("Aviso de depósito identifica operación y primer depósito sin inventar s
     assert.doesNotMatch(card.textContent, /Sesión null|undefined|Invalid Date|quedó rechazada/);
 });
 
-test("Alertas de MAC de registro y depósito identifican coincidencias sin publicar el identificador", () => {
+test("Alertas de IP de registro y depósito identifican coincidencias sin publicar la IP", () => {
     dom();
     const view = new RiskNotificationsView({ canDecide: true });
     const alert = {
         noticeType: "registration_signals", relatedProfiles: ["player2"], state: "open", websiteUsernameId: "player1",
-        evaluation: { action: "notify", metrics: { sharedMacProfiles: 1, sharedMacFingerprint: "internal-mac-reference" }, rules: [{
-            code: "SHARED_MAC", label: "MAC declarada coincidente", state: "triggered", points: 20, explanation: "1 perfil adicional coincide."
+        evaluation: { action: "notify", metrics: { sharedIpProfiles: 1, sharedIpFingerprint: "internal-ip-reference" }, rules: [{
+            code: "SHARED_IP", label: "IP de registro coincidente", state: "triggered", points: 10, explanation: "1 perfil adicional coincide."
         }] }
     };
     const registration = view.alertCard({ ...alert, operationType: "registration" });
     assert.match(registration.textContent, /Señales de registro coincidentes/);
     assert.match(registration.textContent, /Registro de perfil/);
     assert.match(registration.textContent, /player2/);
-    assert.match(registration.textContent, /MAC declarada coincidente: 1 perfil adicional coincide/);
-    assert.doesNotMatch(registration.textContent, /internal-mac-reference|Sesión sin referencia|Autorizar retiro/);
+    assert.match(registration.textContent, /IP de registro coincidente: 1 perfil adicional coincide/);
+    assert.doesNotMatch(registration.textContent, /internal-ip-reference|Sesión sin referencia|Autorizar retiro/);
     const deposit = view.alertCard({ ...alert, noticeType: null, operationType: "deposit", relatedDepositId: "dep1" });
     assert.match(deposit.textContent, /Depósito dep1/);
-    assert.match(deposit.textContent, /MAC declarada coincidente/);
-    assert.doesNotMatch(deposit.textContent, /internal-mac-reference|Autorizar retiro/);
+    assert.match(deposit.textContent, /IP de registro coincidente/);
+    assert.doesNotMatch(deposit.textContent, /internal-ip-reference|Autorizar retiro/);
 });
 
 test("Aviso de primer depósito sin política de riesgo", () => {
@@ -483,7 +485,8 @@ test("Verificación adicional se configura por comercio sin activar PLD ni score
         face_liveness: { contracted: true, available: true, primaryProvider: "aws" },
         face_comparison: { contracted: true, available: true, primaryProvider: "aws" },
         ine_nominal: { contracted: false, available: false },
-        curp_renapo: { contracted: true, available: false }
+        curp_renapo: { contracted: true, available: false },
+        trusted_ocr_auto_replace: { contracted: true, available: true }
     };
     const view = new RiskPolicyView({
         ...mockHttp({ get: async () => ({ data: presentRiskPolicy({ clientId: "merchant-a", version: 2, settings }, availability) }) }),
@@ -514,6 +517,7 @@ test("Verificación adicional se configura por comercio sin activar PLD ni score
     view.fields.withdrawalIdentityNumber.value = "4";
     view.fields.withdrawalIdentityAccumulatedAmount.value = "5000.25";
     view.fields.withdrawalIdentityValidityDays.value = "30";
+    assert.match(view.withdrawalIdentityAutoReplaceStatus.textContent, /Activo desde Enterprise/);
     const serialized = view.serialize();
     assert.equal(serialized.enabled, false);
     assert.equal(serialized.pldEnabled, false);
@@ -522,6 +526,7 @@ test("Verificación adicional se configura por comercio sin activar PLD ni score
     assert.equal(serialized.withdrawalIdentityNumber, 4);
     assert.equal(serialized.withdrawalIdentityAccumulatedAmount, 5000.25);
     assert.equal(serialized.withdrawalIdentityValidityDays, 30);
+    assert.equal(serialized.withdrawalIdentityAutoReplaceFromOcr, false);
     view.withdrawalIdentityEnabled.checked = false;
     view.withdrawalIdentityEnabled.listeners.change();
     assert.equal(view.fields.withdrawalIdentityNumber.disabled, true);
@@ -549,6 +554,31 @@ test("Sin disponibilidad confirmada no se activa identidad adicional y puede des
     assert.equal(view.withdrawalIdentityEnabled.disabled, true);
     assert.equal(view.serialize().withdrawalIdentityServices.ine_ocr_front, true);
     assert.equal(view.serialize().withdrawalIdentityEnabled, false);
+});
+
+test("Sin autorización de Enterprise, Backoffice muestra el estado en solo lectura sin casilla editable", async () => {
+    const root = dom();
+    const settings = defaultRiskPolicy();
+    settings.withdrawalIdentityEnabled = true;
+    settings.withdrawalIdentityServices.ine_ocr_front = true;
+    const availability = {
+        ine_ocr_front: { contracted: true, available: true, primaryProvider: "perfect_flow_ocr" },
+        ine_ocr_back: { contracted: true, available: true, primaryProvider: "perfect_flow_ocr" },
+        face_liveness: { contracted: false, available: false },
+        face_comparison: { contracted: false, available: false },
+        ine_nominal: { contracted: false, available: false },
+        curp_renapo: { contracted: false, available: false },
+        trusted_ocr_auto_replace: { contracted: false, available: false }
+    };
+    const view = new RiskPolicyView({
+        ...mockHttp({ get: async () => ({ data: presentRiskPolicy({ clientId: "merchant-c", version: 1, settings }, availability) }) }),
+        url: "/api/risk/policy", editable: true
+    });
+    await view.render(root);
+    assert.equal(view.withdrawalIdentityAutoReplaceFromOcr, undefined);
+    assert.match(view.withdrawalIdentityAutoReplaceStatus.textContent, /No habilitado en Enterprise/);
+    assert.match(view.withdrawalIdentityAutoReplaceStatus.textContent, /se administra únicamente desde Enterprise/);
+    assert.equal(view.withdrawalIdentityValid, true);
 });
 
 test("El modo de coincidencia muestra ejemplos sin porcentajes editables y conserva las demás reglas", async () => {

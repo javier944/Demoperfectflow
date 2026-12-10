@@ -56,11 +56,9 @@ export const evaluateDepositRisk = async deposit => {
             });
         }
         const signalStart = new Date(Date.now() - policy.periodDays * 86400000);
-        const registered = policy.rules?.sharedDevice?.enabled || policy.rules?.sharedIp?.enabled || policy.rules?.sharedMac?.enabled ? await WithdrawalProfile.findOne({ clientId: deposit.clientId, websiteUsernameId: deposit.websiteUsernameId }).select("+registrationIp +registrationDeviceId +registrationDeviceMac +registrationDeviceMacEvidenceAt +registrationEvidenceAt").lean() : null;
+        const registered = policy.rules?.sharedIp?.enabled ? await WithdrawalProfile.findOne({ clientId: deposit.clientId, websiteUsernameId: deposit.websiteUsernameId }).select("+registrationIp +registrationEvidenceAt").lean() : null;
         for (const [ruleId, field, threshold, code, label, points] of [
-            ["sharedDevice", "deviceId", "sharedDeviceMinimum", "SHARED_DEVICE", "Dispositivo coincidente", 20],
-            ["sharedIp", "clientIp", "sharedIpMinimum", "SHARED_IP", "IP coincidente", 10],
-            ["sharedMac", "deviceMac", "sharedMacMinimum", "SHARED_MAC", "MAC coincidente", 20]
+            ["sharedIp", "clientIp", "sharedIpMinimum", "SHARED_IP", "IP coincidente", 10]
         ]) {
             const selected = policy.rules?.[ruleId];
             if (!selected?.enabled) continue;
@@ -129,7 +127,7 @@ export const evaluateDepositRisk = async deposit => {
                         rules,
                         customerMessage: "El depósito quedó registrado. Las acciones de riesgo se aplicarán al evaluar la sesión de retiro.",
                         evaluatedRules: rules.length,
-                        totalRules: ["sharedRfc", "depositFrequency", "sharedDevice", "sharedIp", "sharedMac"].filter(rule => policy.rules?.[rule]?.enabled).length,
+                        totalRules: ["sharedRfc", "depositFrequency", "sharedIp"].filter(rule => policy.rules?.[rule]?.enabled).length,
                         range: null
                     }
                 }
@@ -160,7 +158,7 @@ export const startDepositRiskRecovery = () => {
                 recordedAt: {
                     $gte: new Date(Date.now() - 86400_000)
                 }
-            }).select("+deviceId +clientIp +deviceMac").limit(100);
+            }).select("+clientIp").limit(100);
             for (const row of rows) await evaluateDepositRisk(row);
         } catch (error) {
             console.error("DEPOSIT_RISK_RECOVERY_ERROR", {

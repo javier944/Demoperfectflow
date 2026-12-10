@@ -39,7 +39,7 @@ test("100 sesiones simultáneas por tipo con KYC de prueba", async t => {
         : ["withdrawals/session", "accounts/verification-session"];
     for (const endpoint of endpoints) {
         const results = await Promise.all(customers.map(async (customer, index) => {
-            const body = endpoint === "withdrawals/session" ? Object.assign({withdrawalAmount: (index + 1) * 100}, customer) : customer;
+            const body = endpoint === "withdrawals/session" ? Object.assign({withdrawalAmount: (index + 1) * 100, gameIp: "198.51.100.20"}, customer) : customer;
             const response = await fetch(base + "/api/v1/" + endpoint, { method:"POST", headers, body:JSON.stringify(body) });
             return { status:response.status, data:await response.json() };
         }));

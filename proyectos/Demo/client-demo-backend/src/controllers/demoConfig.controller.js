@@ -1,4 +1,3 @@
-import { normalizeDemoMac } from "../services/demoDeviceEvidence.js";
 import { demoSessionContext } from "../middlewares/demoContext.middleware.js";
 import { publicDemoScenarios, registerCustomScenario, scenarioWithMode, selectDemoScenario } from "../config/demoScenarios.js";
 
@@ -23,8 +22,6 @@ export function saveDemoScenario(req, res) {
     const bankRfc = text(input.bankRfc).toUpperCase() || null;
     const email = text(input.email);
     const phone = text(input.phone);
-    const registrationDeviceMac = normalizeDemoMac(input.registrationDeviceMac);
-    const deviceMac = normalizeDemoMac(input.deviceMac);
     const issues = {};
     if (!/^[A-Za-z0-9._:@-]{1,128}$/.test(websiteUsernameId) || (fixedCustomerId && websiteUsernameId !== fixedCustomerId)) {
         issues.websiteUsernameId = "Los datos deben corresponder al cliente activo para conservar su historial.";
@@ -38,14 +35,11 @@ export function saveDemoScenario(req, res) {
     }
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) issues.email = "Introduce un correo válido del cliente.";
     if (!/^\+?[0-9]{7,15}$/.test(phone)) issues.phone = "Introduce un teléfono válido del cliente con clave de país.";
-    for (const [key, value] of [["registrationDeviceMac", registrationDeviceMac], ["deviceMac", deviceMac]]) {
-        if (input[key] != null && (typeof input[key] !== "string" || input[key].trim()) && !value) issues[key] = "Ingresa una MAC unicast válida, o déjala vacía."; 
-    }
     if (Object.keys(issues).length) {
         return res.status(400).json({ success: false, code: "DEMO_SCENARIO_FIELDS_INVALID", message: Object.values(issues)[0], details: issues });
     }
     const scenario = registerCustomScenario(preset, { profileScenarioId: req.demoScenario?.profileScenarioId,
-        websiteUsernameId, customerName, paymentProcessor, beneficiaryName, clabe, bankRfc, email, phone, registrationDeviceMac, deviceMac, operatorId: req.demoPortalOperatorId });
+        websiteUsernameId, customerName, paymentProcessor, beneficiaryName, clabe, bankRfc, email, phone, operatorId: req.demoPortalOperatorId });
     if (!scenario) {
         return res.status(429).json({ success: false, code: "DEMO_SCENARIO_LIMIT", message: "El laboratorio alcanzó su capacidad de capturas temporales. Vuelve a usar un escenario disponible." });
     }
@@ -74,7 +68,7 @@ export const getDemoProcessorConfig = (req, res) => {
             clabe,
             beneficiaryName: scenario.beneficiaryName,
             bankRfc: scenario.bankRfc,
-            email: scenario.email || "", phone: scenario.phone || "", registrationDeviceMac: "", deviceMac: ""
+            email: scenario.email || "", phone: scenario.phone || ""
         } : null,
         kycDefaults: scenario?.fiscal || null,
         confirmedData: scenario?.confirmedData ?? null,

@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { compareNames, NAME_MATCH_VERSION } from "../src/utils/nameComparison.js";
 import { areTaxIdsCompatible } from "../src/services/accountEligibility.service.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import Profile from "../src/models/WithdrawalProfile.js";
 import Verification from "../src/models/AccountVerification.js";
 import Deposit from "../src/models/DepositTransaction.js";
@@ -196,7 +197,7 @@ before(async () => {
                 },
                 body
                     ? {
-                          body: JSON.stringify(body),
+                          body: JSON.stringify(withProfileContactFixture(path, body)),
                       }
                     : {},
             ),

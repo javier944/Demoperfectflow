@@ -102,14 +102,14 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
         clabe: process.env.DEMO_BANK_CLABE, confirmedData
     }, key);
 
-    await t.test("Demo registra IP y dispositivo observados para el jugador activo", async () => {
+    await t.test("Demo registra registrationIp observada para el jugador activo sin device ni MAC", async () => {
         const result = await requestDemo("profile/register", { registrationIp: "198.51.100.12" });
         assert.equal(result.status, 201, JSON.stringify(result.data));
         const profile = await WithdrawalProfile.findOne({ clientId: "merchant-suite", websiteUsernameId: "demo-1001" })
-            .select("+registrationIp +registrationDeviceId +registrationDeviceMac +phone +email").lean();
+            .select("+registrationIp +phone +email").lean();
         assert.match(profile.registrationIp, /127\.0\.0\.1|7f00:1/);
-        assert.equal(profile.registrationDeviceId, "fixture-browser");
-        assert.equal(profile.registrationDeviceMac == null, true);
+        assert.equal(profile.registrationDeviceId, undefined);
+        assert.equal(profile.registrationDeviceMac, undefined);
         assert.equal(profile.phone, "+12025550123");
         assert.equal(profile.email, "player@example.test");
     });
@@ -289,34 +289,28 @@ test("Cajero, perfil, KYC, depósitos y sesiones", async (t) => {
             }
         }
     });
-    await t.test("Demo aporta MAC declarada opcional sin inventar hardware y conserva IP del servidor", async () => {
-        process.env.DEMO_WEBSITE_USERNAME_ID = "demo-mac-contract";
+    await t.test("Demo conserva registrationIp y gameIp observadas del servidor sin confiar en el body ni usar MAC", async () => {
+        process.env.DEMO_WEBSITE_USERNAME_ID = "demo-ip-contract";
         const config = {
             scenarioId: "bank-validation", customerName: "JUAN PEREZ LOPEZ", paymentProcessor: "merchant_gateway",
-            beneficiaryName: "JUAN PEREZ LOPEZ", clabe: "002010000000002009", phone: "+12025550123", email: "demo@example.test",
-            registrationDeviceMac: "02-34-56-78-9a-bc", deviceMac: "063456789abc"
+            beneficiaryName: "JUAN PEREZ LOPEZ", clabe: "002010000000002009", phone: "+12025550123", email: "demo@example.test"
         };
-        const invalid = await requestDemo("demo/config", { ...config, deviceMac: "not-a-mac" });
-        assert.equal(invalid.status, 400);
-        assert.equal(invalid.data.code, "DEMO_SCENARIO_FIELDS_INVALID");
         const configured = await requestDemo("demo/config", config);
         assert.equal(configured.status, 200, JSON.stringify(configured.data));
         const { scenarioId, sessionContext } = configured.data;
         assert.ok(scenarioId);
         assert.ok(sessionContext);
-        const created = await requestDemo("profile/register", { registrationIp: "198.51.100.12", registrationDeviceMac: "00:11:22:33:44:55" },
+        const created = await requestDemo("profile/register", { registrationIp: "198.51.100.12" },
             undefined, scenarioId, sessionContext);
         assert.equal(created.status, 201, JSON.stringify(created.data));
-        const owner = { clientId: process.env.PERFECT_FLOW_CLIENT_ID, websiteUsernameId: "demo-mac-contract" };
-        const profile = await WithdrawalProfile.findOne(owner).select("+registrationIp +registrationDeviceMac").lean();
+        const owner = { clientId: process.env.PERFECT_FLOW_CLIENT_ID, websiteUsernameId: "demo-ip-contract" };
+        const profile = await WithdrawalProfile.findOne(owner).select("+registrationIp").lean();
         assert.match(profile.registrationIp, /127\.0\.0\.1|7f00:1/);
-        assert.equal(profile.registrationDeviceMac, "02:34:56:78:9A:BC");
-        const deposited = await requestDemo("deposits", { transactionId: "mac-http-deposit", amount: 50,
-            gameIp: "198.51.100.13", deviceMac: "00:11:22:33:44:55" }, undefined, scenarioId, sessionContext);
+        const deposited = await requestDemo("deposits", { transactionId: "ip-http-deposit", amount: 50,
+            gameIp: "198.51.100.13" }, undefined, scenarioId, sessionContext);
         assert.equal(deposited.status, 201, JSON.stringify(deposited.data));
-        const saved = await DepositTransaction.findOne({ ...owner, transactionId: "mac-http-deposit" }).select("+clientIp +deviceMac").lean();
+        const saved = await DepositTransaction.findOne({ ...owner, transactionId: "ip-http-deposit" }).select("+clientIp").lean();
         assert.match(saved.clientIp, /127\.0\.0\.1|7f00:1/);
-        assert.equal(saved.deviceMac, "06:34:56:78:9A:BC");
     });
 });
 

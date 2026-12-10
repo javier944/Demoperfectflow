@@ -56,7 +56,7 @@ test('Aumento de exposición exige reevaluar esa regla; otra regla no invalida u
  const g2=grant(p,'new_account_amount');p.rules.requestFrequency.action='reject';assert.equal(g2.ruleSignature,riskRuleSignature(p,'new_account_amount'));
 });
 let memory;before(()=>{memory=installMemoryDatabase([WithdrawalSession,Deposit,MerchantAction]);});beforeEach(()=>memory.clear());after(()=>memory.restore());
-const draft=(amount,key=randomUUID())=>createRiskWithdrawalSession({...subject,sessionId:randomUUID(),expiresAt:new Date(Date.now()+600000)}, {withdrawalAmount:amount,currency:'MXN'},key);
+const draft=(amount,key=randomUUID())=>createRiskWithdrawalSession({...subject,sessionId:randomUUID(),expiresAt:new Date(Date.now()+600000)}, {withdrawalAmount:amount,currency:'MXN',gameIp:'198.51.100.20'},key);
 const evaluate=async d=>{await mongoose.connection.transaction(s=>evaluateBeforeAccountApproval(d.session,subject.clabe,s));return WithdrawalTransaction.findOne({sessionId:d.session.sessionId});};
 const approve=async t=>decideWithdrawalRisk('c',t.sessionId,{decision:'approved',fingerprint:t.risk.fingerprint,reason:'Identidad y condición revisadas por el operador'},'admin',{userId:'user1',role:'admin'});
 const seed=async()=>{const n=getDateTimeParts();await Deposit.create({clientId:'c',websiteUsernameId:'p',customerName:subject.customerName,transactionId:randomUUID(),paymentProcessor:'test',clabe:subject.clabe,amount:500,currency:'MXN',createdDate:n.date,createdTime:n.time,updatedDate:n.date,updatedTime:n.time});};

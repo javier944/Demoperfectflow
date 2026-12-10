@@ -10,14 +10,17 @@ const fs = require("node:fs");
 const { writeOpenCVAsset } = require("./webpack.opencv.cjs");
 const webpack = require("webpack");
 const { engineAssetDirectory, writeDocumentOcrAssets } = require("./webpack.ocr.cjs");
+const { livenessAssetDirectory, writeLivenessDetectorAssets } = require("./webpack.liveness.cjs");
 class CopyPublicFilesPlugin {
     /**
      * Registra las acciones del complemento de compilación de los portales.
      */
     apply(compiler) {
         const shared = path.join(__dirname, "public", "shared");
+        const livenessDetector = path.join(__dirname, "public", "liveness-detector");
         compiler.hooks.thisCompilation.tap("CopyPublicFilesPlugin", (compilation) => {
             compilation.contextDependencies.add(shared);
+            compilation.contextDependencies.add(livenessDetector);
             for (const folder of ["withdrawal", "account-verification", "identity-liveness", "identity-session"]) {
                 compilation.fileDependencies.add(
                     path.join(__dirname, "public", folder, "index.html"),
@@ -38,6 +41,7 @@ class CopyPublicFilesPlugin {
             });
             writeOpenCVAsset(path.join(__dirname, "public-build", "shared"));
             writeDocumentOcrAssets(path.join(__dirname, "public-build", engineAssetDirectory));
+            writeLivenessDetectorAssets(path.join(__dirname, "public-build", livenessAssetDirectory));
         });
     }
 }

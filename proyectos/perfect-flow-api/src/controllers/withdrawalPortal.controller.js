@@ -101,7 +101,8 @@ function identityCheckPortalResponse(req, profile, clabe, state) {
         customerName: getKycName(profile),
         message: state.nameReviewOnly ? ["review", "unavailable"].includes(state.status) ? state.message :
             state.officialChecksIncluded ? "Comprobaremos tus documentos y los padrones oficiales para resolver la diferencia. Esto no autoriza el retiro." :
-                "Aporta evidencia para que el comercio revise la diferencia. Esto no autoriza el retiro." : state.ready ? "Comprobaciones completadas. Confirma la cuenta para continuar." :
+                state.trustedOcrAutoReplaceIncluded ? "Comprobaremos tu identificación para validar la diferencia y continuar con el retiro." :
+                    "Aporta evidencia para que el comercio revise la diferencia. Esto no autoriza el retiro." : state.ready ? "Comprobaciones completadas. Confirma la cuenta para continuar." :
             state.status === "review" ? "La comprobación de identidad requiere revisión por el comercio." :
             "Completa la comprobación de identidad para este retiro.",
         requestId: req.requestId, source: "perfect-flow"

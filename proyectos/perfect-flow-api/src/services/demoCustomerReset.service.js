@@ -31,6 +31,9 @@ import ProcessEvent from "../models/ProcessEvent.js";
 import MerchantAction from "../models/MerchantAction.js";
 import MonitorDeletion from "../models/MonitorDeletion.js";
 import DemoResetAudit from "../models/DemoResetAudit.js";
+import StandaloneLivenessSession from "../models/StandaloneLivenessSession.js";
+import IdentityVerificationSession from "../models/IdentityVerificationSession.js";
+import StandaloneIdentityOperation from "../models/StandaloneIdentityOperation.js";
 
 // Lista explícita: nunca borrar colecciones de configuración, reglas o credenciales.
 export const demoCustomerDataModels = [
@@ -120,7 +123,7 @@ async function resetMerchantRecords(clientId, scope) {
         counts[StpCallback.collection.name] = (await StpCallback.deleteMany(
             { attemptId: { $in: attempts.map(row => row._id) } }, { session }
         )).deletedCount;
-        for (const Model of [...demoCustomerDataModels, AccountValidationRetry, ProcessEvent]) {
+        for (const Model of [...demoCustomerDataModels, StandaloneLivenessSession, IdentityVerificationSession, StandaloneIdentityOperation, AccountValidationRetry, ProcessEvent]) {
             const rows = await Model.find(owner).select("websiteUsernameId").session(session).lean();
             for (const { websiteUsernameId } of rows) {
                 if (websiteUsernameId) userIds.add(websiteUsernameId);
@@ -201,7 +204,12 @@ async function clearDemoCustomerData(owner, session, { verificationIds, stpOwner
     const counts = {};
     const operationIds = new Set(), requestIds = new Set(), sessionIds = new Set();
     const complete = allowsCompleteDemoReset(owner);
-    const models = complete ? [...demoCustomerDataModels, PldIdentitySession, PldCase, PldDocument, PldAudit, FiscalRfcValidation] : sharedDatabase ? demoCustomerDataModels.filter(Model => Model !== BillingEvent) : demoCustomerDataModels;
+    const identityLabModels = [StandaloneLivenessSession, IdentityVerificationSession, StandaloneIdentityOperation];
+    const models = complete
+        ? [...demoCustomerDataModels, ...identityLabModels, PldIdentitySession, PldCase, PldDocument, PldAudit, FiscalRfcValidation]
+        : sharedDatabase
+            ? [...demoCustomerDataModels.filter(Model => Model !== BillingEvent), ...identityLabModels]
+            : [...demoCustomerDataModels, ...identityLabModels];
     if (complete) Object.assign(counts, await clearDemoEvidence(owner, session));
     const modelFilter = Model => {
         if (Model === StpPennyTest) return stpOwner;

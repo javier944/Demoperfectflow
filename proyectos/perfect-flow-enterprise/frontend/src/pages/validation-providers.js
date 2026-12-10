@@ -16,6 +16,7 @@ const monterreyDates = new MexicoDateFormatter("America/Monterrey");
 const identityProviderLabel = id => {
     if (id === "aws") return "Amazon AWS";
     if (id === "verificamex") return "Verificamex";
+    if (id === "apimarket") return "API Market";
     return "Sin proveedor";
 };
 

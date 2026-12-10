@@ -54,6 +54,11 @@ const schema = new Schema({
         type: String,
         default: null
     },
+    clientIp: {
+        type: String,
+        default: null,
+        select: false
+    },
     expiresAt: {
         type: Date,
         required: true
@@ -119,4 +124,5 @@ schema.index({
         }
     }
 });
+schema.index({ clientId: 1, clientIp: 1, createdAt: 1 });
 export default model("WithdrawalTransaction", schema);

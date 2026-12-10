@@ -13,7 +13,7 @@ import {
 } from "../src/services/risk/riskPolicy.js";
 import { calculateWithdrawalRisk } from "../src/services/risk/riskCalculation.js";
 import {
-    createRiskWithdrawalSession,
+    createRiskWithdrawalSession as rawCreateRiskWithdrawalSession,
     evaluateBeforeAccountApproval,
     markWithdrawalAuthorized,
 } from "../src/services/risk/withdrawalRisk.service.js";
@@ -188,6 +188,7 @@ const values = (clientId = "commerce-a", websiteUsernameId = "user-a") => ({
     matchEvaluation: null,
     expiresAt: new Date(Date.now() + 600000),
 });
+const createRiskWithdrawalSession = (v, b = {}, k) => rawCreateRiskWithdrawalSession(v, { gameIp: "198.51.100.20", ...b }, k);
 const seedDeposit = async () => {
     const now = getDateTimeParts();
     await DepositTransaction.create({

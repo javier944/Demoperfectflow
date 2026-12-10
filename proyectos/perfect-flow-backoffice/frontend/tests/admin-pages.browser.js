@@ -37,7 +37,8 @@ const identityFlags = { ine_ocr_front: false, ine_ocr_back: false, face_liveness
 let expectedRiskSettings = null;
 let pldPolicy = { version: 1, settings: { pldEnabled: false, currency: "MXN", pldWithdrawalNumber: 2, pldAccumulatedAmount: 1000,
     pldPrivacyNoticeVersion: "", withdrawalIdentityEnabled: false, withdrawalIdentityServices: { ...identityFlags },
-    withdrawalIdentityNumber: 1, withdrawalIdentityAccumulatedAmount: 0, withdrawalIdentityValidityDays: 0, identityMatchMode: "balanced" },
+    withdrawalIdentityNumber: 1, withdrawalIdentityAccumulatedAmount: 0, withdrawalIdentityValidityDays: 0,
+    withdrawalIdentityAutoReplaceFromOcr: false, identityMatchMode: "balanced" },
     pldIdentityEnabled: true, withdrawalIdentityAvailability: {
         ine_ocr_front: { contracted: true, available: true, primaryProvider: "aws" },
         ine_ocr_back: { contracted: false, available: false },

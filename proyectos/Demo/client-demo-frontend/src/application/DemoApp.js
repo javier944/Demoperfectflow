@@ -3,6 +3,7 @@ import ProfileIndicator from "../components/ProfileIndicator.js";
 import VerifiedCustomerProfile from "../components/VerifiedCustomerProfile.js";
 import Cashier from "../components/Cashier.js";
 import KycFlow from "./KycFlow.js";
+import IdentityPortalFlow from "./IdentityPortalFlow.js";
 import { AlertPopup } from "../components/AlertPopup.js";
 import DemoApi from "./DemoApi.js";
 import ManualVerificationFlow from "./ManualVerificationFlow.js";
@@ -12,6 +13,10 @@ import ScenarioLabView from "./ScenarioLabView.js";
 import DemoPortalAccess from "../components/DemoPortalAccess.js";
 
 
+
+const LOCAL_PORTAL_PATHS = /^\/(?:identity-liveness|identity-session|kyc-session|withdrawal|account-verification)\//;
+const PRIVATE_LAN_HOST = /^(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** Coordina la demostración y aplica el contexto devuelto por el backend. */
 export default class DemoApp {
@@ -23,7 +28,17 @@ export default class DemoApp {
     getSafeExternalUrl = (value) => {
         try {
             const url = new URL(value);
-            return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+            if (!["http:", "https:"].includes(url.protocol)) return null;
+            const current = globalThis.location;
+            if (
+                current &&
+                LOOPBACK_HOSTS.has(current.hostname) &&
+                PRIVATE_LAN_HOST.test(url.hostname) &&
+                LOCAL_PORTAL_PATHS.test(url.pathname)
+            ) {
+                return `${current.origin}${url.pathname}${url.search}${url.hash}`;
+            }
+            return url.href;
         } catch {
             return null;
         }
@@ -40,7 +55,7 @@ export default class DemoApp {
 
     setOperationButtons = (disabled) => {
         for (const button of document.querySelectorAll(
-            "#cashierButton, #manualVerificationAccountButton, #startKycSimulation",
+            "#cashierButton, #manualVerificationAccountButton, #startKycSimulation, #openLivenessSessionButton, #openIdentitySessionButton",
         )) button.disabled = disabled || (button.id === "manualVerificationAccountButton" && this.identityVerified !== true);
         this.operationsDisabled = disabled;
         this.cashier?.updateVerificationAccess();
@@ -118,6 +133,8 @@ export default class DemoApp {
         this.setOperationText("manualVerificationStatus", "");
         this.setOperationText("withdrawalStatusMessage", "");
         this.setOperationText("operationNotice", "");
+        this.setOperationText("identityPortalStatus", "");
+        this.identityPortal?.cancel();
         this.kyc.cancel();
     };
 
@@ -132,7 +149,7 @@ export default class DemoApp {
     isOperating = () => Boolean(
         this.deposits?.depositInFlight ||
         this.manual?.busy ||
-        this.withdrawal?.opening || this.withdrawal?.withdrawalPopup || this.kyc?.isBusy,
+        this.withdrawal?.opening || this.withdrawal?.withdrawalPopup || this.identityPortal?.busy || this.kyc?.isBusy,
     );
 
     selectScenario = async (scenarioId) => {
@@ -181,6 +198,7 @@ export default class DemoApp {
             storage.removeItem(this.withdrawal.withdrawalStorageKey + ":intent");
             storage.removeItem("perfect-flow-manual:" + websiteUsernameId);
             storage.removeItem("perfect-flow-manual:v2:" + this.CLIENT_API_URL + ":" + sessionContext);
+            storage.removeItem("perfectFlow.liveness:" + this.CLIENT_API_URL + ":" + websiteUsernameId + ":intent");
             for (let index = storage.length - 1; index >= 0; index--) {
                 const key = storage.key(index);
                 if (!key?.startsWith(prefix)) continue;
@@ -202,13 +220,14 @@ export default class DemoApp {
         try {
             const storage = window.sessionStorage;
             const withdrawalPrefix = "perfectFlow.withdrawal:" + this.CLIENT_API_URL + ":";
+            const livenessPrefix = "perfectFlow.liveness:" + this.CLIENT_API_URL + ":";
             const manualPrefix = "perfect-flow-manual:v2:" + this.CLIENT_API_URL + ":";
             for (const { websiteUsernameId } of this.demoConfig.scenarios || []) {
                 if (websiteUsernameId) storage.removeItem("perfect-flow-manual:" + websiteUsernameId);
             }
             for (let index = storage.length - 1; index >= 0; index--) {
                 const key = storage.key(index);
-                if (key?.startsWith(withdrawalPrefix) || key?.startsWith(manualPrefix)) {
+                if (key?.startsWith(withdrawalPrefix) || key?.startsWith(livenessPrefix) || key?.startsWith(manualPrefix)) {
                     storage.removeItem(key);
                 }
             }
@@ -299,6 +318,13 @@ export default class DemoApp {
         };
         this.kyc.onProfileRefresh = () => void this.kyc.prepare();
         this.kyc.onResult = (data) => this.rememberScenarioResult("kyc/simulation/complete", data);
+        this.identityPortal = new IdentityPortalFlow({
+            api: this.api,
+            getSafeExternalUrl: this.getSafeExternalUrl,
+            getCustomerId: () => this.demoConfig?.websiteUsernameId || "",
+            onResult: (operation, data) => this.rememberScenarioResult(operation, data),
+            onVerified: () => void this.kyc.prepare(),
+        });
         this.withdrawal = new WithdrawalFlow({
             CLIENT_API_URL: this.CLIENT_API_URL,
             api: this.api,
@@ -346,6 +372,8 @@ export default class DemoApp {
             afterResetAll: this.resetAllScenarios,
             onCashier: this.cashier.open,
             onKyc: this.kyc.openKyc,
+            onOpenLivenessSession: this.identityPortal.openLivenessSession,
+            onOpenIdentitySession: this.identityPortal.openExistingIdentitySession,
         });
 
         this.kyc.getIdentity = () => this.scenarioLab.readIdentity();
@@ -356,6 +384,10 @@ export default class DemoApp {
         document.getElementById("cashierButton").addEventListener("click", () => this.cashier.open());
         document.getElementById("manualVerificationAccountButton")
             .addEventListener("click", () => this.cashier.openVerification());
+        document.getElementById("openLivenessSessionButton")
+            ?.addEventListener("click", () => void this.identityPortal.openLivenessSession());
+        document.getElementById("openIdentitySessionButton")
+            ?.addEventListener("click", () => void this.identityPortal.openIdentitySession());
 
         window.addEventListener("perfectflow:context-changed", () => {
             this.clearOperationState();
@@ -370,6 +402,7 @@ export default class DemoApp {
 
         this.manual.start();
         this.withdrawal.start();
+        this.identityPortal.start();
         this.setOperationButtons(config.apiConfigured === false);
         if (config.apiConfigured !== false) this.kyc.start();
         else this.setOperationText("kycStatusSummary", "No disponible");

@@ -5,7 +5,7 @@ import { adminConnection } from "../database/connections.js";
 const schema = new Schema({
     clientId: { type: String, required: true },
     environment: { type: String, enum: ["development", "production"], required: true },
-    provider: { type: String, enum: ["aws", "verificamex", "stp", "perfect_flow_ocr"], required: true },
+    provider: { type: String, enum: ["aws", "verificamex", "stp", "perfect_flow_ocr", "perfect_flow_liveness", "apimarket"], required: true },
     service: { type: String, required: true },
     version: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
     unitCostMicros: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },

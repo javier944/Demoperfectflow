@@ -55,7 +55,7 @@ test("Reintentar el mismo retiro recupera la sesión y conserva cero cargos", as
         const response = await fetch(base + "/api/v1/withdrawals/session", {
             method:"POST", headers:{"Content-Type":"application/json","X-Client-Id":"retry",
                 "X-API-Key":"test-only-key","Idempotency-Key":"one-intent"},
-            body:JSON.stringify(Object.assign({withdrawalAmount:amount},customer)),
+            body:JSON.stringify(Object.assign({withdrawalAmount:amount, gameIp:"198.51.100.20"},customer)),
         });
         return {status:response.status,body:await response.json()};
     };

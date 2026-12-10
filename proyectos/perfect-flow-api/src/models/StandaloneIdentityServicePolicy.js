@@ -5,6 +5,7 @@ const schema = new Schema({
     clientId: { type: String, required: true, immutable: true },
     version: { type: Number, required: true, immutable: true },
     services: { type: Schema.Types.Mixed, required: true, immutable: true },
+    allowTrustedOcrAutoReplace: { type: Boolean, default: false, immutable: true },
     changeId: { type: String, required: true, immutable: true },
     payloadHash: { type: String, required: true, immutable: true },
     actor: { type: Schema.Types.Mixed, required: true, immutable: true },

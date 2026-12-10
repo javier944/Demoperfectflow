@@ -69,6 +69,11 @@ export const allowDocumentOcrAssets = (req, res, next) => {
     res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     next();
 };
+/** El worker de detección facial YuNet sólo carga JavaScript, WASM y modelo ONNX del mismo origen. */
+export const allowLivenessDetectorAssets = (req, res, next) => {
+    res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    next();
+};
 /**
  * Rechaza cuerpos con un tipo distinto de JSON antes de entrar al controlador.
  * @param {import("express").Request} req Solicitud recibida.

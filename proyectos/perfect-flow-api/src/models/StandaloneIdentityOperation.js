@@ -15,6 +15,7 @@ const schema = new Schema({
         provider: { type: String, required: true },
         service: { type: String, required: true },
         status: { type: String, enum: ["accepted", "not_sent", "failed", "uncertain"], required: true },
+        providerReference: { type: String, default: undefined },
         quantity: { type: Number, default: 1 },
         occurredAt: { type: Date, required: true },
         engine: { type: String, default: undefined },

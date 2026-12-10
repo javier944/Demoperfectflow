@@ -51,7 +51,7 @@ const cases = [
     ["amountRatio", "ratioMedium", 3, 6, (m, p, value) => { m.amountCents = value * 10000; p.minimumAmount = .01; }],
     ["sharedClabe", "sharedPlayers", 2, 4, (m, p, value) => { m.sharedPlayers = value; }],
     ["sharedRfc", "sharedRfcMinimum", 1, 3, (m, p, value) => { m.sharedRfcProfiles = value; }],
-    ["sharedMac", "sharedMacMinimum", 1, 3, (m, p, value) => { m.sharedMacAvailable = true; m.sharedMacProfiles = value; }],
+    ["sharedIp", "sharedIpMinimum", 1, 3, (m, p, value) => { m.sharedIpAvailable = true; m.sharedIpProfiles = value; }],
     ["requestFrequency", "velocityCount", 2, 4, (m, p, value) => { m.recentRequests = value; }],
     ["quickWithdrawal", "quickWithdrawalMinutes", 2, 5, (m, p, value) => { m.minutesSinceDeposit = value; }],
     ["depositFrequency", "depositCount", 2, 4, (m, p, value) => { m.recentDepositsCount = value; p.depositTotalMinimum = .01; }],
@@ -168,20 +168,17 @@ test("la alerta de RFC usa su BETWEEN configurado", async () => {
     assert.equal(await RiskAlert.countDocuments({ relatedDepositId: second.transactionId }), 1);
 });
 
-test("coincidencias opcionales de dispositivo e IP generan alertas sin duplicar usuarios ni cruzar comercios", async () => {
+test("coincidencias de IP compartida generan alertas sin duplicar usuarios ni cruzar comercios", async () => {
     const settings = defaultRiskPolicy();
     settings.enabled = true;
     settings.engine = "rules";
-    settings.rules.sharedDevice = { enabled: true, action: "review" };
-    settings.rules.sharedIp = { enabled: true, action: "notify" };
-    settings.rules.sharedMac = { enabled: true, action: "notify" };
-    settings.sharedDeviceMinimum = 1;
+    settings.rules.sharedIp = { enabled: true, action: "review" };
     settings.sharedIpMinimum = 1;
     await saveRiskPolicy("between", { version: 0, settings }, "operador");
     const create = async (id, user, clientId = "between") => Deposit.create({
         clientId, websiteUsernameId: user, transactionId: "signal-" + id,
         customerName: "CLIENTE PRUEBA", paymentProcessor: "test", amount: 20, currency: "MXN",
-        deviceId: "fixture-device-01", clientIp: "192.0.2.10", deviceMac: "02:AA:BB:CC:DD:01", recordedAt: new Date(),
+        clientIp: "192.0.2.10", recordedAt: new Date(),
         createdDate: "2026-11-16", createdTime: "12:00:00", updatedDate: "2026-11-16", updatedTime: "12:00:00"
     });
     await create("foreign", "foreign", "other-merchant");
@@ -194,8 +191,6 @@ test("coincidencias opcionales de dispositivo e IP generan alertas sin duplicar 
     const alert = await RiskAlert.findOne({ relatedDepositId: second.transactionId }).lean();
     assert.deepEqual(alert.relatedProfiles, ["same-user"]);
     assert.equal(alert.evaluation.action, "review");
-    assert.ok(alert.evaluation.rules.some(rule => rule.code === "SHARED_DEVICE"));
     assert.ok(alert.evaluation.rules.some(rule => rule.code === "SHARED_IP"));
-    assert.ok(alert.evaluation.rules.some(rule => rule.code === "SHARED_MAC"));
-    assert.doesNotMatch(JSON.stringify(alert), /192\.0\.2\.10|fixture-device-01|02:AA:BB:CC:DD:01/i);
+    assert.doesNotMatch(JSON.stringify(alert), /192\.0\.2\.10/i);
 });

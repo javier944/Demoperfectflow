@@ -129,6 +129,13 @@ export const buildProviderServicesOverview = (policy, env = process.env, pldPoli
         ine_nominal: "identity_ine_nominal", curp_renapo: "identity_curp_renapo",
         fiscal_rfc_validation: "identity_fiscal_rfc_validation"
     };
+    const independentEventFor = (id, primaryProvider) => {
+        if (primaryProvider === "perfect_flow_ocr" && id === "ine_ocr_front") return "identity_ocr_front_internal";
+        if (primaryProvider === "perfect_flow_ocr" && id === "ine_ocr_back") return "identity_ocr_back_internal";
+        if (primaryProvider === "perfect_flow_liveness" && id === "face_liveness") return "identity_face_liveness_internal";
+        if (primaryProvider === "perfect_flow_liveness" && id === "face_comparison") return "identity_face_comparison_internal";
+        return independentEvents[id];
+    };
     for (const [id, settings] of Object.entries(independent?.policy?.services || {})) {
         if (!independentLabels[id]) continue;
         services.push({
@@ -137,11 +144,14 @@ export const buildProviderServicesOverview = (policy, env = process.env, pldPoli
             primaryProvider: settings.primaryProvider, complementaryProviders: [],
             fallbackProvider: settings.fallbackProvider,
             configured: independent.configured[id]?.[settings.primaryProvider] === true,
-            editable: true, billingEventType: independentEvents[id],
+            editable: true, billingEventType: independentEventFor(id, settings.primaryProvider),
             reason: "Contratación por comercio. No depende de PLD ni modifica el expediente."
         });
     }
+    const standaloneApiMarketReady = Object.values(independent?.configured || {}).some(value => value.apimarket === true);
     const standaloneAwsReady = Object.values(independent?.configured || {}).some(value => value.aws === true);
+    const standaloneInternalOcrReady = Object.values(independent?.configured || {}).some(value => value.perfect_flow_ocr === true);
+    const standaloneInternalLivenessReady = Object.values(independent?.configured || {}).some(value => value.perfect_flow_liveness === true);
     const active = new Set(services.filter(service => service.enabled && service.configured)
         .flatMap(service => [service.primaryProvider, ...service.complementaryProviders].filter(Boolean)));
     if (bankReady && fallback && backupReady) active.add(fallback);
@@ -190,9 +200,33 @@ export const buildProviderServicesOverview = (policy, env = process.env, pldPoli
             ]
         },
         {
+            id: "apimarket", name: "API Market", status: "integrated", configured: standaloneApiMarketReady,
+            active: active.has("apimarket"),
+            capabilities: [
+                capability("ine_reading", "OCR de INE frente y reverso", true, "Lectura documental, no validacion oficial de INE."),
+                capability("curp_validation", "CURP RENAPO", true),
+                capability("fiscal_rfc_validation", "Consulta de datos fiscales SAT", true)
+            ]
+        },
+        {
             id: "adobe-sign", name: "Adobe Acrobat Sign", status: "candidate", configured: false, active: false,
             capabilities: [capability("electronic_signature", "Firma electrónica externa", false,
                 "Sujeta a contratación y a una integración comprobada.")]
+        },
+        {
+            id: "perfect_flow_ocr", name: "OCR interno Perfect Flow", status: "integrated", configured: standaloneInternalOcrReady,
+            active: active.has("perfect_flow_ocr"),
+            capabilities: [
+                capability("ine_reading", "OCR de INE frente y reverso (motor interno)", true, "Motor propio local; sin costo externo de proveedor.")
+            ]
+        },
+        {
+            id: "perfect_flow_liveness", name: "Biometría interna Perfect Flow", status: "integrated", configured: standaloneInternalLivenessReady,
+            active: active.has("perfect_flow_liveness"),
+            capabilities: [
+                capability("face_liveness", "Prueba de vida activa y anti-spoofing ONNX (motor interno)", true, "Reto activo verificado en servidor + MiniFASNetV2 ONNX en Node.js."),
+                capability("face_comparison", "Comparación facial 1:1 ArcFace/MobileFaceNet ONNX (motor interno)", true, "Alineación 5 puntos YuNet + similitud coseno en Node.js.")
+            ]
         },
         {
             id: "perfectflow", name: "Perfect Flow (interno)", status: "integrated", configured: true, active: true,

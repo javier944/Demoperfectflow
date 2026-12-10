@@ -94,14 +94,16 @@
 }
 
 .pf-mfa .pf-mfa__secondary {
-    background-color: #f2edf5;
+    background: #ffffff;
+    background-image: none;
     color: var(--navy, #141d30);
-    border-color: #cfc4d8;
-    box-shadow: none;
+    border-color: #cbd5e1;
+    box-shadow: 0 1px 2px rgba(16, 24, 42, 0.06);
 }
 
 .pf-mfa .pf-mfa__secondary:hover:not(:disabled) {
-    background-color: #fae8f2;
+    background: #f8fafc;
+    background-image: none;
     color: var(--brand, #84164f);
     border-color: #d68cb3;
     filter: none;

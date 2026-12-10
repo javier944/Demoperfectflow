@@ -562,6 +562,7 @@ test("#22/#14 — Continuidad coherente tras recarga GET /state y POST /select-a
                 customerName: "ANA LOPEZ GARCIA",
                 phone: "+12025550124",
                 email: "reload@example.test",
+                registrationIp: "198.51.100.10",
                 nombres: "ANA", apellidoPaterno: "LOPEZ", apellidoMaterno: "GARCIA",
                 fechaNacimiento: "1990-05-15",
                 webSiteKycStatus: "verified", kycProvider: "sumsub", kycReferenceId: "prov-pld-1"
@@ -573,7 +574,7 @@ test("#22/#14 — Continuidad coherente tras recarga GET /state y POST /select-a
             body: JSON.stringify({
                 websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA",
                 transactionId: "tx-reload-1", paymentProcessor: "configured-processor", amount: 1000,
-                beneficiaryName: "ANA LOPEZ GARCIA", clabe, confirmedData: true, rfc: "LOGA900515741"
+                beneficiaryName: "ANA LOPEZ GARCIA", clabe, confirmedData: true, rfc: "LOGA900515741", gameIp: "198.51.100.20"
             })
         });
         assert.equal(depRes.status, 201);
@@ -598,7 +599,7 @@ test("#22/#14 — Continuidad coherente tras recarga GET /state y POST /select-a
         const sessRes = await fetch(`${base}/api/v1/withdrawals/session`, {
             method: "POST",
             headers: { ...headers, "Idempotency-Key": "wd-reload-sess-1" },
-            body: JSON.stringify({ websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA", withdrawalAmount: 500, currency: "MXN" })
+            body: JSON.stringify({ websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA", withdrawalAmount: 500, currency: "MXN", gameIp: "198.51.100.20" })
         });
         assert.equal(sessRes.status, 201);
         const sessBody = await sessRes.json();
@@ -624,5 +625,65 @@ test("#22/#14 — Continuidad coherente tras recarga GET /state y POST /select-a
             if (v === undefined) delete process.env[k];
             else process.env[k] = v;
         }
+    }
+});
+
+test("Sesión KYC recupera borrador prepared abandonado de liveness y libera su hijo prepared al cerrarse", async () => {
+    const env = { IDENTITY_SERVICE_EVIDENCE_KEY: EVIDENCE_KEY, AWS_REKOGNITION_LIVENESS_REGION: "us-east-1", NODE_ENV: "test" };
+    const memory = installMemoryDatabase(Object.values(mongoose.models));
+    const clientId = "merchant-kyc-close-live";
+    const userId = "user-kyc-close-live";
+    const services = defaultStandaloneIdentityServices();
+    services.face_liveness = { enabled: true, primaryProvider: "aws", fallbackProvider: null, timeoutSeconds: 20 };
+
+    try {
+        await StandaloneIdentityServicePolicy.create({
+            clientId, version: 1, services, changeId: randomUUID(), payloadHash: "h-kyc-live", actor: ADMIN_ACTOR,
+            reason: "Habilitar liveness para prueba de cierre KYC", changedAt: new Date()
+        });
+        const livenessService = new StandaloneLivenessService({
+            env,
+            policy: async () => ({ version: 1, primaryProvider: "aws", fallbackProvider: null, timeoutSeconds: 20 })
+        });
+
+        // 1) Borrador independiente prepared abandonado.
+        const abandoned = await livenessService.create({
+            clientId,
+            body: { websiteUsernameId: userId },
+            idempotencyKey: "abandoned-live-key-01",
+            baseUrl: "https://api.example.test"
+        });
+        assert.equal(abandoned.status, "prepared");
+
+        // 2) La sesión KYC compuesta recupera el paso face_liveness cancelando el borrador prepared anterior.
+        const { session: kycSession } = await createIdentityVerificationSession({
+            clientId,
+            idempotencyKey: "kyc-session-recover-01",
+            body: { websiteUsernameId: userId, requiredServices: ["face_liveness"], reuseValidSteps: false },
+            baseUrl: "https://api.example.test"
+        }, { env, livenessService });
+        const stepRun = await executeIdentitySessionStep({
+            clientId,
+            sessionId: kycSession.sessionId,
+            serviceId: "face_liveness",
+            body: {},
+            baseUrl: "https://api.example.test"
+        }, { env, livenessService });
+        assert.ok(stepRun.liveness?.sessionId);
+        assert.notEqual(stepRun.liveness.sessionId, abandoned.sessionId);
+        assert.equal((await livenessService.status(clientId, abandoned.sessionId)).status, "cancelled");
+
+        // 3) Al cerrar la sesión KYC antes de iniciar captura, el hijo prepared se cancela y permite abrir una nueva prueba de vida.
+        await closeIdentityVerificationSession({ clientId, sessionId: kycSession.sessionId }, { env, livenessService });
+        assert.equal((await livenessService.status(clientId, stepRun.liveness.sessionId)).status, "cancelled");
+        const fresh = await livenessService.create({
+            clientId,
+            body: { websiteUsernameId: userId },
+            idempotencyKey: "fresh-live-after-kyc-close-01",
+            baseUrl: "https://api.example.test"
+        });
+        assert.equal(fresh.status, "prepared");
+    } finally {
+        memory.restore();
     }
 });

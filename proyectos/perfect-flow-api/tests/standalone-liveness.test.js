@@ -202,3 +202,38 @@ test("expiración protege el portal y las capturas abiertas se marcan inciertas"
     advance(600001);
     assert.equal((await service.status("1", prepared.sessionId)).status, "expired");
 }));
+
+test("close cancela borradores prepared sin cargo, libera activeKey y conserva capturas ya iniciadas", async () => scenario(async ({ service, create, tokenOf }) => {
+    const first = await create("1", "local-test-person", "local-close-01");
+    await assert.rejects(
+        () => create("1", "local-test-person", "local-close-02"),
+        error => error?.code === "LIVENESS_SESSION_ACTIVE" && error?.data?.sessionId === first.sessionId && error?.data?.status === "prepared"
+    );
+    await assert.rejects(
+        () => service.close("1", first.sessionId, { websiteUsernameId: "otro-usuario" }),
+        { code: "LIVENESS_SESSION_NOT_FOUND" }
+    );
+    const closed = await service.close("1", first.sessionId, { websiteUsernameId: "local-test-person" });
+    assert.equal(closed.status, "cancelled");
+    assert.equal(closed.closed, true);
+    assert.equal(await BillingEvent.countDocuments({}), 0);
+
+    // Cerrar y reabrir borradores sin abrir cámara no bloquea al usuario por el límite de 5 capturas/hora.
+    let latest;
+    for (let i = 0; i < 6; i += 1) {
+        latest = await create("1", "local-test-person", `local-reopen-${i}-${randomUUID().slice(0, 8)}`);
+        const res = await service.close("1", latest.sessionId, { websiteUsernameId: "local-test-person" });
+        assert.equal(res.closed, true);
+    }
+
+    // Una captura ya iniciada no se cancela al cerrar el modal.
+    const started = await create("1", "local-test-person", "local-started-01");
+    await service.start(started.sessionId, tokenOf(started), { consent: true });
+    const keepActive = await service.close("1", started.sessionId, { websiteUsernameId: "local-test-person" });
+    assert.equal(keepActive.status, "capturing");
+    assert.equal(keepActive.closed, false);
+    await assert.rejects(
+        () => create("1", "local-test-person", "local-started-02"),
+        error => error?.code === "LIVENESS_SESSION_ACTIVE" && error?.data?.sessionId === started.sessionId && error?.data?.status === "capturing"
+    );
+}));

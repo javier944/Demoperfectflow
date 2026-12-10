@@ -8,7 +8,7 @@ El expediente pertenece a cada comercio y cliente final (`clientId` + `websiteUs
 |---|---|---|
 | Alta del cliente final | Identificación y KYC según la actividad regulada del comercio | Expediente inicial; solicitar INE cuando corresponda legalmente, antes de permitir la operación que exige identificación. |
 | Validación de INE (fase siguiente) | Sesión V3 de Verificamex, lectura de INE, consulta oficial según disponibilidad, selfie, prueba de vida y coincidencia facial | Evidencia de identidad, no autorización bancaria por sí sola. |
-| Depósito | Registro de transacción y, si el comercio los tiene, `deviceId`, `gameIp` y `deviceMac` | Historial y señales de coincidencia dentro del mismo comercio. |
+| Depósito | Registro de transacción con `gameIp` obligatoria (IP de juego del cliente) | Historial y señales de coincidencia de IP dentro del mismo comercio. |
 | Primer retiro | Identidad vigente, cuenta validada mediante Penny Test y coincidencia del titular | Si falta identificación válida, solicitar INE antes de autorizar el retiro, sin posponer una obligación de identificación anterior. |
 | RFC no reconocido | Captura del RFC personal completo y validación fiscal SAT por Verificamex | Evidencia fiscal asociada a identidad y sesión; no sustituye la coincidencia bancaria. |
 | Selección de cuenta y retiro | Reglas, alertas y autorización según política del comercio | Registrar resolución, motivo y referencias de evidencia. |
@@ -40,27 +40,23 @@ Content-Type: application/json
 
 Se utiliza la `VERIFICAMEX_API_KEY` existente en la API del comercio. No existe una nueva clave para esta función. La consulta fiscal es independiente del Penny Test y puede consumir tokens del proveedor. No necesita un nuevo webhook; es una consulta síncrona.
 
-## 3. Depósitos: datos opcionales de dispositivo e IP
+## 3. Depósitos y retiros: IP de juego obligatoria (`gameIp`)
 
-En el body habitual de `POST /api/v1/deposits` se pueden agregar:
+En el body de `POST /api/v1/deposits` y `POST /api/v1/withdrawals/session` es obligatorio enviar:
 
 ```json
 {
-  "deviceId": "device-demo-001",
-  "gameIp": "192.0.2.10",
-  "deviceMac": "02:00:00:00:00:AB"
+  "gameIp": "192.0.2.10"
 }
 ```
 
-Estos campos son un fragmento del body, no reemplazan los campos obligatorios. El Demo comunica la IP observada por el servidor y permite declarar la MAC opcional en la configuración del laboratorio. Pueden omitirse o enviarse vacíos. `deviceId` es un identificador opaco que entrega el comercio, no la MAC. Un navegador convencional no expone la MAC del equipo. `gameIp` (alias `clientIp`) acepta IPv4/IPv6; el integrador debe obtenerla desde su infraestructura confiable, no inventarla a partir del servidor de Perfect Flow. La MAC es una señal distinta, declarada exclusivamente cuando el comercio la conoce. No se obtienen automáticamente huellas ni direcciones MAC del navegador. Una IP puede corresponder a múltiples personas detrás de la misma red; estos datos no constituyen prueba de identidad ni fraude.
+Este campo es obligatorio y complementa el payload de cada operación. `gameIp` (alias compatible `clientIp`) acepta IPv4 o IPv6 válida; el integrador debe obtenerla desde su infraestructura confiable, nunca confiar en datos del navegador. Si falta `gameIp`, la API responde `400 GAME_IP_REQUIRED`; si es inválida, `400 INVALID_CLIENT_IP`; si se envían `gameIp` y `clientIp` distintos, `400 IP_EVIDENCE_CONFLICT`. No se recopilan identificadores de dispositivo ni direcciones MAC. Una IP puede corresponder a múltiples personas detrás de la misma red; este dato no constituye prueba de identidad ni fraude.
 
 | Regla | Umbral inicial de referencia | Uso |
 |---|---|---|
-| Dispositivo compartido (`sharedDevice`) | Un cliente adicional | Detectar perfiles diferentes que reportan el mismo identificador. |
-| IP compartida (`sharedIp`) | Dos clientes adicionales | Detectar perfiles diferentes que reportan la misma dirección. |
-| MAC compartida (`sharedMac`) | Un cliente adicional | Correlacionar MAC de registro y de juego de perfiles distintos. |
+| IP compartida (`sharedIp`) | Dos clientes adicionales | Detectar perfiles diferentes que comparten `registrationIp` o `gameIp` dentro del mismo comercio. |
 
-Las reglas están disponibles en Backoffice, desactivadas inicialmente para no cambiar la política de clientes existentes. El comercio configura periodo, umbral y acción. Recomendación inicial: notificar o revisar, especialmente para IP. Las coincidencias se calculan dentro del mismo comercio, cuentan perfiles distintos y excluyen el perfil evaluado. Si no hay dato, la regla no se evalúa. Las alertas contienen referencias a perfiles relacionados, no exponen los identificadores brutos.
+La regla está disponible en Backoffice, desactivada inicialmente para no cambiar la política de clientes existentes. El comercio configura periodo, umbral y acción. Recomendación inicial: notificar o revisar. Las coincidencias se calculan dentro del mismo comercio, cuentan perfiles distintos y excluyen el perfil evaluado. Las alertas contienen referencias a perfiles relacionados y no exponen la IP en el portal público.
 
 ## 4. Expediente PLD: diseño de la siguiente fase
 
@@ -71,7 +67,7 @@ Las reglas están disponibles en Backoffice, desactivadas inicialmente para no c
 | Fiscal | RFC capturado, resultado SAT, coincidencia de nombre y fecha, evidencia fiscal y referencia KYC. Implementado para el nuevo flujo. |
 | Bancaria | Referencia de CLABE y titular, Penny Test, evidencias de validación y discrepancias. |
 | Operaciones | Historial de depósitos, retiros, referencias, monto, fecha, moneda y estado. |
-| Riesgo | Coincidencias de RFC, cuenta, dispositivo e IP, reglas aplicadas, alertas, revisiones y decisión con responsable y fecha. |
+| Riesgo | Coincidencias de RFC, cuenta e IP (`registrationIp` y `gameIp`), reglas aplicadas, alertas, revisiones y decisión con responsable y fecha. |
 | Elementos regulatorios adicionales | Según actividad y reglas aplicables: actividad/ocupación, beneficiario controlador, perfil transaccional, documentación y actualizaciones. |
 | Auditoría | Quién accedió, solicitó, comprobó, modificó o resolvió; origen, fecha y referencias de cada evidencia. |
 
@@ -83,7 +79,7 @@ La LFPIORPI prevé obligaciones de identificación y conservación para sujetos 
 
 ## 5. Postman y fuentes
 
-Importa [la colección unificada](postman/Perfect_Flow.postman_collection.json) y [el entorno local](postman/Perfect_Flow_Local.postman_environment.json). Completa `capturedRfc`, `clabe`, `withdrawalPortalId` en una sesión válida y usa `depositDeviceId` y `depositClientIp` solo cuando dispongas de ellos.
+Importa [la colección unificada](postman/Perfect_Flow.postman_collection.json) y [el entorno local](postman/Perfect_Flow_Local.postman_environment.json). Completa `capturedRfc`, `clabe`, `withdrawalPortalId` en una sesión válida y envía `registrationIp` en el perfil y `gameIp` en cada depósito o retiro.
 
 - [Verificamex: datos fiscales SAT](https://identity.docs.verificamex.com/en/miscellaneous/rfc-fiscal-data/)
 - [Verificamex: crear sesión V3](https://identity.docs.verificamex.com/identity-verification-v3/create-verification-session/)
@@ -208,21 +204,19 @@ Se archivan los intentos finalizados incluso cuando la identidad queda rechazada
 
 La API agrega `custom_branding` al body de creación de sesión de identidad V3. El logo oficial se conserva en `perfect-flow-api/public/shared/perfect-flow-wordmark.png` y se envía como Data URI PNG Base64, sin depender de Postimg ni de una URL de desarrollo. Webpack copia el recurso a `public-build/shared` para producción. Los colores del portal son `#AD1C66` y `#202938`. La marca se aplica a las sesiones nuevas.
 
-## Señales opcionales de registro y juego
+## Señales obligatorias de IP de registro y juego
 
-Los endpoints `POST /api/v1/accounts/profile` y `POST /api/v1/rfc/profile` aceptan los siguientes campos opcionales:
+Los endpoints `POST /api/v1/accounts/profile` (siempre) y `POST /api/v1/rfc/profile` (cuando el perfil aún no tiene IP de registro) exigen:
 ```json
 {
-  "registrationIp": "192.0.2.10",
-  "registrationDeviceId": "device-demo-001",
-  "registrationDeviceMac": "02:00:00:00:00:AB"
+  "registrationIp": "192.0.2.10"
 }
 ```
-Se conserva el primer valor informado de cada campo; abrir sesión nuevamente no lo sustituye. En cada `POST /api/v1/deposits` se admiten `gameIp` (alias compatible de `clientIp`), `deviceId` y `deviceMac` como señales de juego. El identificador opaco no es una MAC. La IP admite IPv4/IPv6; la MAC válida de 48 bits se normaliza a mayúsculas separadas por dos puntos (admite valor compacto, con guiones o con dos puntos). Una MAC vacía o ausente es opcional, y si se proporciona un valor inválido se devuelve `INVALID_DEVICE_MAC` (400). No deben enviarse direcciones de marcador, broadcast o multicast. No se presupone identidad por coincidencia de IP o MAC.
+Se conserva el primer valor informado de `registrationIp`; volver a llamar no sustituye la IP original de registro. Si falta en un perfil nuevo, la API devuelve `400 REGISTRATION_IP_REQUIRED`; si es inválida, `400 INVALID_CLIENT_IP`. En cada `POST /api/v1/deposits` y `POST /api/v1/withdrawals/session` es obligatorio enviar `gameIp` (alias compatible `clientIp`, IPv4/IPv6). Si falta, devuelve `400 GAME_IP_REQUIRED`. No se solicitan identificadores de dispositivo ni direcciones MAC. No se presupone identidad por coincidencia de IP.
 
-Backoffice > Reglas de riesgo: Dispositivo coincidente, IP coincidente y MAC coincidente comparan registros y operaciones del mismo comercio dentro del periodo configurado. Se cuentan otros usuarios únicos, sin duplicar registros ni depósitos. Si la regla está activa, se generan avisos de registro o depósito y la señal se vuelve a comprobar en el retiro. Una IP compartida puede ser red familiar, VPN o red móvil; revisar contexto antes de decidir. Las coincidencias no prueban fraude.
+Backoffice > Reglas de riesgo: `IP coincidente` (`sharedIp`) compara `registrationIp` y `gameIp` en registros, depósitos y retiros del mismo comercio dentro del periodo configurado. Se cuentan otros usuarios únicos, sin duplicar registros ni operaciones. Si la regla está activa, se generan avisos de registro o depósito y la señal se vuelve a comprobar en el retiro. Una IP compartida puede ser red familiar, VPN o red móvil; revisar contexto antes de decidir. Las coincidencias no prueban fraude.
 
-Demo: después de acceder y seleccionar el perfil, POST /client-api/profile/register comunica la IP observada por el backend y un UUID local del navegador si está disponible. Cada depósito comunica su IP de juego. En la configuración del laboratorio se pueden declarar (por separado) la MAC de registro y la MAC de juego, opcionales. Si no se conocen, se dejan en blanco. La MAC no se puede obtener de un navegador convencional. La regla MAC coincidente usa `sharedMacMinimum` (mínimo de otros jugadores), con alertas `SHARED_MAC` y motivo de evaluación `shared_mac`; conserva referencias de coincidencias sin exponer la MAC sin procesar. En localhost/proxy de desarrollo se observará loopback; no se inventa una IP pública. En despliegues con proxy, DEMO_TRUST_PROXY_HOPS se configura sólo si el número de saltos corresponde a infraestructura controlada y no hay acceso directo al servicio; por defecto no se confía en X-Forwarded-For. Los valores no son factores de autenticación.
+Demo: después de acceder y seleccionar el perfil, `POST /client-api/profile/register` comunica la IP de registro observada por el backend (`registrationIp`). Cada depósito y cada sesión de retiro comunican su `gameIp` observada por el backend. En localhost/proxy de desarrollo se observará loopback; no se inventa una IP pública. En despliegues con proxy, `DEMO_TRUST_PROXY_HOPS` se configura sólo si el número de saltos corresponde a infraestructura controlada y no hay acceso directo al servicio; por defecto no se confía en `X-Forwarded-For`. Los valores de IP no son factores de autenticación.
 
 ## Exportación corporativa del expediente
 

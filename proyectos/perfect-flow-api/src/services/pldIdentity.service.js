@@ -277,7 +277,7 @@ export async function startIdentity({ clientId, websiteUsernameId, customerName,
     }
     const sessionId = randomUUID();
     const consent = { version: consentVersion, text: consentText, acceptedAt: new Date(), requestId,
-        ...normalizeDepositDeviceEvidence({ deviceId: body.deviceId, clientIp: body.clientIp, gameIp: body.gameIp }) };
+        ...normalizeDepositDeviceEvidence({ clientIp: body.clientIp, gameIp: body.gameIp }, { required: false }) };
     let row;
     try {
         row = await PldIdentitySession.create({ ...scope, activeKey, customerName, sessionId, providerMode: mode, policySnapshot: policy, status: "creating",

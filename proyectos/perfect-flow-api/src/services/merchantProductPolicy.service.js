@@ -8,13 +8,24 @@ export const COMMERCIAL_SERVICE_IDS = Object.freeze([
     "rfc_calculation",
     "fiscal_rfc_validation",
     "bank_validation",
+    "bank_validation_manual",
     "ine_ocr_front",
     "ine_ocr_back",
+    "ine_document_math",
+    "name_matching",
     "face_comparison",
     "face_liveness",
     "ine_nominal",
     "curp_renapo",
-    "risk_evaluation"
+    "risk_evaluation",
+    "withdrawal_management"
+]);
+
+export const OPTIONAL_LEGACY_SERVICE_IDS = Object.freeze([
+    "bank_validation_manual",
+    "ine_document_math",
+    "name_matching",
+    "withdrawal_management"
 ]);
 
 export const COMMERCIAL_SESSION_IDS = Object.freeze([
@@ -23,6 +34,114 @@ export const COMMERCIAL_SESSION_IDS = Object.freeze([
     "pld_expedient",
     "withdrawal"
 ]);
+
+export const KYC_COMPOSABLE_SERVICE_IDS = Object.freeze([
+    "ine_ocr_front",
+    "ine_ocr_back",
+    "ine_document_math",
+    "name_matching",
+    "face_liveness",
+    "face_comparison",
+    "ine_nominal",
+    "curp_renapo",
+    "fiscal_rfc_validation"
+]);
+
+export const KYC_SESSION_PRESETS = Object.freeze({
+    kyc_basic: Object.freeze({
+        id: "kyc_basic",
+        label: "KYC Básico",
+        description: "Captura INE frente/reverso + OCR + validación matemática CURP/MRZ + match de nombres.",
+        requiredServices: Object.freeze(["ine_ocr_front", "ine_ocr_back", "ine_document_math", "name_matching"])
+    }),
+    kyc_biometric: Object.freeze({
+        id: "kyc_biometric",
+        label: "KYC Biométrico",
+        description: "Todo lo de KYC Básico + prueba de vida en vivo + comparación facial 1:1.",
+        requiredServices: Object.freeze(["ine_ocr_front", "ine_ocr_back", "ine_document_math", "name_matching", "face_liveness", "face_comparison"])
+    }),
+    kyc_official: Object.freeze({
+        id: "kyc_official",
+        label: "KYC Oficial",
+        description: "Todo lo de KYC Biométrico + validación oficial en Lista Nominal INE y CURP RENAPO.",
+        requiredServices: Object.freeze(["ine_ocr_front", "ine_ocr_back", "ine_document_math", "name_matching", "face_liveness", "face_comparison", "ine_nominal", "curp_renapo"])
+    })
+});
+
+const KYC_PRESET_IDS = Object.freeze([...Object.keys(KYC_SESSION_PRESETS), "custom"]);
+
+const inferKycPreset = requiredServices => {
+    const set = new Set(requiredServices);
+    for (const preset of Object.values(KYC_SESSION_PRESETS)) {
+        if (preset.requiredServices.length === set.size && preset.requiredServices.every(id => set.has(id))) {
+            return preset.id;
+        }
+    }
+    return "custom";
+};
+
+const defaultSessionCompositions = (services = {}) => {
+    const enabledKyc = KYC_COMPOSABLE_SERVICE_IDS.filter(id => services?.[id]?.enabled === true);
+    const hasOcr = enabledKyc.includes("ine_ocr_front") || enabledKyc.includes("ine_ocr_back");
+    const requiredServices = [...enabledKyc];
+    if (requiredServices.length && services?.name_matching?.enabled === true && !requiredServices.includes("name_matching")) {
+        requiredServices.push("name_matching");
+    }
+    if (hasOcr && services?.ine_document_math?.enabled === true && !requiredServices.includes("ine_document_math")) {
+        requiredServices.push("ine_document_math");
+    }
+    return {
+        identity_verification: {
+            preset: inferKycPreset(requiredServices),
+            requiredServices
+        }
+    };
+};
+
+const normalizeSessionCompositions = (input, services = {}, sessions = {}) => {
+    if (input === undefined || input === null) return defaultSessionCompositions(services);
+    if (typeof input !== "object" || Array.isArray(input)) {
+        throw policyError(400, "INVALID_PRODUCT_POLICY", "sessionCompositions debe ser un objeto válido.");
+    }
+    const kycInput = input.identity_verification;
+    if (kycInput === undefined || kycInput === null) return defaultSessionCompositions(services);
+    if (typeof kycInput !== "object" || Array.isArray(kycInput)) {
+        throw policyError(400, "INVALID_PRODUCT_POLICY", "sessionCompositions.identity_verification debe ser un objeto válido.");
+    }
+    const rawList = Array.isArray(kycInput.requiredServices) ? kycInput.requiredServices : [];
+    const requiredServices = [...new Set(rawList.map(id => String(id || "").trim()).filter(Boolean))];
+    const invalidIds = requiredServices.filter(id => !KYC_COMPOSABLE_SERVICE_IDS.includes(id));
+    if (invalidIds.length) {
+        throw policyError(400, "INVALID_PRODUCT_POLICY", `Servicios no compatibles con sesión KYC: ${invalidIds.join(", ")}.`);
+    }
+    const rawPreset = typeof kycInput.preset === "string" && kycInput.preset.trim() ? kycInput.preset.trim() : null;
+    if (rawPreset && !KYC_PRESET_IDS.includes(rawPreset)) {
+        throw policyError(400, "INVALID_PRODUCT_POLICY", "Preset de sesión KYC inválido.");
+    }
+    if (sessions?.identity_verification?.enabled) {
+        for (const id of requiredServices) {
+            if (services?.[id]?.enabled !== true) {
+                throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", `La sesión KYC incluye ${id}, pero ese servicio no está habilitado.`);
+            }
+        }
+    }
+    return {
+        identity_verification: {
+            preset: rawPreset || inferKycPreset(requiredServices),
+            requiredServices
+        }
+    };
+};
+
+export const readKycSessionComposition = async (clientId, store = MerchantProductPolicy) => {
+    const stored = await store.findOne({ clientId }).sort({ version: -1 }).lean();
+    const list = stored?.sessionCompositions?.identity_verification?.requiredServices;
+    if (!Array.isArray(list) || !list.length) return null;
+    return {
+        preset: stored.sessionCompositions.identity_verification.preset || inferKycPreset(list),
+        requiredServices: list.filter(id => KYC_COMPOSABLE_SERVICE_IDS.includes(id))
+    };
+};
 
 const policyError = (status, code, message, details = null) =>
     Object.assign(new Error(message), { status, code, ...(details ? { details } : {}) });
@@ -111,7 +230,11 @@ export const buildDefaultMerchantProductPolicy = ({ standaloneServices = {}, pld
     const services = {
         rfc_calculation: { contracted: true, enabled: true },
         bank_validation: { contracted: true, enabled: true },
+        bank_validation_manual: { contracted: true, enabled: true },
+        name_matching: { contracted: true, enabled: true },
+        ine_document_math: { contracted: true, enabled: true },
         risk_evaluation: { contracted: true, enabled: true },
+        withdrawal_management: { contracted: true, enabled: true },
         fiscal_rfc_validation: {
             contracted: standaloneServices?.fiscal_rfc_validation?.enabled === true,
             enabled: standaloneServices?.fiscal_rfc_validation?.enabled === true
@@ -171,6 +294,7 @@ export const readMerchantProductPolicy = async (clientId, { standalone = null, p
             services: defaults.services,
             sessions: defaults.sessions,
             sessionBillingModes: { ...DEFAULT_SESSION_BILLING_MODES },
+            sessionCompositions: defaultSessionCompositions(defaults.services),
             webhookPolicy: { allowedOrigins: [] },
             changedAt: null,
             actor: null,
@@ -197,6 +321,7 @@ export const readMerchantProductPolicy = async (clientId, { standalone = null, p
         services,
         sessions,
         sessionBillingModes: normalizeSessionBillingModes(stored.sessionBillingModes),
+        sessionCompositions: normalizeSessionCompositions(stored.sessionCompositions, services, sessions),
         webhookPolicy: normalizeWebhookPolicy(stored.webhookPolicy),
         changedAt: stored.changedAt || null,
         actor: stored.actor || null,
@@ -204,7 +329,7 @@ export const readMerchantProductPolicy = async (clientId, { standalone = null, p
     };
 };
 
-const normalizeFlagMap = (input, allowedIds, label) => {
+const normalizeFlagMap = (input, allowedIds, label, legacyDefaults = {}) => {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
         throw policyError(400, "INVALID_PRODUCT_POLICY", `Configuración inválida para ${label}.`);
     }
@@ -214,7 +339,7 @@ const normalizeFlagMap = (input, allowedIds, label) => {
     }
     const normalized = {};
     for (const id of allowedIds) {
-        const entry = input[id];
+        const entry = input[id] !== undefined ? input[id] : legacyDefaults[id];
         if (!entry || typeof entry !== "object" || typeof entry.contracted !== "boolean" || typeof entry.enabled !== "boolean") {
             throw policyError(400, "INVALID_PRODUCT_POLICY", `Define contracted y enabled (boolean) para ${id}.`);
         }
@@ -238,29 +363,71 @@ export const saveMerchantProductPolicy = async (clientId, input, actor, context 
         throw policyError(400, "INVALID_PRODUCT_POLICY", "Indica expectedVersion, changeId (UUID) y un motivo de 10 a 500 caracteres.");
     }
 
-    const services = normalizeFlagMap(input.services, COMMERCIAL_SERVICE_IDS, "servicios");
     const sessions = normalizeFlagMap(input.sessions, COMMERCIAL_SESSION_IDS, "sesiones");
+    const legacyBank = input.services?.bank_validation && typeof input.services.bank_validation === "object"
+        ? input.services.bank_validation
+        : { contracted: false, enabled: false };
+    const services = normalizeFlagMap(input.services, COMMERCIAL_SERVICE_IDS, "servicios", {
+        bank_validation_manual: { contracted: Boolean(legacyBank.contracted), enabled: Boolean(legacyBank.enabled) },
+        name_matching: { contracted: true, enabled: true },
+        ine_document_math: { contracted: true, enabled: true },
+        withdrawal_management: { contracted: Boolean(sessions.withdrawal.contracted), enabled: Boolean(sessions.withdrawal.enabled) }
+    });
     const latest = await store.findOne({ clientId }).sort({ version: -1 }).lean();
     const currentVersion = latest?.version || 0;
     const sessionBillingModes = input.sessionBillingModes !== undefined
         ? normalizeSessionBillingModes(input.sessionBillingModes)
         : normalizeSessionBillingModes(latest?.sessionBillingModes);
+    const hasExplicitComposition = input.sessionCompositions !== undefined;
+    const sessionCompositions = hasExplicitComposition
+        ? normalizeSessionCompositions(input.sessionCompositions, services, sessions)
+        : normalizeSessionCompositions(latest?.sessionCompositions, services, sessions);
     const webhookPolicy = input.webhookPolicy !== undefined
         ? normalizeWebhookPolicy(input.webhookPolicy)
         : normalizeWebhookPolicy(latest?.webhookPolicy);
 
+    const hasAnyBankValidation = services.bank_validation.enabled || services.bank_validation_manual.enabled;
+
     // Incompatibilidades claras: no habilitar sesión compuesta si falta su servicio base obligatorio.
-    if (sessions.account_verification.enabled && !services.bank_validation.enabled) {
-        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de verificación de cuenta requiere habilitar el servicio bank_validation.");
+    if (sessions.account_verification.enabled && !hasAnyBankValidation) {
+        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de verificación bancaria requiere habilitar validación bancaria automática o manual.");
     }
-    if (sessions.withdrawal.enabled && (!services.bank_validation.enabled || !services.rfc_calculation.enabled || !services.risk_evaluation.enabled)) {
-        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de retiro requiere habilitar bank_validation, rfc_calculation y risk_evaluation.");
+    if (sessions.account_verification.enabled && !services.name_matching.enabled) {
+        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de verificación bancaria requiere habilitar el servicio obligatorio Match de nombres (name_matching).");
+    }
+    if (sessions.withdrawal.enabled && (!hasAnyBankValidation || !services.rfc_calculation.enabled || !services.risk_evaluation.enabled)) {
+        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de retiro requiere habilitar validación bancaria (automática o manual), Cálculo de RFC y Evaluación de riesgo.");
+    }
+    if (sessions.withdrawal.enabled && (!services.name_matching.enabled || !services.withdrawal_management.enabled)) {
+        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de retiro requiere habilitar los servicios obligatorios Match de nombres (name_matching) y Gestión de retiro (withdrawal_management).");
     }
     if (sessions.identity_verification.enabled) {
         const hasAnyIdentity = Object.keys(STANDALONE_IDENTITY_SERVICES).some(id => services[id]?.enabled === true);
         if (!hasAnyIdentity) {
-            throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión de identidad requiere al menos un servicio individual de identidad habilitado.");
+            throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión KYC requiere al menos un servicio individual de identidad habilitado.");
         }
+        if (!services.name_matching.enabled) {
+            throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "Match de nombres (name_matching) es obligatorio dentro de la sesión KYC.");
+        }
+        if (hasExplicitComposition) {
+            const kycSteps = sessionCompositions.identity_verification?.requiredServices || [];
+            if (!kycSteps.length) {
+                throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "Selecciona al menos un paso para la sesión KYC.");
+            }
+            if (!kycSteps.includes("name_matching")) {
+                throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "Match de nombres (name_matching) es obligatorio dentro de la sesión KYC.");
+            }
+            const hasOcrInKyc = kycSteps.includes("ine_ocr_front") || kycSteps.includes("ine_ocr_back");
+            if (hasOcrInKyc && (!services.ine_document_math.enabled || !kycSteps.includes("ine_document_math"))) {
+                throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "Validación matemática INE CURP/MRZ (ine_document_math) es obligatoria cuando la sesión KYC incluye OCR.");
+            }
+            if (kycSteps.includes("face_comparison") && (!kycSteps.includes("ine_ocr_front") || !kycSteps.includes("face_liveness"))) {
+                throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "Comparación facial dentro de KYC requiere incluir OCR frontal del INE y Prueba de vida.");
+            }
+        }
+    }
+    if (sessions.pld_expedient.enabled && (!services.name_matching.enabled || !services.ine_document_math.enabled)) {
+        throw policyError(400, "INCOMPATIBLE_PRODUCT_POLICY", "La sesión KYC + PLD requiere mantener habilitados los servicios obligatorios Match de nombres (name_matching) y Validación matemática INE (ine_document_math).");
     }
     if (sessions.withdrawal.enabled && !sessions.pld_expedient.enabled && withdrawalPldEnabled()) {
         const pldRisk = await (context.getPldPolicy || getPldPolicy)(clientId);
@@ -274,7 +441,7 @@ export const saveMerchantProductPolicy = async (clientId, input, actor, context 
     }
 
     const operator = { userId: actor.userId, username: actor.username, role: actor.role };
-    const payloadHash = createHash("sha256").update(JSON.stringify([input.expectedVersion, services, sessions, sessionBillingModes, webhookPolicy, reason, operator])).digest("hex");
+    const payloadHash = createHash("sha256").update(JSON.stringify([input.expectedVersion, services, sessions, sessionBillingModes, sessionCompositions, webhookPolicy, reason, operator])).digest("hex");
     const replay = await store.findOne({ clientId, changeId: input.changeId }).lean();
     if (replay) {
         if (replay.payloadHash !== payloadHash) {
@@ -287,6 +454,7 @@ export const saveMerchantProductPolicy = async (clientId, input, actor, context 
             services: replay.services,
             sessions: replay.sessions,
             sessionBillingModes: normalizeSessionBillingModes(replay.sessionBillingModes),
+            sessionCompositions: normalizeSessionCompositions(replay.sessionCompositions, replay.services, replay.sessions),
             webhookPolicy: normalizeWebhookPolicy(replay.webhookPolicy),
             changedAt: replay.changedAt,
             actor: replay.actor,
@@ -304,6 +472,7 @@ export const saveMerchantProductPolicy = async (clientId, input, actor, context 
         services,
         sessions,
         sessionBillingModes,
+        sessionCompositions,
         webhookPolicy,
         changeId: input.changeId,
         payloadHash,
@@ -319,6 +488,7 @@ export const saveMerchantProductPolicy = async (clientId, input, actor, context 
         services: row.services,
         sessions: row.sessions,
         sessionBillingModes: normalizeSessionBillingModes(row.sessionBillingModes),
+        sessionCompositions: normalizeSessionCompositions(row.sessionCompositions, row.services, row.sessions),
         webhookPolicy: normalizeWebhookPolicy(row.webhookPolicy),
         changedAt: row.changedAt,
         actor: row.actor,
@@ -344,7 +514,13 @@ export const assertCommercialCapabilityEnabled = async (clientId, { sessionId = 
         }
     }
     if (serviceId) {
-        const entry = stored.services?.[serviceId];
+        let entry = stored.services?.[serviceId];
+        // Compatibilidad con políticas comerciales guardadas antes de agregar servicios nuevos:
+        if (entry === undefined) {
+            if (serviceId === "bank_validation_manual") entry = stored.services?.bank_validation;
+            else if (serviceId === "withdrawal_management") entry = stored.sessions?.withdrawal;
+            else if (serviceId === "name_matching" || serviceId === "ine_document_math") entry = { contracted: true, enabled: true };
+        }
         if (!entry || entry.contracted !== true) {
             throw policyError(403, "SERVICE_NOT_CONTRACTED", `El servicio ${serviceId} no está contratado para este comercio.`);
         }

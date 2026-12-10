@@ -1,0 +1,17 @@
+{
+  "name": "perfect-flow-liveness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Servicio HTTP independiente de prueba de vida activa/pasiva y comparacion facial 1:1 en Node.js con ONNX Runtime y sharp.",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "models:download": "node scripts/download-models.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.21.0",
+    "sharp": "^0.34.1"
+  }
+}

@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
             name="description"
-            content="Documentación de integración de Perfect Flow: datos del proveedor, body, respuesta real, estados y errores."
+            content="Documentación de integración de Perfect Flow: sesiones guiadas, registrationIp y gameIp obligatorios, ejemplos en cURL, Node.js y JavaScript, tabla de campos, popup e iframe."
         />
         <title>Perfect Flow · Guía de integración</title>
     </head>
@@ -16,9 +16,12 @@
                 ><span class="guide-logo-mark" aria-hidden="true"></span
                 ><span>Perfect<span class="light">Flow</span></span></a
             >
-            <!-- Opciones de navegación; conserva los destinos y las acciones existentes. -->
             <nav aria-label="Principal" class="guide-header-nav">
-                <a class="is-current" href="documentation.html">Documentación</a>
+                <a class="is-current" href="#inicio-rapido">Inicio rápido</a>
+                <a href="#perfil-y-dispositivo">Perfil e IP</a>
+                <a href="#rutas">Contratos y Código</a>
+                <a href="#abrir-popup">Popup e Iframe</a>
+                <a href="#facturacion">Facturación</a>
                 <a href="index.html">Sitio principal ↗</a>
             </nav>
             <div class="guide-header-actions">
@@ -31,123 +34,243 @@
                 ></span>
             </div>
         </header>
-        <!-- Contenido principal que completan los módulos JavaScript de la página. -->
+
         <main>
-            <section class="sim-notice" aria-label="Estado de la verificación bancaria">
-                <div>
-                    <strong>Verificación de cuenta después del depósito</strong>
-                    <p>
-                        PerfectFlow verifica la cuenta al confirmar la evidencia de titularidad.
-                        Si la verificación está deshabilitada o falta configurarla, la cuenta sigue
-                        sin verificar y no se genera un cargo de verificación. Una orden aceptada
-                        aún requiere corroborar el comprobante electrónico de pago (CEP) mediante
-                        una consulta firmada que lo relacione con la orden.
-                    </p>
-                </div>
-            </section>
-
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
+            <!-- Hero técnico unificado (sin franja blanca cortada) con aviso integrado -->
             <section class="guide-hero guide-hero-docs">
-                <div class="guide-hero-copy">
-                    <span class="eyebrow eyebrow-light"
-                        >GUÍA DE INTEGRACIÓN · PERFECT FLOW API</span
-                    >
-                    <h1>De los datos del proveedor a una respuesta que puedes utilizar.</h1>
-                    <p>
-                        Una ruta a la vez: lo que llega a tu empresa, lo que envías a Perfect Flow y
-                        la respuesta que tu backend recibe. Sin esconder los errores ni confundir
-                        depósito con verificación bancaria.
-                    </p>
-                    <div class="hero-actions">
-                        <a href="#flujo" class="btn btn-white">Seguir el flujo ↓</a
-                        >
-                    </div>
-                    <p class="hero-footnote">
-                        Los datos de esta guía son ficticios y no
-                        generan operaciones reales.
-                    </p>
+                <div class="docs-hero-orbs" aria-hidden="true">
+                    <span class="docs-hero-orb docs-hero-orb--magenta"></span>
+                    <span class="docs-hero-orb docs-hero-orb--cyan"></span>
                 </div>
-                <div class="hero-diagram" aria-label="Cadena de integración">
-                    <div class="diagram-node">
-                        <div class="diagram-symbol">01</div>
+
+                <div class="docs-hero-inner">
+                    <section class="sim-notice" aria-label="Estado de la verificación bancaria">
+                        <span class="sim-notice__badge">REGLA OPERATIVA</span>
                         <div>
-                            <strong>Proveedor de pagos o KYC</strong
-                            ><small>Pagos · identidad · cuenta bancaria</small>
+                            <strong>Verificación de cuenta después del depósito</strong>
+                            <p>
+                                Perfect Flow verifica la cuenta al confirmar la evidencia de titularidad.
+                                Si la verificación está deshabilitada o falta configurarla, la cuenta sigue
+                                sin verificar y no se genera un cargo de verificación. Una orden aceptada
+                                aún requiere corroborar el comprobante electrónico de pago (CEP) mediante
+                                una consulta firmada que lo relacione con la orden.
+                            </p>
                         </div>
-                        <span class="node-chip">JSON</span>
-                    </div>
-                    <span class="diagram-connector">↓</span>
-                    <div class="diagram-node active">
-                        <div class="diagram-symbol">02</div>
-                        <div>
-                            <strong>Tu backend</strong
-                            ><small>Autentica el evento del proveedor</small>
+                    </section>
+
+                    <div class="docs-hero-grid">
+                        <div class="guide-hero-copy">
+                            <span class="eyebrow eyebrow-light"
+                                >GUÍA DE INTEGRACIÓN · PERFECT FLOW API</span
+                            >
+                            <h1>Perfect Flow resuelve las sesiones. <span>Tu backend solo orquesta.</span></h1>
+                            <p>
+                                Abre sesiones guiadas de KYC, PLD o retiro en 3 pasos, envía
+                                <code>registrationIp</code> al registrarse y <code>gameIp</code> en cada
+                                depósito y retiro, y copia ejemplos listos en cURL, Node.js y JavaScript.
+                            </p>
+                            <div class="hero-actions">
+                                <a href="#inicio-rapido" class="btn btn-white">Elegir mi integración ↓</a>
+                                <a href="#perfil-y-dispositivo" class="btn btn-outline-light">IP de registro y juego</a>
+                                <a href="#rutas" class="btn btn-outline-light">Explorar contratos</a>
+                            </div>
+                            <p class="hero-footnote">
+                                Los datos mostrados en esta guía son sintéticos y no generan operaciones reales.
+                            </p>
                         </div>
-                        <span class="node-chip">POST / GET</span>
-                    </div>
-                    <span class="diagram-connector">↓</span>
-                    <div class="diagram-node">
-                        <div class="diagram-symbol">03</div>
-                        <div>
-                            <strong>Perfect Flow API</strong
-                            ><small>Valida, registra y devuelve el estado</small>
+
+                        <div class="hero-diagram" aria-label="Cadena de integración">
+                            <div class="diagram-node">
+                                <div class="diagram-symbol">01</div>
+                                <div>
+                                    <strong>Registro y actividad del jugador</strong
+                                    ><small>Perfil + registrationIp · Depósito y Retiro + gameIp</small>
+                                </div>
+                                <span class="node-chip">TU BACKEND</span>
+                            </div>
+                            <span class="diagram-connector">↓</span>
+                            <div class="diagram-node active">
+                                <div class="diagram-symbol">02</div>
+                                <div>
+                                    <strong>Perfect Flow API</strong
+                                    ><small>Valida reglas, riesgo, banco y emite URL temporal</small>
+                                </div>
+                                <span class="node-chip">HTTPS + JSON</span>
+                            </div>
+                            <span class="diagram-connector">↓</span>
+                            <div class="diagram-node">
+                                <div class="diagram-symbol">03</div>
+                                <div>
+                                    <strong>Portal de Sesión (Popup / Iframe)</strong
+                                    ><small>INE, biometría en vivo, PLD o selección de cuenta</small>
+                                </div>
+                                <span class="node-chip">PERFECT FLOW UI</span>
+                            </div>
+                            <span class="diagram-connector">↓</span>
+                            <div class="diagram-node">
+                                <div class="diagram-symbol">04</div>
+                                <div>
+                                    <strong>Resultado autoritativo</strong
+                                    ><small>Tu backend consulta GET y confirma pago si aplica</small>
+                                </div>
+                                <span class="node-chip">VEREDICTO</span>
+                            </div>
                         </div>
-                        <span class="node-chip">HTTP + JSON</span>
-                    </div>
-                    <span class="diagram-connector">↓</span>
-                    <div class="diagram-node">
-                        <div class="diagram-symbol">04</div>
-                        <div>
-                            <strong>Tu frontend</strong
-                            ><small>Usa el JSON de Perfect Flow o abre popup temporal</small>
-                        </div>
-                        <span class="node-chip">UI</span>
                     </div>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: flujo. -->
+            <!-- Selector interactivo: ¿Qué vas a integrar hoy? -->
+            <section class="guide-section docs-quickstart-section" id="inicio-rapido">
+                <div class="section-heading" data-reveal>
+                    <div>
+                        <span class="eyebrow">INICIO RÁPIDO · ELIGE TU FLUJO DE INTEGRACIÓN</span>
+                        <h2>¿Qué vas a integrar hoy?</h2>
+                    </div>
+                    <p>
+                        No necesitas consumir todas las rutas. Elige tu escenario y revisa exactamente
+                        las llamadas que programa tu equipo frente a lo que Perfect Flow resuelve solo.
+                    </p>
+                </div>
+                <div id="guideQuickstart" data-reveal data-reveal-delay="1"></div>
+            </section>
+
+            <!-- Sección explícita: Cuándo crear el perfil + registrationIp y gameIp obligatorios -->
+            <section class="guide-section docs-signals-section" id="perfil-y-dispositivo">
+                <div class="section-heading" data-reveal>
+                    <div>
+                        <span class="eyebrow">PERFIL DEL CLIENTE · IP DE REGISTRO E IP DE JUEGO</span>
+                        <h2>Cuándo crear el perfil y qué IP obligatoria enviar en cada operación.</h2>
+                    </div>
+                    <p>
+                        Separar <code>registrationIp</code> (alta del jugador) de <code>gameIp</code>
+                        (en cada depósito y retiro) permite detectar multicuentas y redes compartidas
+                        desde el primer día sin requerir identificadores de hardware ni direcciones MAC.
+                    </p>
+                </div>
+
+                <div class="pf-recommendation-banner" data-reveal data-reveal-delay="1">
+                    <span class="pf-recommendation-banner__tag">RECOMENDACIÓN CLAVE</span>
+                    <div>
+                        <h3>Crea el perfil justo cuando el cliente se registra en tu plataforma</h3>
+                        <p>
+                            Llama a <code>POST /api/v1/accounts/profile</code> en el instante en que tu
+                            usuario completa su registro (antes de su primer depósito, KYC o retiro).
+                            Perfect Flow guarda <code>registrationIp</code> de forma
+                            <strong>obligatoria e inmutable la primera vez</strong>: un inicio de sesión
+                            posterior nunca sobrescribe la IP original del alta. Si esperas al primer
+                            depósito, perderás la IP de registro del jugador.
+                        </p>
+                    </div>
+                    <button type="button" class="pf-recommendation-banner__btn" data-doc-endpoint="perfil">
+                        Ver POST /accounts/profile →
+                    </button>
+                </div>
+
+                <div class="pf-signals-grid">
+                    <article class="pf-signal-card" data-reveal data-reveal-delay="1">
+                        <span class="pf-signal-card__step">01 · AL REGISTRARSE EL CLIENTE</span>
+                        <h3>Perfil inicial (IP de registro)</h3>
+                        <code class="pf-signal-card__route">POST /api/v1/accounts/profile</code>
+                        <ul class="pf-signal-card__fields">
+                            <li>
+                                <code>registrationIp</code> <em class="pf-tag-req">Obligatorio</em>
+                                <span>string (IPv4 o IPv6 pública del usuario al registrarse). Inmutable tras guardarse por primera vez. Si falta responde <code>400 REGISTRATION_IP_REQUIRED</code>.</span>
+                            </li>
+                            <li>
+                                <code>phone</code> y <code>email</code> <em class="pf-tag-req">Obligatorios</em>
+                                <span>Teléfono de 7–15 dígitos y correo válido (máx. 254 caracteres).</span>
+                            </li>
+                        </ul>
+                    </article>
+
+                    <article class="pf-signal-card" data-reveal data-reveal-delay="2">
+                        <span class="pf-signal-card__step">02 · EN CADA DEPÓSITO</span>
+                        <h3>IP de juego en el depósito</h3>
+                        <code class="pf-signal-card__route">POST /api/v1/deposits</code>
+                        <ul class="pf-signal-card__fields">
+                            <li>
+                                <code>gameIp</code> <em class="pf-tag-req">Obligatorio</em>
+                                <span>string (IPv4 o IPv6 desde la que juega/deposita el cliente). Alias: <code>clientIp</code>. Si falta responde <code>400 GAME_IP_REQUIRED</code>; dos IPs distintas devuelven <code>400 IP_EVIDENCE_CONFLICT</code>.</span>
+                            </li>
+                            <li>
+                                <code>confirmedData</code> <em class="pf-tag-req">Obligatorio</em>
+                                <span>boolean estricto (<code>true</code> o <code>false</code>, nunca texto).</span>
+                            </li>
+                        </ul>
+                    </article>
+
+                    <article class="pf-signal-card" data-reveal data-reveal-delay="3">
+                        <span class="pf-signal-card__step">03 · EN CADA RETIRO</span>
+                        <h3>IP de juego en el retiro</h3>
+                        <code class="pf-signal-card__route">POST /api/v1/withdrawals/session</code>
+                        <ul class="pf-signal-card__fields">
+                            <li>
+                                <code>gameIp</code> <em class="pf-tag-req">Obligatorio</em>
+                                <span>string (IPv4 o IPv6 desde la que el cliente solicita el retiro). Se cruza con registros, depósitos y otros retiros del mismo comercio.</span>
+                            </li>
+                            <li>
+                                <code>Privacidad</code> <em class="pf-tag-req">Automático</em>
+                                <span>Las IPs se almacenan ocultas en servidor (<code>select: false</code>) y jamás se exponen en el portal público.</span>
+                            </li>
+                        </ul>
+                    </article>
+                </div>
+
+                <div class="truth-note" data-reveal>
+                    <span>◇</span>
+                    <p>
+                        <strong>¿Cómo capturar <code>registrationIp</code> y <code>gameIp</code> de forma confiable?</strong>
+                        Obtén la IP siempre desde tu backend (por ejemplo <code>req.ip</code> con
+                        <code>app.set("trust proxy", 1)</code> detrás de Cloudflare/Nginx/ALB).
+                        Perfect Flow no solicita direcciones MAC ni identificadores de hardware. Las
+                        coincidencias de IP solo se cruzan dentro del mismo comercio (<code>clientId</code>)
+                        mediante la regla <strong>Dirección IP coincidente</strong> en Backoffice; una red
+                        familiar o móvil compartida requiere contexto y no prueba fraude por sí sola.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Recorrido paso a paso con botones directos al explorador -->
             <section class="guide-section quick-start" id="flujo">
-                <div class="section-heading">
+                <div class="section-heading" data-reveal>
                     <div>
                         <span class="eyebrow">RECORRIDO COMPLETO · PASO A PASO</span>
-                        <h2>De un KYC aprobado a una cuenta apta para retiro</h2>
+                        <h2>Del alta del cliente a una cuenta apta para retiro</h2>
                     </div>
                     <p>
-                        Selecciona un paso para consultar su endpoint, el JSON recibido del
-                        proveedor, tu petición y la respuesta. Puedes registrar el depósito e iniciar
-                        la validación bancaria con KYC pendiente. Los datos son ficticios.
+                        Pulsa cualquier etapa para saltar a su contrato, tabla de campos obligatorios,
+                        ejemplos en cURL / Node.js / JavaScript y códigos de error.
                     </p>
                 </div>
-                <div class="journey-track" aria-label="Pasos de la integración">
-                    <button type="button" class="journey-step" data-doc-endpoint="kyc">
-                        <b>01</b><strong>Identidad</strong><small>KYC externo aprobado</small>
+                <div class="journey-track" aria-label="Pasos de la integración" data-reveal data-reveal-delay="1">
+                    <button type="button" class="journey-step" data-doc-endpoint="capacidades">
+                        <b>00</b><strong>Capacidades</strong><small>Consultar bloques activos</small>
+                    </button>
+                    <button type="button" class="journey-step" data-doc-endpoint="perfil">
+                        <b>01</b><strong>Perfil (Alta)</strong><small>registrationIp obligatoria</small>
+                    </button>
+                    <button type="button" class="journey-step" data-doc-endpoint="sesion-kyc-crear">
+                        <b>02</b><strong>Sesión KYC</strong><small>Bloque 1 · /kyc-sessions</small>
                     </button>
                     <button type="button" class="journey-step" data-doc-endpoint="depositos">
-                        <b>02</b><strong>Depósito</strong><small>Registrar transactionId</small>
+                        <b>03</b><strong>Depósito</strong><small>transactionId + IP de juego</small>
                     </button>
-                    <button type="button" class="journey-step" data-doc-endpoint="cuenta-importada">
-                        <b>03</b><strong>Evidencia</strong><small>Elegir certeza bancaria</small>
-                    </button>
-                    <button type="button" class="journey-step" data-doc-endpoint="cuenta-consultar">
-                        <b>04</b><strong>Resultado</strong
-                        ><small>Evaluar nombre, RFC y CLABE</small>
+                    <button type="button" class="journey-step" data-doc-endpoint="cuenta-validar">
+                        <b>04</b><strong>Validación</strong><small>Certeza o consulta bancaria</small>
                     </button>
                     <button type="button" class="journey-step" data-doc-endpoint="retiro-iniciar">
-                        <b>05</b><strong>Sesión</strong><small>Abrir popup de retiro</small>
-                    </button>
-                    <button type="button" class="journey-step" data-doc-endpoint="retiro-consultar">
-                        <b>06</b><strong>Decisión</strong><small>Consultar y autorizar pago</small>
+                        <b>05</b><strong>Retiro</strong><small>IP de juego + popup seguro</small>
                     </button>
                 </div>
                 <div class="journey-branch">
-                    <article class="decision-card">
+                    <article class="decision-card" data-reveal data-reveal-delay="1">
                         <span class="decision-label">RUTA A · CONFIRMEDDATA: TRUE</span>
                         <h3>Tu procesador confirma al titular</h3>
                         <p>
                             Perfect Flow comprueba que el procesador esté autorizado y compara
                             evidencia con KYC. Reutiliza el depósito ya guardado con el mismo
-                            <code>transactionId</code>; no crea un Penny Test externo.
+                            <code>transactionId</code>; no crea una consulta bancaria externa.
                         </p>
                         <button
                             type="button"
@@ -157,14 +280,14 @@
                             Ver POST /accounts/verified →
                         </button>
                     </article>
-                    <article class="decision-card">
+                    <article class="decision-card" data-reveal data-reveal-delay="2">
                         <span class="decision-label">RUTA B · CONFIRMEDDATA: FALSE</span>
                         <h3>No existe certeza bancaria</h3>
                         <p>
-                            Perfect Flow reutiliza evidencia válida o inicia una consulta externa.
-                            Guarda el <code>trackingCode</code> y consulta el estado.
-                            Si <code>retryAllowed</code> es <code>true</code>, puedes ofrecer un nuevo
-                            intento explícito con el mismo depósito.
+                            Perfect Flow reutiliza evidencia válida o inicia una consulta bancaria
+                            asíncrona. Guarda el <code>trackingCode</code> y consulta el estado. Si
+                            <code>retryAllowed</code> es <code>true</code>, puedes enviar un reintento
+                            explícito con el mismo depósito.
                         </p>
                         <button
                             type="button"
@@ -175,7 +298,7 @@
                         </button>
                     </article>
                 </div>
-                <div class="truth-note">
+                <div class="truth-note" data-reveal>
                     <span>◇</span>
                     <p>
                         <strong>Depósito sin certeza y sesión manual.</strong>
@@ -193,162 +316,97 @@
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: administracion. -->
+            <!-- Preparación del comercio -->
             <section class="guide-section" id="administracion">
-                <div class="section-heading">
+                <div class="section-heading" data-reveal>
                     <div>
                         <span class="eyebrow">PREPARACIÓN DEL COMERCIO</span>
-                        <h2>Enterprise configura el acceso, tu backend integra las operaciones.</h2>
+                        <h2>Enterprise configura tus bloques; tu backend integra las llamadas.</h2>
                     </div>
                     <p>
-                        El signup solicita acceso; Enterprise aprueba el comercio y define las
-                        autorizaciones antes de las llamadas bancarias.
+                        Enterprise aprueba el comercio, habilita los bloques contratados (KYC, KYC + PLD,
+                        Bancaria/Retiros) y define los orígenes permitidos para popups e iframes.
                     </p>
                 </div>
                 <div class="quick-grid">
-                    <article class="info-tile">
+                    <article class="info-tile" data-reveal data-reveal-delay="1">
                         <span class="tile-num">01</span>
                         <h3>Alta y aprobación</h3>
                         <p>
-                            El comercio solicita cuenta en
-                            <code>/signup.html</code>. Enterprise gestiona aprobación, credenciales
-                            y permisos; no son operaciones de la landing.
+                            El comercio solicita cuenta en <code>/signup.html</code>. Enterprise
+                            gestiona aprobación, credenciales y permisos; no son operaciones públicas.
                         </p>
                     </article>
-                    <article class="info-tile">
+                    <article class="info-tile" data-reveal data-reveal-delay="2">
                         <span class="tile-num">02</span>
-                        <h3>Usuarios del comercio</h3>
+                        <h3>Aislamiento por comercio</h3>
                         <p>
-                            Enterprise asigna un superadmin de cada comercio. Ese administrador
-                            gestiona los usuarios internos de su organización, con aislamiento por
-                            <code>clientId</code>.
+                            Cada comercio opera aislado por <code>clientId</code> con su propia
+                            política de sesiones, reglas de riesgo y usuarios en Backoffice.
                         </p>
                     </article>
-                    <article class="info-tile">
+                    <article class="info-tile" data-reveal data-reveal-delay="3">
                         <span class="tile-num">03</span>
                         <h3>Procesadores y certeza</h3>
                         <p>
                             Enterprise administra qué procesadores puede certificar cada comercio.
-                            No basta con enviar
-                            <code>confirmedData: true</code>.
+                            No basta con enviar <code>confirmedData: true</code>.
                         </p>
                     </article>
-                    <article class="info-tile">
+                    <article class="info-tile" data-reveal data-reveal-delay="4">
                         <span class="tile-num">04</span>
-                        <h3>Credenciales en servidor</h3>
+                        <h3>Credenciales solo en servidor</h3>
                         <p>
-                            Solo el backend del comercio envía
-                            <code>X-Client-Id</code> y <code>X-API-Key</code>. No expongas claves en
-                            el navegador.
+                            Solo tu backend envía <code>X-Client-Id</code> y <code>X-API-Key</code>.
+                            Jamás expongas claves ni API keys en el navegador del cliente.
                         </p>
                     </article>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: seguridad. -->
-            <section class="guide-section security-guide" id="seguridad">
-                <div class="section-heading">
-                    <div>
-                        <span class="eyebrow">ESTADOS Y SEGURIDAD</span>
-                        <h2>La seguridad no depende únicamente del depósito.</h2>
-                    </div>
-                    <p>
-                        La verificación de identidad y la información bancaria deben ser compatibles
-                        antes de habilitar un retiro.
-                    </p>
-                </div>
-                <div class="security-state-grid">
-                    <article>
-                        <div class="state-header">
-                            <span class="decision-bubble good">✓</span
-                            ><strong>Cuenta verificada</strong>
-                        </div>
-                        <p>
-                            El comercio declaró información certera y se cumplen las comprobaciones
-                            de identidad y cuenta.
-                        </p>
-                        <span class="state-outcome"
-                            >Puede aparecer como disponible para el retiro</span
-                        >
-                    </article>
-                    <article>
-                        <div class="state-header">
-                            <span class="decision-bubble caution">?</span
-                            ><strong>Revisión pendiente</strong>
-                        </div>
-                        <p>
-                            Si falta información o existe una duda, el retiro se bloquea mientras se
-                            determina el resultado.
-                        </p>
-                        <span class="state-outcome">No habilitada hasta resolverla</span>
-                    </article>
-                    <article>
-                        <div class="state-header">
-                            <span class="decision-bubble bad">×</span
-                            ><strong>Cuenta rechazada</strong>
-                        </div>
-                        <p>
-                            Una contradicción de identidad o evidencia impide usar la cuenta en un
-                            retiro.
-                        </p>
-                        <span class="state-outcome">Retiro no permitido</span>
-                    </article>
-                </div>
-                <div class="truth-note">
-                    <span>◇</span>
-                    <p>
-                        <strong>Siempre se reevalúa la elegibilidad:</strong>
-                        KYC aprobado y persistido, identidad legal, titular bancario, RFC cuando
-                        esté disponible, CLABE, evidencia del procesador o consulta externa,
-                        <code>clientId</code> y <code>websiteUsernameId</code>. Una aprobación
-                        anterior no sustituye la revisión de las evidencias al solicitar un retiro.
-                        Si falta RFC externo y solo existe el calculado, puede haber
-                        <code>status: verified</code> con <code>canWithdraw: false</code> y
-                        <code>requiresIdentityConfirmation: true</code>. Seleccionar sin confirmar
-                        devuelve <code>428 KYC_IDENTITY_CONFIRMATION_REQUIRED</code>. El frontend
-                        debe guiar la confirmación fiscal en la sesión de retiro.
-                    </p>
-                </div>
-            </section>
-
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: rutas. -->
+            <!-- Explorador de contratos con tabla de campos y ejemplos cURL / Node / JS -->
             <section class="guide-section api-explorer" id="rutas">
-                <div class="section-heading">
+                <div class="section-heading" data-reveal>
                     <div>
-                        <span class="eyebrow">CONTRATOS · ORDENADOS POR EL FLUJO</span>
-                        <h2>Cada endpoint, con datos de entrada y salida.</h2>
+                        <span class="eyebrow">REFERENCIA INTERACTIVA · CONTRATOS Y CÓDIGO</span>
+                        <h2>Cada endpoint con tipos, límites y ejemplos en cURL, Node.js y JavaScript.</h2>
                     </div>
                     <p>
-                        Empieza por KYC, sigue con el depósito, elige la ruta de cuenta y termina
-                        con las sesiones. También puedes buscar un error o endpoint.
+                        Filtra por bloque o busca cualquier campo o código de error. Cada operación
+                        muestra qué es obligatorio, qué tipo acepta y código listo para copiar.
                     </p>
                 </div>
                 <div class="endpoint-layout">
-                    <!-- Panel lateral y navegación complementaria de la aplicación. -->
                     <aside class="endpoint-aside" aria-label="Listado de rutas">
-                        <label class="field-label" for="routeSearch">Buscar ruta</label>
+                        <label class="field-label" for="routeSearch">Buscar ruta o error</label>
                         <input
                             id="routeSearch"
                             type="search"
-                            placeholder="Depósito, sesión, RFC..."
+                            placeholder="Perfil, KYC, gameIp, 409..."
                             autocomplete="off"
                         />
+                        <div class="pf-route-filters" role="group" aria-label="Filtrar rutas por bloque">
+                            <button type="button" class="pf-filter-chip is-active" data-route-filter="all">Todos</button>
+                            <button type="button" class="pf-filter-chip" data-route-filter="sesiones">Sesiones</button>
+                            <button type="button" class="pf-filter-chip" data-route-filter="bancario">Bancario / Perfil</button>
+                        </div>
                         <div id="routeMenu" class="endpoint-menu" aria-label="Endpoints"></div>
                     </aside>
+
                     <div class="endpoint-detail" id="endpointDetail">
                         <div class="route-head">
                             <div>
                                 <span class="eyebrow" id="endpointGroup">API DE INTEGRACIÓN</span>
-                                <h3 id="endpointTitle">Guardar KYC aprobado</h3>
+                                <h3 id="endpointTitle">Bloque 1 · Crear Sesión KYC</h3>
                                 <p id="endpointDescription"></p>
                             </div>
                             <span class="state-pill" id="endpointAvailability"
-                                >Ruta disponible</span
+                                >Sesión con portal</span
                             >
                         </div>
                         <div class="route-path">
                             <span class="method-pill" id="endpointMethod">POST</span
-                            ><code id="endpointPath">/api/v1/rfc/profile</code
+                            ><code id="endpointPath">/api/v1/kyc-sessions</code
                             ><button
                                 class="icon-btn"
                                 id="copyEndpoint"
@@ -358,6 +416,48 @@
                                 Copiar
                             </button>
                         </div>
+
+                        <!-- Ejemplos ejecutables multi-lenguaje: cURL / Node.js / JavaScript -->
+                        <article class="pf-code-studio" aria-label="Ejemplos de código por lenguaje">
+                            <div class="pf-code-studio__head">
+                                <div class="pf-code-studio__tabs" role="tablist" aria-label="Lenguaje del ejemplo">
+                                    <button type="button" role="tab" class="pf-code-tab is-active" data-code-lang="curl">cURL</button>
+                                    <button type="button" role="tab" class="pf-code-tab" data-code-lang="node">Node.js (fetch)</button>
+                                    <button type="button" role="tab" class="pf-code-tab" data-code-lang="javascript">JavaScript (Cliente)</button>
+                                </div>
+                                <button id="copyCodeSample" class="copy-json copy-json--dark" type="button">
+                                    Copiar código
+                                </button>
+                            </div>
+                            <pre class="pf-code-studio__pre"><code id="docCodeSample"></code></pre>
+                        </article>
+
+                        <!-- Tabla de parámetros: Campo, Tipo, Obligatorio, Formato y limitaciones -->
+                        <article class="pf-fields-card" id="endpointFieldsTable">
+                            <div class="pf-fields-card__head">
+                                <div>
+                                    <span class="eyebrow">ESQUEMA DEL CONTRATO</span>
+                                    <h4>Campos, tipos, obligatoriedad y limitaciones</h4>
+                                </div>
+                            </div>
+                            <div class="pf-fields-table-wrap">
+                                <table class="pf-fields-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Campo</th>
+                                            <th>Tipo</th>
+                                            <th>Requisito</th>
+                                            <th>Formato y limitaciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="endpointFieldsBody"></tbody>
+                                </table>
+                                <p id="endpointFieldsEmpty" class="pf-fields-empty" hidden>
+                                    Esta ruta GET no requiere body JSON; autentica con tus headers de servidor.
+                                </p>
+                            </div>
+                        </article>
+
                         <article class="json-card">
                             <div class="json-card-head">
                                 <div>
@@ -373,6 +473,7 @@
                             </div>
                             <pre><code id="docHeaders"></code></pre>
                         </article>
+
                         <div class="three-json-doc">
                             <article class="json-card">
                                 <div class="json-card-head">
@@ -411,13 +512,14 @@
                                 <pre><code id="docResponse"></code></pre>
                             </article>
                         </div>
+
                         <div class="route-result">
-                            <span id="endpointHttp" class="status-pill">HTTP 200</span
+                            <span id="endpointHttp" class="status-pill">HTTP 201</span
                             ><span id="endpointPathNote"
-                                >Ejemplo ilustrativo: valida los campos contra el despliegue de
-                                API.</span
+                                >Ejemplo ilustrativo: valida los campos contra tu despliegue.</span
                             >
                         </div>
+
                         <div class="detail-columns">
                             <section>
                                 <h4>Comportamiento y límites</h4>
@@ -432,16 +534,162 @@
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: respuestas. -->
+            <!-- Guía completa de configuración del Popup / Iframe de sesión -->
+            <section class="guide-section popup-guide" id="abrir-popup">
+                <div class="section-heading" data-reveal>
+                    <div>
+                        <span class="eyebrow">CONFIGURACIÓN DE VENTANA · TODAS LAS SESIONES</span>
+                        <h2>Cómo configurar el popup o iframe de cualquier sesión</h2>
+                    </div>
+                    <p>
+                        Aplica para Sesión KYC (<code>data.portalUrl</code>), Sesión KYC + PLD
+                        (<code>data.portalUrl</code>), Verificación bancaria (<code>verificationUrl</code>)
+                        y Sesión de retiro (<code>withdrawalUrl</code>).
+                    </p>
+                </div>
+
+                <div class="pf-popup-checklist" data-reveal data-reveal-delay="1">
+                    <article>
+                        <strong>1. Abre antes del await</strong>
+                        <p>
+                            En popup, ejecuta <code>window.open("about:blank", ...)</code> dentro del
+                            <code>click</code> antes de llamar a tu backend para evitar que Chrome o Safari
+                            bloqueen la ventana.
+                        </p>
+                    </article>
+                    <article>
+                        <strong>2. HTTPS y permiso de cámara</strong>
+                        <p>
+                            Para KYC y prueba de vida en vivo el navegador exige HTTPS (o
+                            <code>localhost</code> en desarrollo). En iframe incluye siempre
+                            <code>allow="camera; clipboard-write"</code>.
+                        </p>
+                    </article>
+                    <article>
+                        <strong>3. Orígenes autorizados</strong>
+                        <p>
+                            Registra tu dominio exacto en Enterprise (<code>allowedOrigins</code>) para
+                            que la política <code>frame-ancestors</code> permita incrustar el portal.
+                        </p>
+                    </article>
+                    <article>
+                        <strong>4. Confirma siempre por GET</strong>
+                        <p>
+                            Valida <code>event.origin</code> en <code>postMessage</code> y consulta el
+                            estado definitivo desde tu backend; nunca apruebes un retiro solo porque el
+                            popup se cerró.
+                        </p>
+                    </article>
+                </div>
+
+                <article class="pf-code-studio" data-reveal data-reveal-delay="2">
+                    <div class="pf-code-studio__head">
+                        <div class="pf-code-studio__tabs" role="tablist" aria-label="Modo de integración del portal">
+                            <button type="button" role="tab" class="pf-code-tab is-active" data-popup-tab="popup">Popup seguro (window.open)</button>
+                            <button type="button" role="tab" class="pf-code-tab" data-popup-tab="iframe">Iframe embebido (allow="camera")</button>
+                            <button type="button" role="tab" class="pf-code-tab" data-popup-tab="backend">Backend Express (gameIp)</button>
+                        </div>
+                        <button id="copyPopupCode" class="copy-json copy-json--dark" type="button">
+                            Copiar ejemplo
+                        </button>
+                    </div>
+                    <pre class="pf-code-studio__pre"><code id="popupDocumentationCode"></code></pre>
+                </article>
+            </section>
+
+            <!-- Escenarios disponibles en el portal -->
+            <section class="guide-section" id="popups">
+                <div class="section-heading" data-reveal>
+                    <div>
+                        <span class="eyebrow">PORTALES DISPONIBLES</span>
+                        <h2>¿Qué sesiones abren ventana temporal?</h2>
+                    </div>
+                    <p>
+                        Los estados nunca se inventan en el frontend; cada ventana lee directamente la
+                        sesión persistida en Perfect Flow.
+                    </p>
+                </div>
+                <div class="popup-example-grid" id="popupExamples"></div>
+                <p class="section-after-note">
+                    Abre el popup desde un clic del usuario antes de esperar la sesión asíncrona. No
+                    expongas API keys en la ventana temporal, no cierres el retiro como aprobado solo
+                    porque la ventana se cerró y no registres el sessionId en herramientas de analítica.
+                </p>
+            </section>
+
+            <!-- Estados y seguridad -->
+            <section class="guide-section security-guide" id="seguridad">
+                <div class="section-heading" data-reveal>
+                    <div>
+                        <span class="eyebrow">ESTADOS Y SEGURIDAD</span>
+                        <h2>La seguridad no depende únicamente del depósito.</h2>
+                    </div>
+                    <p>
+                        La verificación de identidad, la información bancaria y las señales de IP
+                        (<code>registrationIp</code> y <code>gameIp</code>) se evalúan en conjunto antes de habilitar un retiro.
+                    </p>
+                </div>
+                <div class="security-state-grid">
+                    <article data-reveal data-reveal-delay="1">
+                        <div class="state-header">
+                            <span class="decision-bubble good">✓</span
+                            ><strong>Cuenta verificada</strong>
+                        </div>
+                        <p>
+                            La evidencia bancaria está confirmada y es compatible con la identidad del
+                            titular.
+                        </p>
+                        <span class="state-outcome">Puede aparecer como disponible para el retiro</span>
+                    </article>
+                    <article data-reveal data-reveal-delay="2">
+                        <div class="state-header">
+                            <span class="decision-bubble caution">?</span
+                            ><strong>Revisión pendiente</strong>
+                        </div>
+                        <p>
+                            Si falta información, hay diferencia menor o coincide una regla de riesgo,
+                            el retiro queda retenido hasta su resolución en Backoffice.
+                        </p>
+                        <span class="state-outcome">No habilitada hasta resolverla</span>
+                    </article>
+                    <article data-reveal data-reveal-delay="3">
+                        <div class="state-header">
+                            <span class="decision-bubble bad">×</span
+                            ><strong>Cuenta rechazada</strong>
+                        </div>
+                        <p>
+                            Una contradicción de identidad o evidencia impide usar la cuenta en un
+                            retiro.
+                        </p>
+                        <span class="state-outcome">Retiro no permitido</span>
+                    </article>
+                </div>
+                <div class="truth-note" data-reveal>
+                    <span>◇</span>
+                    <p>
+                        <strong>Siempre se reevalúa la elegibilidad:</strong>
+                        KYC aprobado y persistido, identidad legal, titular bancario, RFC cuando
+                        esté disponible, CLABE, evidencia del procesador o consulta externa,
+                        <code>clientId</code> y <code>websiteUsernameId</code>. Una aprobación
+                        anterior no sustituye la revisión de las evidencias al solicitar un retiro.
+                        Si falta RFC externo y solo existe el calculado, puede haber
+                        <code>status: verified</code> con <code>canWithdraw: false</code> y
+                        <code>requiresIdentityConfirmation: true</code>. Seleccionar sin confirmar
+                        devuelve <code>428 KYC_IDENTITY_CONFIRMATION_REQUIRED</code>.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Transporte sencillo en backend -->
             <section class="guide-section guide-understanding" id="respuestas">
-                <div class="section-heading">
+                <div class="section-heading" data-reveal>
                     <div>
                         <span class="eyebrow">PARA UN BACKEND DE CLIENTE SENCILLO</span>
                         <h2>Reenvía la respuesta, no la reinterpretes.</h2>
                     </div>
                     <p>
-                        Tu backend debe resolver autenticación, identidad del jugador y transporte.
-                        Los escenarios de negocio se resuelven en Perfect Flow.
+                        Tu backend resuelve autenticación, identidad del usuario, IP (<code>registrationIp</code> / <code>gameIp</code>) y
+                        transporte. Las decisiones de negocio se resuelven en Perfect Flow.
                     </p>
                 </div>
                 <div class="split-content">
@@ -450,40 +698,37 @@
                         <ol class="steps-list">
                             <li>
                                 <b>Las claves se quedan en el servidor.</b>
-                                Envía <code>X-Client-Id</code> y <code>X-API-Key</code> a Perfect
-                                Flow desde Node/Express.
+                                Envía <code>X-Client-Id</code> y <code>X-API-Key</code> únicamente desde
+                                tu backend.
                             </li>
                             <li>
                                 <b>Conserva el código HTTP.</b> Un 202 deja una operación pendiente;
-                                un 422 requiere revisar su código de validación o negocio; un 403 no
-                                se transforma en éxito.
+                                un 422 indica validación de negocio; un 403 nunca se convierte en éxito.
                             </li>
                             <li>
-                                <b>Si hay respuesta de Perfect Flow, pásala tal cual.</b>
-                                Devuelve el código HTTP, el JSON y el identificador de la solicitud.
+                                <b>Pasa la respuesta tal cual.</b>
+                                Conserva código HTTP, JSON y el identificador <code>requestId</code>.
                             </li>
                             <li>
-                                <b>Si hay timeout, no inventes resultado.</b>
-                                Registra la referencia, consulta el estado cuando exista y evita una
-                                solicitud duplicada.
+                                <b>Ante timeout, conserva Idempotency-Key.</b>
+                                Consulta el estado cuando exista y evita crear cargos o sesiones
+                                duplicadas.
                             </li>
                         </ol>
                         <div class="detail-callout">
-                            <strong>Importante para esta versión</strong>
+                            <strong>Trazabilidad uniforme</strong>
                             <p>
-                                Los contratos de integración incluyen <code>success</code>,
-                                <code>code</code>, <code>message</code>, <code>requestId</code> y
-                                <code>source: "perfect-flow"</code>. El ejemplo usa
-                                <code>source: "client-transport"</code> para sus errores de transporte.
-                                El backend del cajero demo los identifica con
-                                <code>source: "client-demo-transport"</code>.
+                                Todas las respuestas incluyen <code>success</code>, <code>code</code>,
+                                <code>message</code>, <code>requestId</code> y
+                                <code>source: "perfect-flow"</code>. Usa <code>source: "client-transport"</code>
+                                para distinguir errores propios de red o transporte.
                             </p>
                         </div>
                     </div>
                     <div class="code-sample">
                         <div class="code-sample-head">
                             <span>Backend cliente · Node.js / Express</span
-                            ><button id="copyTransport" class="copy-json" type="button">
+                            ><button id="copyTransport" class="copy-json copy-json--dark" type="button">
                                 Copiar
                             </button>
                         </div>
@@ -492,19 +737,19 @@
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: facturacion. -->
+            <!-- Auditoría y facturación -->
             <section class="guide-section" id="facturacion">
-                <div class="section-heading">
+                <div class="section-heading" data-reveal>
                     <div>
                         <span class="eyebrow">AUDITORÍA Y FACTURACIÓN</span>
                         <h2>Qué se registra y qué no debes cobrar dos veces.</h2>
                     </div>
                     <p>
-                        Los cargos se determinan dentro de Perfect Flow; el frontend no fabrica
+                        Los cargos se determinan dentro de Perfect Flow; el frontend jamás fabrica
                         <code>billingEvents</code>.
                     </p>
                 </div>
-                <div class="billing-table-wrap">
+                <div class="billing-table-wrap" data-reveal data-reveal-delay="1">
                     <table class="billing-table">
                         <thead>
                             <tr>
@@ -566,7 +811,7 @@
                                     sesión o reintento de esa combinación no duplica la gestión.
                                 </td>
                             </tr>
-                        <tr>
+                            <tr>
                                 <td>Identidad PLD · <code>pld_identity_verification</code></td>
                                 <td>Al confirmar el resultado facturable de una sesión real de identidad.</td>
                                 <td>Una sesión facturable; la identidad externa o simulada no genera este cargo.</td>
@@ -576,104 +821,63 @@
                                 <td>Al recibir datos fiscales del proveedor, incluso si el RFC es inválido.</td>
                                 <td>No se cobra por fallo técnico, por consultar el estado ni por reutilizar evidencia.</td>
                             </tr>
+                            <tr>
+                                <td>Paquete Sesión KYC · <code>identity_verification_session</code></td>
+                                <td>Una sola vez al cerrar en estado terminal una Sesión KYC configurada en modalidad paquete.</td>
+                                <td>Incluye todos los pasos ejecutados dentro de la sesión sin cobrar por separado cada paso hijo.</td>
+                            </tr>
+                            <tr>
+                                <td>Biometría interna ONNX · <code>identity_face_liveness_internal</code> / <code>identity_face_comparison_internal</code></td>
+                                <td>Al confirmar prueba de vida o comparación facial 1:1 en el motor Node.js ONNX (<code>perfect_flow_liveness</code>).</td>
+                                <td>Independiente de los eventos AWS; si el comercio usa respaldo AWS se audita separado sin duplicar cobro comercial.</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
                 <p>
                     Los consumos se guardan en <code>billingevents</code>. Enterprise aplica las
-                    tarifas al consultar el período y congela los importes al cerrar un mes
-                    terminado. Si un intento con error o timeout ya figura en un cierre, se
-                    conserva el cierre y se registra una incidencia de ajuste comercial.
+                    tarifas al consultar el período y congela los importes al cerrar un mes terminado.
                 </p>
-                <div class="truth-note">
+                <div class="truth-note" data-reveal>
                     <span>◇</span>
                     <p>
-                        <strong>Reporte de CLABEs compartidas:</strong> consulta
-                        <code>GET /api/v1/accounts/shared-deposit-clabes</code>
-                        desde tu backend. Identifica relaciones entre jugadores del propio comercio;
-                        jamás interpreta una CLABE compartida como aprobación de retiro. El contrato
-                        v2 devuelve <code>data</code> como lista de CLABEs con <code>players</code>,
-                        y <code>summary</code>/<code>pagination</code>
-                        en el primer nivel. Además de la API key exige un operador autorizado.
+                        <strong>Monitoreo, reglas de riesgo y CLABEs compartidas en Backoffice:</strong>
+                        la configuración de reglas de riesgo, las alertas de CLABEs, RFC o IP compartida y
+                        el historial de actividad del cliente se consultan directamente desde Backoffice, sin
+                        requerir integraciones adicionales en tu backend.
                     </p>
                 </div>
             </section>
 
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: abrir-popup. -->
-            <section class="guide-section popup-guide" id="abrir-popup">
-                <div class="section-heading">
-                    <div>
-                        <span class="eyebrow">ÚNICAMENTE PARA SESIONES</span>
-                        <h2>Abrir el popup de forma segura</h2>
-                    </div>
-                    <p>
-                        Los depósitos y el KYC se procesan por API. Solo las sesiones de retiro o
-                        verificación bancaria entregan una URL temporal para abrir una ventana.
-                    </p>
-                </div>
-                <p>
-                    Primero crea la sesión desde tu backend. En el clic del jugador, abre una
-                    ventana vacía antes de la solicitud asíncrona para evitar que el navegador la
-                    bloquee.
-                </p>
-                <pre class="integration-code"><code id="popupDocumentationCode"></code></pre>
-            </section>
-
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: popups. -->
-            <section class="guide-section" id="popups">
-                <div class="section-heading">
-                    <div>
-                        <span class="eyebrow">EXPERIENCIA DEL JUGADOR</span>
-                        <h2>¿Qué aparece en el popup?</h2>
-                    </div>
-                    <p>
-                        Los estados no se inventan en el frontend. Cada ejemplo parte de un
-                        escenario que la API del portal devuelve.
-                    </p>
-                </div>
-                <div class="popup-example-grid" id="popupExamples"></div>
-                <p class="section-after-note">
-                    El popup se abre desde un clic del usuario, antes de esperar la sesión
-                    asíncrona. No expongas API keys en la ventana temporal, no cierres el retiro
-                    como aprobado solo porque el popup se cerró y no registres el sessionId en
-                    analytics.
-                </p>
-            </section>
-
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. Identificador: produccion-pendiente. -->
+            <!-- Conciliación bancaria -->
             <section class="guide-section" id="produccion-pendiente">
-                <div class="section-heading">
+                <div class="section-heading" data-reveal>
                     <div>
                         <span class="eyebrow">CONCILIACIÓN BANCARIA</span>
                         <h2>Seguimiento y webhooks del proveedor.</h2>
                     </div>
                     <p>
-                        El comercio consulta el estado en PerfectFlow. El proveedor envía avisos de
+                        El comercio consulta el estado en Perfect Flow. El proveedor envía avisos de
                         CEP y de estado a <code>POST /webhooks/stp/cep</code> y
                         <code>POST /webhooks/stp/state</code>.
-                        PerfectFlow relaciona cada aviso con la empresa y el rastreo de la orden.
                     </p>
                 </div>
-                <div class="truth-note">
+                <div class="truth-note" data-reveal>
                     <span>⌁</span>
                     <p>
-                        Un aviso inicia el seguimiento. PerfectFlow confirma la evidencia mediante
-                        una consulta firmada. La aceptación de la orden genera un solo evento bancario.
-                        La consulta, el CEP y los avisos repetidos no crean otro cargo.
-                        Una validación sin resultado definitivo al cabo de cinco minutos queda en
-                        <code>status: "error"</code> con <code>BANK_VALIDATION_TIMEOUT_5M</code>,
-                        <code>errorCategory: "time_out"</code> y <code>billable: false</code>.
-                        PerfectFlow sigue conciliando el intento original. Consulta
-                        <code>retryAllowed</code> antes de ofrecer otro intento.
+                        Un aviso inicia el seguimiento. Perfect Flow confirma la evidencia mediante
+                        una consulta firmada. Una validación sin resultado definitivo al cabo de cinco
+                        minutos queda en <code>status: "error"</code> con
+                        <code>BANK_VALIDATION_TIMEOUT_5M</code>, <code>errorCategory: "time_out"</code> y
+                        <code>billable: false</code>. Consulta <code>retryAllowed</code> antes de ofrecer
+                        otro intento.
                     </p>
                 </div>
             </section>
-
-            <!-- Sección de contenido; sus clases e identificadores son utilizados por la interfaz. -->
         </main>
-        <!-- Información y enlaces del pie de página. -->
+
         <footer class="guide-footer">
-            <span>Perfect Flow · Documentación revisada</span
+            <span>Perfect Flow · Documentación de integración</span
             ><span>Los ejemplos son ficticios y no sustituyen pruebas de integración.</span
             ><a href="index.html">Volver a la landing ↗</a>
         </footer>

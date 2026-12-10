@@ -77,7 +77,12 @@ export default class SessionDialog {
         if (this.closed || this.url === url) return;
         const portal = new URL(url);
         this.origin = portal.origin;
-        if (portal.pathname.startsWith("/withdrawal/")) {
+        const needsCamera =
+            portal.pathname.startsWith("/withdrawal/") ||
+            portal.pathname.startsWith("/identity-session/") ||
+            portal.pathname.startsWith("/kyc-session/") ||
+            portal.pathname.startsWith("/identity-liveness/");
+        if (needsCamera) {
             this.frame.allow = "camera 'src' https://validacionidentidad.com https://kyc.verificamex.com; microphone 'src' https://validacionidentidad.com https://kyc.verificamex.com";
         }
         this.url = url;
@@ -102,7 +107,11 @@ export default class SessionDialog {
     /** Solo la ventana de esta sesión puede solicitar el cierre del diálogo. */
     onMessage = (event) => {
         if (this.closed || event.source !== this.frame.contentWindow || event.origin !== this.origin) return;
-        if (event.data === "perfectflow:session-result") this.onResult?.();
+        const isStructuredResult =
+            event.data &&
+            typeof event.data === "object" &&
+            ["perfect-flow-liveness", "perfect-flow-identity-session"].includes(event.data.source);
+        if (event.data === "perfectflow:session-result" || isStructuredResult) this.onResult?.();
         if (event.data === "perfectflow:close-session" && !this.confirmed) this.close();
     };
 

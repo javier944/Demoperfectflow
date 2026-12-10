@@ -21,6 +21,7 @@ import { buildSessionCompositionOverview } from "../src/services/sessionCatalog.
 import { defaultBankProviderPolicy } from "../src/utils/bankProviderPolicy.js";
 import { hasRfcConfirmation } from "../src/controllers/withdrawalPortal.controller.js";
 import { installMemoryDatabase } from "./helpers/memoryDatabase.js";
+import { withProfileContactFixture } from "./helpers/profileFixtures.js";
 import { seedMerchant, authorizeProcessor } from "./helpers/authFixtures.js";
 
 const CLABE = "721180100045293748";
@@ -380,7 +381,7 @@ test("3. Concurrencia fiscal: respuesta SAT tardía tras incremento de identityV
                     "X-API-Key": apiKey,
                     ...(key ? { "Idempotency-Key": key } : {})
                 },
-                body: JSON.stringify(body)
+                body: JSON.stringify(withProfileContactFixture(path, body))
             });
             return { status: r.status, data: await r.json() };
         };
@@ -665,7 +666,7 @@ test("6. Continuidad de la misma sesión de retiro tras corrección PLD + concur
                     "X-API-Key": apiKey,
                     ...(key ? { "Idempotency-Key": key } : {})
                 },
-                body: JSON.stringify(body)
+                body: JSON.stringify(withProfileContactFixture(path, body))
             });
             return { status: r.status, data: await r.json() };
         };

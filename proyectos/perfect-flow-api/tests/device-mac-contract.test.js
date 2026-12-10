@@ -9,132 +9,143 @@ import { seedMerchant } from "./helpers/authFixtures.js";
 import { getRequestData } from "../src/services/depositVerification.service.js";
 import { profileContactFixture } from "./helpers/profileFixtures.js";
 
-const mac = "02:34:56:78:9A:BC";
-const secondMac = "06:34:56:78:9A:BC";
-
-test("MAC opcional normalizada e independiente de deviceId y de IP", () => {
+test("Contrato de IP obligatoria: registrationIp en registro y gameIp en juego sin device ni MAC", () => {
     for (const value of [null, undefined, "", "  "]) {
-        assert.deepEqual(normalizeRegistrationEvidence({ registrationDeviceMac: value }), {});
-        assert.deepEqual(normalizeDepositDeviceEvidence({ deviceMac: value }), {});
+        assert.throws(() => normalizeRegistrationEvidence({ registrationIp: value }), { status: 400, code: "REGISTRATION_IP_REQUIRED" });
+        assert.throws(() => normalizeDepositDeviceEvidence({ gameIp: value }), { status: 400, code: "GAME_IP_REQUIRED" });
     }
-    for (const value of ["02-34-56-78-9a-bc", "023456789abc", " 02:34:56:78:9a:bc "]) {
-        assert.deepEqual(normalizeDepositDeviceEvidence({ deviceId: "device-fixture", gameIp: "2001:0db8::1", deviceMac: value }),
-            { deviceId: "device-fixture", clientIp: "2001:db8::1", deviceMac: mac });
-        assert.deepEqual(normalizeRegistrationEvidence({ registrationDeviceMac: value, registrationIp: "192.0.2.20" }),
-            { registrationIp: "192.0.2.20", registrationDeviceMac: mac });
+    assert.deepEqual(normalizeRegistrationEvidence({}, { required: false }), {});
+    assert.deepEqual(normalizeDepositDeviceEvidence({}, { required: false }), {});
+
+    assert.deepEqual(
+        normalizeDepositDeviceEvidence({ gameIp: "2001:0db8::1", deviceId: "ignored-device", deviceMac: "02:34:56:78:9A:BC" }),
+        { clientIp: "2001:db8::1" }
+    );
+    assert.deepEqual(
+        normalizeDepositDeviceEvidence({ clientIp: "192.0.2.20", gameIp: "192.0.2.20" }),
+        { clientIp: "192.0.2.20" }
+    );
+    assert.deepEqual(
+        normalizeRegistrationEvidence({ registrationIp: " 192.0.2.20 ", registrationDeviceId: "ignored", registrationDeviceMac: "02:34:56:78:9A:BC" }),
+        { registrationIp: "192.0.2.20" }
+    );
+    assert.throws(() => normalizeDepositDeviceEvidence({ gameIp: "192.0.2.20", clientIp: "192.0.2.21" }), { status: 400, code: "IP_EVIDENCE_CONFLICT" });
+    for (const bad of ["not-an-ip", "999.0.0.1", 123, {}]) {
+        assert.throws(() => normalizeRegistrationEvidence({ registrationIp: bad }), { status: 400, code: "INVALID_CLIENT_IP" });
+        assert.throws(() => normalizeDepositDeviceEvidence({ gameIp: bad }), { status: 400, code: "INVALID_CLIENT_IP" });
     }
-    for (const value of [3, {}, "023456789a", "023456789abcdd", "02:34-56:78:9a:bc", "02:34:56:78:xx:bc",
-        "00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF", "01:34:56:78:9A:BC", "02:00:00:00:00:00"]) {
-        assert.throws(() => normalizeDepositDeviceEvidence({ deviceMac: value }), { status: 400, code: "INVALID_DEVICE_MAC" });
-        assert.throws(() => normalizeRegistrationEvidence({ registrationDeviceMac: value }), { status: 400, code: "INVALID_DEVICE_MAC" });
-    }
-    // Sin MAC no se genera una a partir de una IP o de un identificador opaco.
-    assert.deepEqual(normalizeDepositDeviceEvidence({ deviceId: "023456789abc", clientIp: "192.0.2.20" }),
-        { deviceId: "023456789abc", clientIp: "192.0.2.20" });
-    const bankRequest = getRequestData({ transactionId: "fixture", customerName: "PRUEBA", beneficiaryName: "PRUEBA",
+
+    const bankRequest = getRequestData({
+        transactionId: "fixture", customerName: "PRUEBA", beneficiaryName: "PRUEBA",
         paymentProcessor: "fixture", amount: 10, currency: "MXN", clabe: "002010000000000001", confirmedData: false,
-        gameIp: "192.0.2.20", deviceId: "fixture-browser", deviceMac: mac }, { customerName: "PRUEBA", websiteUsernameId: "fixture" });
+        gameIp: "192.0.2.20"
+    }, { customerName: "PRUEBA", websiteUsernameId: "fixture" });
     assert.ok(bankRequest);
     assert.equal(bankRequest.gameIp, undefined);
     assert.equal(bankRequest.clientIp, undefined);
-    assert.equal(bankRequest.deviceId, undefined);
-    assert.equal(bankRequest.deviceMac, undefined);
-    assert.equal(WithdrawalProfile.schema.path("registrationDeviceMacEvidenceAt").options.select, false);
-    assert.equal(WithdrawalProfile.schema.path("registrationDeviceMac").options.select, false);
-    assert.equal(DepositTransaction.schema.path("deviceMac").options.select, false);
-    assert.ok(WithdrawalProfile.schema.indexes().some(([fields]) => fields.clientId === 1 && fields.registrationDeviceMac === 1));
-    assert.ok(DepositTransaction.schema.indexes().some(([fields]) => fields.clientId === 1 && fields.deviceMac === 1));
+
+    assert.equal(WithdrawalProfile.schema.path("registrationIp").options.select, false);
+    assert.equal(WithdrawalProfile.schema.path("registrationEvidenceAt").options.select, false);
+    assert.equal(WithdrawalProfile.schema.path("registrationDeviceId"), undefined);
+    assert.equal(WithdrawalProfile.schema.path("registrationDeviceMac"), undefined);
+    assert.equal(DepositTransaction.schema.path("clientIp").options.select, false);
+    assert.equal(DepositTransaction.schema.path("deviceId"), undefined);
+    assert.equal(DepositTransaction.schema.path("deviceMac"), undefined);
+    assert.ok(WithdrawalProfile.schema.indexes().some(([fields]) => fields.clientId === 1 && fields.registrationIp === 1));
+    assert.ok(DepositTransaction.schema.indexes().some(([fields]) => fields.clientId === 1 && fields.clientIp === 1));
 });
 
-test("API de registro y depósitos conserva MAC opcional y no altera evidencia al repetir", async () => {
+test("API exige registrationIp en registro/KYC y gameIp en depósitos sin sobrescribir la IP inicial", async () => {
     const app = (await import("../src/app.js")).default;
     const oldDeployment = process.env.PERFECT_FLOW_DEPLOYMENT_CLIENT_ID;
     process.env.PERFECT_FLOW_DEPLOYMENT_CLIENT_ID = "";
     const memory = installMemoryDatabase(Object.values(mongoose.models));
-    const owner = "mac-contract-merchant";
+    const owner = "ip-contract-merchant";
     const key = "fixture-key";
     const server = app.listen(0, "127.0.0.1");
     await new Promise(resolve => server.once("listening", resolve));
     const request = async (path, body) => {
-        const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/v1/" + path,
-            { method: "POST", headers: { "Content-Type": "application/json", "X-Client-Id": owner, "X-API-Key": key },
-                body: JSON.stringify(body) });
+        const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/v1/" + path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Client-Id": owner, "X-API-Key": key },
+            body: JSON.stringify(body)
+        });
         return { status: response.status, body: await response.json() };
     };
-    const customer = { websiteUsernameId: "mac-player", customerName: "ANA MARIA GARCIA LOPEZ", ...profileContactFixture };
-    const kyc = { ...customer, nombres: "ANA MARIA", apellidoPaterno: "GARCIA", apellidoMaterno: "LOPEZ",
-        fechaNacimiento: "1990-05-15", webSiteKycStatus: "verified", kycProvider: "fixture", kycReferenceId: "fixture-kyc" };
+    const { registrationIp: _ignoredRegIp, ...contactOnly } = profileContactFixture;
+    const customer = { websiteUsernameId: "ip-player", customerName: "ANA MARIA GARCIA LOPEZ", ...contactOnly };
+    const kyc = {
+        ...customer, nombres: "ANA MARIA", apellidoPaterno: "GARCIA", apellidoMaterno: "LOPEZ",
+        fechaNacimiento: "1990-05-15", webSiteKycStatus: "verified", kycProvider: "fixture", kycReferenceId: "fixture-kyc"
+    };
     try {
         await seedMerchant(owner, key);
-        const invalidRegistration = await request("accounts/profile", { ...customer, registrationDeviceMac: "invalid" });
-        assert.equal(invalidRegistration.status, 400);
-        assert.equal(invalidRegistration.body.code, "INVALID_DEVICE_MAC");
-        const invalidKyc = await request("rfc/profile", { ...kyc, registrationDeviceMac: "invalid" });
-        assert.equal(invalidKyc.status, 400);
-        assert.equal(invalidKyc.body.code, "INVALID_DEVICE_MAC");
+        const missingReg = await request("accounts/profile", customer);
+        assert.equal(missingReg.status, 400);
+        assert.equal(missingReg.body.code, "REGISTRATION_IP_REQUIRED");
+
+        const invalidReg = await request("accounts/profile", { ...customer, registrationIp: "invalid-ip" });
+        assert.equal(invalidReg.status, 400);
+        assert.equal(invalidReg.body.code, "INVALID_CLIENT_IP");
+
+        const missingKyc = await request("rfc/profile", kyc);
+        assert.equal(missingKyc.status, 400);
+        assert.equal(missingKyc.body.code, "REGISTRATION_IP_REQUIRED");
         assert.equal(await WithdrawalProfile.countDocuments({ clientId: owner }), 0);
 
-        const newProfile = await request("accounts/profile", { ...customer, registrationDeviceMac: "02-34-56-78-9a-bc",
-            registrationIp: "192.0.2.20", registrationDeviceId: "fixture-registration" });
+        const newProfile = await request("accounts/profile", { ...customer, registrationIp: "192.0.2.20" });
         assert.equal(newProfile.status, 201, JSON.stringify(newProfile.body));
-        assert.equal(JSON.stringify(newProfile.body).includes(mac), false);
-        const firstTimestamp = (await WithdrawalProfile.findOne({ clientId: owner, websiteUsernameId: customer.websiteUsernameId })
-            .select("+registrationDeviceMacEvidenceAt").lean()).registrationDeviceMacEvidenceAt;
-        assert.ok(firstTimestamp instanceof Date);
-        const repeated = await request("accounts/profile", { ...customer, registrationDeviceMac: secondMac,
-            registrationIp: "192.0.2.21", registrationDeviceId: "fixture-other" });
-        assert.equal(repeated.status, 200, JSON.stringify(repeated.body));
-        const fiscal = await request("rfc/profile", { ...kyc, registrationDeviceMac: secondMac });
-        assert.equal(fiscal.status, 200, JSON.stringify(fiscal.body));
-        const storedProfile = await WithdrawalProfile.findOne({ clientId: owner, websiteUsernameId: customer.websiteUsernameId })
-            .select("+registrationDeviceMac +registrationDeviceMacEvidenceAt +registrationIp +registrationDeviceId").lean();
-        assert.equal(storedProfile.registrationDeviceMac, mac);
-        assert.deepEqual(storedProfile.registrationDeviceMacEvidenceAt, firstTimestamp);
-        assert.equal(storedProfile.registrationIp, "192.0.2.20");
-        assert.equal(storedProfile.registrationDeviceId, "fixture-registration");
+        assert.equal(JSON.stringify(newProfile.body).includes("192.0.2.20"), false);
 
-        const fiscalOnly = { ...kyc, websiteUsernameId: "fiscal-only", kycReferenceId: "fixture-kyc-2",
-            registrationDeviceMac: "063456789abc", registrationIp: "192.0.2.22" };
+        const repeated = await request("accounts/profile", { ...customer, registrationIp: "192.0.2.21" });
+        assert.equal(repeated.status, 200, JSON.stringify(repeated.body));
+        // Perfil ya registrado con registrationIp puede enviar KYC sin repetir registrationIp
+        const fiscal = await request("rfc/profile", kyc);
+        assert.equal(fiscal.status, 200, JSON.stringify(fiscal.body));
+
+        const storedProfile = await WithdrawalProfile.findOne({ clientId: owner, websiteUsernameId: customer.websiteUsernameId })
+            .select("+registrationIp +registrationEvidenceAt").lean();
+        assert.equal(storedProfile.registrationIp, "192.0.2.20");
+        assert.ok(storedProfile.registrationEvidenceAt instanceof Date);
+
+        const fiscalOnly = { ...kyc, websiteUsernameId: "fiscal-only", kycReferenceId: "fixture-kyc-2", registrationIp: "192.0.2.22" };
         assert.equal((await request("rfc/profile", fiscalOnly)).status, 200);
         const storedFiscal = await WithdrawalProfile.findOne({ clientId: owner, websiteUsernameId: "fiscal-only" })
-            .select("+registrationIp +registrationDeviceMac").lean();
-        assert.equal(storedFiscal.registrationDeviceMac, secondMac);
+            .select("+registrationIp").lean();
         assert.equal(storedFiscal.registrationIp, "192.0.2.22");
 
-        const deposit = { websiteUsernameId: customer.websiteUsernameId, customerName: customer.customerName,
-            transactionId: "mac-deposit", paymentProcessor: "fixture", amount: 50, currency: "MXN", confirmedData: false };
-        const invalidDeposit = await request("deposits", { ...deposit, deviceMac: "not-a-mac" });
-        assert.equal(invalidDeposit.status, 400);
-        assert.equal(invalidDeposit.body.code, "INVALID_DEVICE_MAC");
+        const deposit = {
+            websiteUsernameId: customer.websiteUsernameId, customerName: customer.customerName,
+            transactionId: "ip-deposit", paymentProcessor: "fixture", amount: 50, currency: "MXN", confirmedData: false
+        };
+        const missingDepositIp = await request("deposits", deposit);
+        assert.equal(missingDepositIp.status, 400);
+        assert.equal(missingDepositIp.body.code, "GAME_IP_REQUIRED");
+
+        const invalidDepositIp = await request("deposits", { ...deposit, gameIp: "not-an-ip" });
+        assert.equal(invalidDepositIp.status, 400);
+        assert.equal(invalidDepositIp.body.code, "INVALID_CLIENT_IP");
         assert.equal(await DepositTransaction.countDocuments({ clientId: owner }), 0);
 
-        const registered = await request("deposits", { ...deposit, deviceMac: "02-34-56-78-9a-bc", gameIp: "192.0.2.23",
-            deviceId: "fixture-application" });
+        const registered = await request("deposits", { ...deposit, gameIp: "192.0.2.23" });
         assert.equal(registered.status, 201, JSON.stringify(registered.body));
-        assert.equal(JSON.stringify(registered.body).includes(mac), false);
-        const repeatBody = { ...deposit, deviceMac: "023456789abc", clientIp: "192.0.2.23", deviceId: "fixture-application" };
+        assert.equal(JSON.stringify(registered.body).includes("192.0.2.23"), false);
+
+        const repeatBody = { ...deposit, clientIp: "192.0.2.23" };
         const repeatDeposit = await request("deposits", repeatBody);
         assert.equal(repeatDeposit.status, 200, JSON.stringify(repeatDeposit.body));
         assert.equal(repeatDeposit.body.alreadyRegistered, true);
 
-        // También reconstruye la huella si un registro anterior no dispone de requestHash.
         await DepositTransaction.updateOne({ clientId: owner, transactionId: deposit.transactionId }, { $set: { requestHash: null } });
         assert.equal((await request("deposits", repeatBody)).status, 200);
-        const conflict = await request("deposits", { ...repeatBody, deviceMac: secondMac });
+
+        const conflict = await request("deposits", { ...deposit, gameIp: "192.0.2.24" });
         assert.equal(conflict.status, 409);
         assert.equal(conflict.body.code, "DEPOSIT_IDEMPOTENCY_CONFLICT");
-        const persisted = await DepositTransaction.findOne({ clientId: owner, transactionId: deposit.transactionId })
-            .select("+deviceMac +clientIp +deviceId").lean();
-        assert.equal(persisted.deviceMac, mac);
-        assert.equal(persisted.clientIp, "192.0.2.23");
-        assert.equal(persisted.deviceId, "fixture-application");
 
-        const noMac = { ...deposit, transactionId: "no-mac-deposit" };
-        assert.equal((await request("deposits", noMac)).status, 201);
-        assert.equal((await request("deposits", { ...noMac, deviceMac: null })).status, 200);
-        assert.equal(await DepositTransaction.countDocuments({ clientId: owner }), 2);
-        const savedWithout = await DepositTransaction.findOne({ clientId: owner, transactionId: noMac.transactionId }).select("+deviceMac").lean();
-        assert.equal(savedWithout.deviceMac == null, true);
+        const persisted = await DepositTransaction.findOne({ clientId: owner, transactionId: deposit.transactionId })
+            .select("+clientIp").lean();
+        assert.equal(persisted.clientIp, "192.0.2.23");
     } finally {
         await new Promise(resolve => server.close(resolve));
         memory.restore();

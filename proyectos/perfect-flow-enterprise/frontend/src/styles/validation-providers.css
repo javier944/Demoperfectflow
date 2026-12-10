@@ -191,6 +191,14 @@
 #independentServicesSavePanel { margin-top: 20px; }
 #independentServicesSavePanel .filter__field { max-width: 540px; margin: 0 0 15px; }
 #independentServicesReason { min-height: 78px; resize: vertical; }
+.providers__policy-option {
+    margin: 14px 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--brand-border);
+    background: #fbfbfe;
+}
+.providers__policy-option .providers__note { margin: 6px 0 0; }
 /* En pantallas pequeñas cada servicio conserva sus controles y etiquetas, sin recortar la tabla. */
 @media (max-width: 850px) {
     .providers__table--independent { display: block; min-width: 0; width: 100%; }
@@ -216,4 +224,142 @@
 }
 #identityProviderSettings:disabled :is(input, select, textarea, button) {
     cursor: not-allowed;
+}
+
+
+/* Bloques claros (KYC, KYC + PLD, Servicios adicionales) y Constructor de Sesión KYC. */
+.providers__blocks-overview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0 14px;
+}
+.providers__block-card {
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.providers__block-card h3 {
+    margin: 4px 0 6px;
+    font-size: 15px;
+    color: var(--navy);
+}
+.providers__block-card .providers__note {
+    margin: 0;
+}
+.providers__kyc-composer {
+    padding: 16px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+    border: 1px solid var(--brand-border);
+    background: linear-gradient(180deg, #ffffff 0%, #faf8fc 100%);
+}
+.providers__kyc-composer-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.providers__kyc-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.providers__preset-btn[data-active="true"] {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand);
+}
+.providers__kyc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+.providers__kyc-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    cursor: pointer;
+}
+.providers__kyc-step input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    flex: 0 0 auto;
+    accent-color: var(--brand);
+}
+.providers__kyc-step-body {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+.providers__kyc-step-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--navy);
+}
+.providers__kyc-step-body .providers__note {
+    margin: 0;
+    font-size: 12px;
+}
+.providers__group-row .providers__group-cell {
+    background: #eef2f8;
+    color: var(--navy);
+    font-weight: 800;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    padding: 9px 12px;
+}
+.providers__pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 5px;
+}
+.providers__pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+.providers__pill--mandatory {
+    background: #fce7f3;
+    color: #9d174d;
+    border: 1px solid #f9a8d4;
+}
+.providers__pill--optional,
+.providers__pill--info {
+    background: #eef2f7;
+    color: #334155;
+}
+.providers__pill--mode,
+.providers__pill--bank {
+    background: #e0f2fe;
+    color: #075985;
+}
+@media (max-width: 980px) {
+    .providers__blocks-overview,
+    .providers__kyc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .providers__blocks-overview,
+    .providers__kyc-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

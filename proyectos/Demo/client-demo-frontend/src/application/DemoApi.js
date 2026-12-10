@@ -10,13 +10,7 @@ export default class DemoApi {
         this.CLIENT_API_URL = CLIENT_API_URL;
         this.WEBSITE_USERNAME_ID = WEBSITE_USERNAME_ID;
         this.getSafeExternalUrl = getSafeExternalUrl;
-        // Identificador opaco del navegador, no MAC ni fingerprint de hardware.
-        try {
-            const key = "perfectFlow.demo.device";
-            const saved = localStorage.getItem(key);
-            this.deviceId = /^[a-zA-Z0-9._-]{8,128}$/.test(saved || "") ? saved : crypto.randomUUID();
-            localStorage.setItem(key, this.deviceId);
-        } catch { this.deviceId = null; }
+
     }
 
     setDemoConfig(config) {
@@ -28,7 +22,6 @@ export default class DemoApi {
     /** Cada solicitud queda asociada al escenario confirmado por el servidor. */
     demoHeaders = (headers = {}, context = this.sessionContext) => ({
         ...headers,
-        ...(this.deviceId ? { "X-Demo-Device-Id": this.deviceId } : {}),
         ...(this.scenarioId ? { "X-Demo-Scenario": this.scenarioId } : {}),
         ...(context ? { "X-Demo-Context": context } : {}),
     });
@@ -493,6 +486,195 @@ export default class DemoApi {
             throw error;
         } finally {
             window.clearTimeout(timeout);
+        }
+    };
+
+    /* ========================================================
+       SESIONES DE PRUEBA DE VIDA Y KYC EN PORTAL PERFECT FLOW
+    ======================================================== */
+
+    /** Crea una sesión de prueba de vida en vivo para abrirla dentro de SessionDialog. */
+    createLivenessSession = async (intentKey = globalThis.crypto.randomUUID()) => {
+        const controller = new AbortController();
+        const timer = window.setTimeout ? window : globalThis;
+        const timeout = timer.setTimeout(() => controller.abort(), 30000);
+        try {
+            const response = await this.request(
+                this.CLIENT_API_URL + "/client-api/identity-services/liveness/session",
+                {
+                    method: "POST",
+                    cache: "no-store",
+                    signal: controller.signal,
+                    headers: this.demoHeaders({
+                        "Content-Type": "application/json",
+                        "Idempotency-Key": intentKey,
+                    }),
+                    body: "{}",
+                },
+            );
+            const payload = await response.json();
+            if (!response.ok || payload?.success !== true || !payload.data?.sessionId) {
+                const error = new Error(payload?.message || "No se pudo iniciar la sesión de prueba de vida.");
+                error.httpStatus = response.status;
+                error.code = payload?.code || null;
+                error.data = payload?.data || null;
+                throw error;
+            }
+            return payload.data;
+        } catch (error) {
+            if (error.name === "AbortError") {
+                throw new Error("Perfect Flow está tardando en responder. Consulta el estado antes de crear otra sesión.");
+            }
+            throw error;
+        } finally {
+            timer.clearTimeout(timeout);
+        }
+    };
+
+    /** Consulta el estado confirmado por el servidor de una sesión de prueba de vida. */
+    getLivenessSession = async (sessionId) => {
+        const controller = new AbortController();
+        const timer = window.setTimeout ? window : globalThis;
+        const timeout = timer.setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await this.request(
+                this.CLIENT_API_URL + "/client-api/identity-services/liveness/session/" + encodeURIComponent(sessionId),
+                {
+                    method: "GET",
+                    cache: "no-store",
+                    signal: controller.signal,
+                    headers: this.demoHeaders(),
+                },
+            );
+            const payload = await response.json();
+            if (!response.ok || payload?.success !== true || !payload.data?.sessionId) {
+                const error = new Error(payload?.message || "No se pudo consultar la prueba de vida.");
+                error.httpStatus = response.status;
+                error.code = payload?.code || null;
+                throw error;
+            }
+            return payload.data;
+        } catch (error) {
+            if (error.name === "AbortError") {
+                throw new Error("La consulta de la prueba de vida tardó demasiado.");
+            }
+            throw error;
+        } finally {
+            timer.clearTimeout(timeout);
+        }
+    };
+
+    /** Cancela un borrador prepared de prueba de vida sin afectar capturas ya iniciadas. */
+    closeLivenessSession = async (sessionId) => {
+        const response = await this.request(
+            this.CLIENT_API_URL + "/client-api/identity-services/liveness/session/" + encodeURIComponent(sessionId) + "/close",
+            {
+                method: "POST",
+                keepalive: true,
+                cache: "no-store",
+                headers: this.demoHeaders({ "Content-Type": "application/json" }),
+                body: "{}",
+                signal: AbortSignal.timeout(8000),
+            },
+        );
+        if (!response.ok && response.status !== 404 && response.status !== 409 && response.status !== 410) {
+            throw new Error("No se recibió el acuse de cierre de la prueba de vida.");
+        }
+    };
+
+    /** Crea una sesión KYC compuesta usando la composición activa del comercio en Enterprise. */
+    createIdentitySession = async (options = {}, intentKey = globalThis.crypto.randomUUID()) => {
+        const body = {};
+        if (Array.isArray(options.requiredServices) && options.requiredServices.length > 0) {
+            body.requiredServices = options.requiredServices;
+        }
+        if (typeof options.reuseValidSteps === "boolean") body.reuseValidSteps = options.reuseValidSteps;
+        if (Number.isInteger(options.expiresInMinutes)) body.expiresInMinutes = options.expiresInMinutes;
+        if (options.externalReference) body.externalReference = String(options.externalReference).slice(0, 120);
+
+        const controller = new AbortController();
+        const timer = window.setTimeout ? window : globalThis;
+        const timeout = timer.setTimeout(() => controller.abort(), 30000);
+        try {
+            const response = await this.request(
+                this.CLIENT_API_URL + "/client-api/identity-sessions",
+                {
+                    method: "POST",
+                    cache: "no-store",
+                    signal: controller.signal,
+                    headers: this.demoHeaders({
+                        "Content-Type": "application/json",
+                        "Idempotency-Key": intentKey,
+                    }),
+                    body: JSON.stringify(body),
+                },
+            );
+            const payload = await response.json();
+            if (!response.ok || payload?.success !== true || !payload.data?.sessionId) {
+                const error = new Error(payload?.message || "No se pudo iniciar la sesión KYC.");
+                error.httpStatus = response.status;
+                error.code = payload?.code || null;
+                throw error;
+            }
+            return payload.data;
+        } catch (error) {
+            if (error.name === "AbortError") {
+                throw new Error("Perfect Flow está tardando en responder. Consulta el estado antes de crear otra sesión.");
+            }
+            throw error;
+        } finally {
+            timer.clearTimeout(timeout);
+        }
+    };
+
+    /** Consulta el estado confirmado por el servidor de una sesión KYC compuesta. */
+    getIdentitySession = async (sessionId) => {
+        const controller = new AbortController();
+        const timer = window.setTimeout ? window : globalThis;
+        const timeout = timer.setTimeout(() => controller.abort(), 15000);
+        try {
+            const response = await this.request(
+                this.CLIENT_API_URL + "/client-api/identity-sessions/" + encodeURIComponent(sessionId),
+                {
+                    method: "GET",
+                    cache: "no-store",
+                    signal: controller.signal,
+                    headers: this.demoHeaders(),
+                },
+            );
+            const payload = await response.json();
+            if (!response.ok || payload?.success !== true || !payload.data?.sessionId) {
+                const error = new Error(payload?.message || "No se pudo consultar la sesión KYC.");
+                error.httpStatus = response.status;
+                error.code = payload?.code || null;
+                throw error;
+            }
+            return payload.data;
+        } catch (error) {
+            if (error.name === "AbortError") {
+                throw new Error("La consulta de la sesión KYC tardó demasiado.");
+            }
+            throw error;
+        } finally {
+            timer.clearTimeout(timeout);
+        }
+    };
+
+    /** Notifica el cierre explícito de una sesión KYC abierta. */
+    closeIdentitySession = async (sessionId) => {
+        const response = await this.request(
+            this.CLIENT_API_URL + "/client-api/identity-sessions/" + encodeURIComponent(sessionId) + "/close",
+            {
+                method: "POST",
+                keepalive: true,
+                cache: "no-store",
+                headers: this.demoHeaders({ "Content-Type": "application/json" }),
+                body: "{}",
+                signal: AbortSignal.timeout(8000),
+            },
+        );
+        if (!response.ok && response.status !== 404 && response.status !== 409 && response.status !== 410) {
+            throw new Error("No se recibió el acuse de cierre de la sesión KYC.");
         }
     };
 }

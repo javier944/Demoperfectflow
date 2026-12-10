@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parse } from "dotenv";
 import { randomBytes } from "node:crypto";
 import { prepareEnterpriseEnvironment, formatEnvironment, buildLandingEnvironment } from "../src/services/environmentFiles.service.js";
-import { prepareInstallation, finishInstallation, validateAwsLivenessInstallation } from "../src/services/installationEnvironment.service.js";
+import { prepareInstallation, finishInstallation, validateAwsLivenessInstallation, validateInternalServicesInstallation } from "../src/services/installationEnvironment.service.js";
 import { validateDemoInstallation, buildDemoInstallation } from "../src/services/demoInstallation.service.js";
 
 const uri = (user, db) => "mongodb+srv://" + user + ":fixture%24@sample.example.net/" + db;
@@ -137,4 +137,83 @@ test("desarrollo permite guardar la firma sin URL pública y no activa webhook s
     assert.equal(env.VERIFICAMEX_WEBHOOK_URL, "");
     assert.throws(() => prepareInstallation("2", "development", { ...configuration, webhookUrl: "https://api.example.com/webhooks/verificamex" }), /clave de firma/);
     assert.throws(() => prepareInstallation("2", "development", { ...configuration, webhookSecret: "invalid" }), /whsec_/);
+});
+
+test("aprovisionamiento genera secretos y .env de perfect-flow-ocr y perfect-flow-liveness y permite conservar secretos compartidos", () => {
+    const dev = prepareInstallation("2", "development", configuration);
+    const api = parse(dev.files["perfect-flow-api"]);
+    const ocr = parse(dev.files["perfect-flow-ocr"]);
+    const liveness = parse(dev.files["perfect-flow-liveness"]);
+
+    assert.equal(api.PERFECT_FLOW_OCR_URL, "http://127.0.0.1:4020");
+    assert.equal(api.PERFECT_FLOW_LIVENESS_URL, "http://127.0.0.1:4022");
+    assert.match(api.PERFECT_FLOW_OCR_SECRET, /^[a-f0-9]{64}$/);
+    assert.match(api.PERFECT_FLOW_LIVENESS_SECRET, /^[a-f0-9]{64}$/);
+    assert.notEqual(api.PERFECT_FLOW_OCR_SECRET, api.PERFECT_FLOW_LIVENESS_SECRET);
+    assert.notEqual(api.PERFECT_FLOW_LIVENESS_SECRET, api.PERFECT_FLOW_INFRASTRUCTURE_SECRET);
+    assert.notEqual(api.PERFECT_FLOW_LIVENESS_SECRET, api.PERFECT_FLOW_COMMERCIAL_BILLING_SECRET);
+    assert.notEqual(api.PERFECT_FLOW_LIVENESS_SECRET, api.PLD_EVIDENCE_KEY);
+
+    assert.equal(ocr.PERFECT_FLOW_OCR_PORT, "4020");
+    assert.equal(ocr.PERFECT_FLOW_OCR_HOST, "127.0.0.1");
+    assert.equal(ocr.PERFECT_FLOW_OCR_SECRET, api.PERFECT_FLOW_OCR_SECRET);
+
+    assert.equal(liveness.PERFECT_FLOW_LIVENESS_PORT, "4022");
+    assert.equal(liveness.PERFECT_FLOW_LIVENESS_HOST, "127.0.0.1");
+    assert.equal(liveness.PERFECT_FLOW_LIVENESS_SECRET, api.PERFECT_FLOW_LIVENESS_SECRET);
+
+    // Conservar secretos compartidos explícitos de 64 hex
+    const sharedOcr = "1".repeat(64);
+    const sharedLiveness = "2".repeat(64);
+    const reused = prepareInstallation("1", "development", {
+        ...configuration,
+        internalOcrUrl: "http://127.0.0.1:4020",
+        internalOcrSecret: sharedOcr,
+        internalLivenessUrl: "http://127.0.0.1:4022",
+        internalLivenessSecret: sharedLiveness
+    });
+    assert.equal(parse(reused.files["perfect-flow-api"]).PERFECT_FLOW_OCR_SECRET, sharedOcr);
+    assert.equal(parse(reused.files["perfect-flow-ocr"]).PERFECT_FLOW_OCR_SECRET, sharedOcr);
+    assert.equal(parse(reused.files["perfect-flow-api"]).PERFECT_FLOW_LIVENESS_SECRET, sharedLiveness);
+    assert.equal(parse(reused.files["perfect-flow-liveness"]).PERFECT_FLOW_LIVENESS_SECRET, sharedLiveness);
+
+    // Omitir explícitamente con cadena vacía no emite archivos ni variables internas
+    const disabled = prepareInstallation("2", "development", {
+        ...configuration,
+        internalOcrUrl: "",
+        internalLivenessUrl: ""
+    });
+    assert.equal(parse(disabled.files["perfect-flow-api"]).PERFECT_FLOW_OCR_URL, undefined);
+    assert.equal(parse(disabled.files["perfect-flow-api"]).PERFECT_FLOW_LIVENESS_URL, undefined);
+    assert.equal(disabled.files["perfect-flow-ocr"], undefined);
+    assert.equal(disabled.files["perfect-flow-liveness"], undefined);
+
+    // Backoffice nunca recibe secretos OCR/Liveness
+    const bo = parse(finishInstallation("2", "development", configuration, creds())["perfect-flow-backoffice"]);
+    assert.equal(bo.PERFECT_FLOW_OCR_SECRET, undefined);
+    assert.equal(bo.PERFECT_FLOW_LIVENESS_SECRET, undefined);
+
+    // Producción exige HTTPS y rechaza secretos inválidos o URL HTTP
+    const prod = Object.fromEntries(Object.entries(configuration).map(([k, v]) => [k, typeof v === "string" && v.startsWith("http://") ? "https://" + k.toLowerCase() + ".example.com" : v]));
+    const prodDefault = prepareInstallation("2", "production", { ...prod, verificamexApiKey: "fixture", webhookUrl: "https://api.example.com/webhooks/verificamex", webhookSecret: "whsec_Zml4dHVyZQ==" });
+    assert.equal(parse(prodDefault.files["perfect-flow-api"]).PERFECT_FLOW_LIVENESS_URL, undefined);
+    assert.equal(prodDefault.files["perfect-flow-liveness"], undefined);
+
+    const prodWithLiveness = prepareInstallation("2", "production", {
+        ...prod,
+        verificamexApiKey: "fixture",
+        webhookUrl: "https://api.example.com/webhooks/verificamex",
+        webhookSecret: "whsec_Zml4dHVyZQ==",
+        internalLivenessUrl: "https://liveness.example.com"
+    });
+    const prodApi = parse(prodWithLiveness.files["perfect-flow-api"]);
+    const prodLiv = parse(prodWithLiveness.files["perfect-flow-liveness"]);
+    assert.equal(prodApi.PERFECT_FLOW_LIVENESS_URL, "https://liveness.example.com");
+    assert.equal(prodLiv.PERFECT_FLOW_LIVENESS_HOST, "0.0.0.0");
+    assert.equal(prodLiv.PERFECT_FLOW_LIVENESS_PORT, "443");
+    assert.equal(prodLiv.PERFECT_FLOW_LIVENESS_SECRET, prodApi.PERFECT_FLOW_LIVENESS_SECRET);
+
+    assert.throws(() => validateInternalServicesInstallation({ internalLivenessUrl: "http://127.0.0.1:4022" }, "production"), { code: "INSTALLATION_CONFIG_INVALID" });
+    assert.throws(() => prepareInstallation("2", "development", { ...configuration, internalLivenessSecret: "weak-secret" }), { code: "INSTALLATION_CONFIG_INVALID" });
+    assert.throws(() => prepareInstallation("2", "development", { ...configuration, internalOcrSecret: "not-hex-64" }), { code: "INSTALLATION_CONFIG_INVALID" });
 });

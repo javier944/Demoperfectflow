@@ -3,22 +3,7 @@ import { readMerchantProductPolicy, saveMerchantProductPolicy } from "../service
 import { readSessionCompositionOverview } from "../services/sessionCatalog.service.js";
 import { getPldPolicy, withdrawalPldEnabled } from "../services/withdrawalPld.service.js";
 
-const respondError = (req, res, error) => {
-    const controlled = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599 && typeof error?.code === "string";
-    if (!controlled) {
-        console.error("MERCHANT_PRODUCT_POLICY_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
-    }
-    const payload = {
-        success: false,
-        code: controlled ? error.code : "MERCHANT_PRODUCT_POLICY_ERROR",
-        message: controlled ? error.message : "No fue posible procesar la política comercial del comercio.",
-        requestId: req.requestId,
-        source: "perfect-flow"
-    };
-    if (res.locals) res.locals.processResult = payload;
-    return res.status(controlled ? error.status : 500).json(payload);
-};
-
+/** Consulta la política comercial vigente y la composición de sesiones del comercio. */
 export const getMerchantProducts = async (req, res) => {
     try {
         const clientId = String(req.query?.clientId || "").trim();
@@ -34,13 +19,34 @@ export const getMerchantProducts = async (req, res) => {
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: "OK", version: policy.version };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: "OK", version: policy.version };
+        }
         return res.status(200).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("MERCHANT_PRODUCT_POLICY_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "MERCHANT_PRODUCT_POLICY_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la política comercial del comercio.",
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) {
+            res.locals.processResult = payload;
+        }
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };
 
+/** Guarda la política comercial, modalidad de cobro y composición KYC del comercio. */
 export const putMerchantProducts = async (req, res) => {
     try {
         const clientId = String(req.body?.clientId || req.query?.clientId || "").trim();
@@ -57,9 +63,29 @@ export const putMerchantProducts = async (req, res) => {
             requestId: req.requestId,
             source: "perfect-flow"
         };
-        if (res.locals) res.locals.processResult = { success: true, code: payload.code, version: saved.version };
+        if (res.locals) {
+            res.locals.processResult = { success: true, code: payload.code, version: saved.version };
+        }
         return res.status(200).json(payload);
     } catch (error) {
-        return respondError(req, res, error);
+        const controlled =
+            Number.isInteger(error?.status) &&
+            error.status >= 400 &&
+            error.status <= 599 &&
+            typeof error?.code === "string";
+        if (!controlled) {
+            console.error("MERCHANT_PRODUCT_POLICY_ERROR", { requestId: req.requestId, type: error?.name || "Error" });
+        }
+        const payload = {
+            success: false,
+            code: controlled ? error.code : "MERCHANT_PRODUCT_POLICY_ERROR",
+            message: controlled ? error.message : "No fue posible procesar la política comercial del comercio.",
+            requestId: req.requestId,
+            source: "perfect-flow"
+        };
+        if (res.locals) {
+            res.locals.processResult = payload;
+        }
+        return res.status(controlled ? error.status : 500).json(payload);
     }
 };

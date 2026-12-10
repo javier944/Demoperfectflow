@@ -12,7 +12,7 @@ const operation = new Schema({
     }]
 }, { collection: "standaloneidentityoperations", versionKey: false });
 const liveness = new Schema({
-    clientId: String, sessionId: String, providerAttemptedAt: Date,
+    clientId: String, sessionId: String, provider: String, providerAttemptedAt: Date,
     sessionReference: String, billingMode: String
 }, { collection: "standalonelivenesssessions", versionKey: false });
 operation.plugin(readOnly);

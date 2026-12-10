@@ -49,6 +49,50 @@ export function validateAwsLivenessInstallation(input, environment, previous = {
     return { awsRegion, awsLivenessRegion, awsLivenessStreamRoleArn, awsProfile, awsLivenessCaptureEnabled: false };
 }
 
+const DEFAULT_LOCAL_OCR_URL = "http://127.0.0.1:4020";
+const DEFAULT_LOCAL_LIVENESS_URL = "http://127.0.0.1:4022";
+
+function validateOptionalHexSecret(value, label) {
+    if (value === undefined || value === null || value === "") return "";
+    if (typeof value !== "string" || !/^[a-f0-9]{64}$/i.test(value.trim())) {
+        throw invalid(`${label}: indica un secreto hexadecimal de 64 caracteres o déjalo vacío para generarlo automáticamente.`);
+    }
+    return value.trim().toLowerCase();
+}
+
+/** Valida URLs de los microservicios internos propios (OCR y Prueba de vida). Nunca guarda secretos aquí. */
+export function validateInternalServicesInstallation(input = {}, environment, previous = {}) {
+    const resolveUrl = (key, localDefault) => {
+        const supplied = input[key];
+        const fallback = previous[key] !== undefined && previous[key] !== null
+            ? previous[key]
+            : (environment === "development" ? localDefault : "");
+        const candidate = supplied === undefined ? fallback : supplied;
+        if (candidate === null || candidate === "") return "";
+        if (typeof candidate !== "string" || /[\r\n\0]/.test(candidate)) {
+            throw invalid(`URL inválida para ${key}.`);
+        }
+        const trimmed = candidate.trim();
+        if (!trimmed) return "";
+        return installationOrigin(trimmed, environment);
+    };
+
+    const internalOcrUrl = resolveUrl("internalOcrUrl", DEFAULT_LOCAL_OCR_URL);
+    const internalLivenessUrl = resolveUrl("internalLivenessUrl", DEFAULT_LOCAL_LIVENESS_URL);
+    return { internalOcrUrl, internalLivenessUrl };
+}
+
+function buildInternalServiceEnv(url, secret, { portVar, hostVar, secretVar, defaultPort }) {
+    const parsed = new URL(url);
+    const port = parsed.port || (parsed.protocol === "https:" ? "443" : String(defaultPort));
+    const host = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname) ? "127.0.0.1" : "0.0.0.0";
+    return formatEnvironment({
+        [portVar]: port,
+        [hostVar]: host,
+        [secretVar]: secret
+    });
+}
+
 export function validateInstallation(input, environment, previous = {}) {
     const api = database(input.apiMongoUri);
     const reports = database(input.reportingUri);
@@ -84,15 +128,22 @@ export function validateInstallation(input, environment, previous = {}) {
     const enterpriseUrl = installationOrigin(input.enterpriseUrl, environment);
     return { api, reports, backoffice, apiUrl, apiPublicUrl, backofficeUrl, backofficeOrigin,
         enterpriseUrl, verificamexApiKey: text(input.verificamexApiKey), webhookUrl, webhookSecret,
-        awsLiveness: validateAwsLivenessInstallation(input, environment, previous) };
+        awsLiveness: validateAwsLivenessInstallation(input, environment, previous),
+        internalServices: validateInternalServicesInstallation(input, environment, previous) };
 }
 
 export function prepareInstallation(clientId, environment, input, pldEvidenceKey = randomSecret(), previous = {}) {
     if (!["development", "production"].includes(environment)) throw invalid("Entorno inválido.");
     const config = validateInstallation(input, environment, previous);
     const aws = config.awsLiveness;
+    const internalServices = config.internalServices;
     const infrastructureSecret = randomSecret();
     const billingSecret = randomSecret();
+    const suppliedOcrSecret = validateOptionalHexSecret(input.internalOcrSecret, "PERFECT_FLOW_OCR_SECRET");
+    const suppliedLivenessSecret = validateOptionalHexSecret(input.internalLivenessSecret, "PERFECT_FLOW_LIVENESS_SECRET");
+    const ocrSecret = internalServices.internalOcrUrl ? (suppliedOcrSecret || randomSecret()) : "";
+    const livenessSecret = internalServices.internalLivenessUrl ? (suppliedLivenessSecret || randomSecret()) : "";
+
     const variables = {
         NODE_ENV: environment, PORT: new URL(config.apiUrl).port || "4000", MONGO_URI: config.api.uri,
         PERFECT_FLOW_DEPLOYMENT_CLIENT_ID: clientId,
@@ -106,9 +157,36 @@ export function prepareInstallation(clientId, environment, input, pldEvidenceKey
         AWS_REKOGNITION_LIVENESS_REGION: aws.awsLivenessRegion,
         AWS_LIVENESS_CAPTURE_ENABLED: "false",
         ...(aws.awsLivenessStreamRoleArn ? { AWS_LIVENESS_STREAM_ROLE_ARN: aws.awsLivenessStreamRoleArn } : {}),
-        ...(aws.awsProfile ? { AWS_PROFILE: aws.awsProfile } : {})
+        ...(aws.awsProfile ? { AWS_PROFILE: aws.awsProfile } : {}),
+        ...(internalServices.internalOcrUrl ? {
+            PERFECT_FLOW_OCR_URL: internalServices.internalOcrUrl,
+            PERFECT_FLOW_OCR_SECRET: ocrSecret
+        } : {}),
+        ...(internalServices.internalLivenessUrl ? {
+            PERFECT_FLOW_LIVENESS_URL: internalServices.internalLivenessUrl,
+            PERFECT_FLOW_LIVENESS_SECRET: livenessSecret
+        } : {})
     };
-    return { clientId, environment, infrastructureSecret, awsLiveness: aws, files: { "perfect-flow-api": formatEnvironment(variables) } };
+    const files = {
+        "perfect-flow-api": formatEnvironment(variables),
+        ...(internalServices.internalOcrUrl ? {
+            "perfect-flow-ocr": buildInternalServiceEnv(internalServices.internalOcrUrl, ocrSecret, {
+                portVar: "PERFECT_FLOW_OCR_PORT",
+                hostVar: "PERFECT_FLOW_OCR_HOST",
+                secretVar: "PERFECT_FLOW_OCR_SECRET",
+                defaultPort: 4020
+            })
+        } : {}),
+        ...(internalServices.internalLivenessUrl ? {
+            "perfect-flow-liveness": buildInternalServiceEnv(internalServices.internalLivenessUrl, livenessSecret, {
+                portVar: "PERFECT_FLOW_LIVENESS_PORT",
+                hostVar: "PERFECT_FLOW_LIVENESS_HOST",
+                secretVar: "PERFECT_FLOW_LIVENESS_SECRET",
+                defaultPort: 4022
+            })
+        } : {})
+    };
+    return { clientId, environment, infrastructureSecret, awsLiveness: aws, internalServices, files };
 }
 
 export function finishInstallation(clientId, environment, input, credentials) {

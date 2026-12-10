@@ -138,22 +138,51 @@
                         <div id="providerCatalog" role="tabpanel" aria-labelledby="providerCatalogTab" tabindex="0"></div>
 
                         <section id="providerSessionsPanel" class="providers__section" role="tabpanel" aria-labelledby="providerSessionsTab" tabindex="0" hidden>
-                            <h2 id="merchantSessionsTitle">Sesiones compuestas y contratación comercial</h2>
-                            <p class="providers__note">Administra qué servicios individuales y sesiones compuestas están contratados y habilitados para este comercio. Desactivar PLD no desactiva servicios independientes contratados. Los estados reflejan configuración local, no conectividad en vivo.</p>
+                            <h2 id="merchantSessionsTitle">Sesiones (KYC, KYC + PLD) y servicios adicionales</h2>
+                            <p class="providers__note">Organiza qué tipo de sesiones y servicios adicionales están contratados y habilitados para este comercio. Algunos servicios núcleo como Match de nombres y Validación matemática INE son obligatorios según el flujo, y Validación bancaria opera de forma asíncrona o manual.</p>
+                            <div class="providers__blocks-overview" aria-label="Resumen de bloques">
+                                <article class="providers__block-card">
+                                    <span class="providers__badge providers__badge--accent">Bloque 1 · KYC</span>
+                                    <h3>Sesión KYC</h3>
+                                    <p class="providers__note">Captura guiada de INE, OCR, validación matemática obligatoria, Match de nombres obligatorio, prueba de vida y comparación facial. Cobra por paquete único o por paso.</p>
+                                </article>
+                                <article class="providers__block-card">
+                                    <span class="providers__badge">Bloque 2 · KYC + PLD</span>
+                                    <h3>Sesión KYC + PLD</h3>
+                                    <p class="providers__note">Expediente regulatorio integral: identidad completa con validaciones obligatorias, domicilio, perfil transaccional y declaraciones.</p>
+                                </article>
+                                <article class="providers__block-card">
+                                    <span class="providers__badge">Bloque 3 · Adicionales</span>
+                                    <h3>Otros flujos y APIs sueltas</h3>
+                                    <p class="providers__note">Validación bancaria (asíncrona STP/Verificamex o manual), Sesión de retiro y servicios atómicos independientes (RFC, Match de nombres, Matemática INE, Riesgo).</p>
+                                </article>
+                            </div>
                             <p id="merchantSessionsStatus" class="infoText" role="status" aria-live="polite">Selecciona un comercio para consultar contratación y sesiones compuestas.</p>
                             <p id="merchantSessionsAuditMeta" class="providers__note"></p>
                             <form id="merchantSessionsForm" class="providers__panel" hidden novalidate>
-                                <h3>Sesiones compuestas</h3>
+                                <section id="merchantKycComposer" class="providers__kyc-composer" aria-labelledby="merchantKycComposerTitle" hidden>
+                                    <div class="providers__kyc-composer-head">
+                                        <div>
+                                            <span class="providers__badge providers__badge--accent">Bloque 1 · Constructor de Sesión KYC</span>
+                                            <h3 id="merchantKycComposerTitle">Pasos incluidos en la Sesión KYC</h3>
+                                            <p class="providers__note">Elige un preset rápido o ajusta servicio por servicio. Los controles obligatorios protegen la calidad del KYC y se validan automáticamente antes de guardar.</p>
+                                        </div>
+                                        <div id="merchantKycPresets" class="providers__kyc-presets" role="group" aria-label="Presets de Sesión KYC"></div>
+                                    </div>
+                                    <div id="merchantKycStepsGrid" class="providers__kyc-grid"></div>
+                                </section>
+                                <h3>Sesiones organizadas por tipo</h3>
                                 <div class="providers__table-container" role="region" aria-label="Sesiones compuestas" tabindex="0">
                                     <table class="providers__table">
-                                        <thead><tr><th>Sesión</th><th>Contratada</th><th>Habilitada</th><th>Cobertura</th><th>Composición y consecuencias</th></tr></thead>
+                                        <thead><tr><th>Sesión y mecánica</th><th>Contratada</th><th>Habilitada</th><th>Cobertura</th><th>Composición, obligatorios y cobro</th></tr></thead>
                                         <tbody id="merchantSessionsRows"></tbody>
                                     </table>
                                 </div>
-                                <h3>Servicios individuales y capacidades</h3>
+                                <h3>Bloque 3 · Servicios adicionales e independientes</h3>
+                                <p class="providers__note">Controla cada servicio individual (incluye motores internos sin costo externo como Match de nombres y Validación matemática INE, y la separación entre validación bancaria automática y manual).</p>
                                 <div class="providers__table-container" role="region" aria-label="Servicios individuales" tabindex="0">
                                     <table class="providers__table">
-                                        <thead><tr><th>Servicio</th><th>Contratado</th><th>Habilitado</th><th>Estado observado</th><th>Detalle</th></tr></thead>
+                                        <thead><tr><th>Servicio y categoría</th><th>Contratado</th><th>Habilitado</th><th>Estado observado</th><th>Reglas y detalle</th></tr></thead>
                                         <tbody id="merchantCommercialServicesRows"></tbody>
                                     </table>
                                 </div>
@@ -176,11 +205,19 @@
                                         <tbody id="independentServicesRows"></tbody>
                                     </table>
                                 </div>
+                                <div class="providers__policy-option">
+                                    <label class="providers__switch" for="independentAutoReplaceFromOcr">
+                                        <input id="independentAutoReplaceFromOcr" type="checkbox">
+                                        <span>Permitir reemplazo automático de perfil y recálculo de RFC con OCR confiable (sin padrones oficiales)</span>
+                                    </label>
+                                    <p id="independentAutoReplaceNote" class="providers__note">Activa directamente para este comercio la actualización automática de diferencias menores tras superar las validaciones matemáticas de 3 vías del INE (CURP RENAPO, MRZ ICAO-9303 y cruce frente/reverso) y la coincidencia bancaria, sin exigir Lista Nominal ni CURP RENAPO.</p>
+                                </div>
                                 <p class="providers__note">La prueba de vida exige cámara en directo. El OCR analiza documentos; no aprueba biometría ni identidad oficial. El respaldo no sustituye un rechazo o una operación incierta.</p>
                                 <section id="independentServicesSavePanel" class="providers__save-panel">
-                                    <label class="filter__field">Motivo del cambio<textarea id="independentServicesReason" class="filter__input" rows="3" minlength="10" maxlength="500" required></textarea></label>
+                                    <label class="filter__field">Motivo del cambio (mínimo 10 caracteres)<textarea id="independentServicesReason" class="filter__input" rows="3" minlength="10" maxlength="500" placeholder="Ejemplo: Habilitar reemplazo automático con OCR confiable" required></textarea></label>
                                     <button class="button button--primary" id="independentServicesSave" type="submit">Guardar servicios independientes</button>
                                 </section>
+                                <p id="independentServicesFeedback" class="providers__feedback" role="status" aria-live="polite"></p>
                             </form>
                         </section>
                         <section id="providerIdentityPanel" class="providers__section" role="tabpanel" aria-labelledby="providerIdentityTab" tabindex="0" hidden>

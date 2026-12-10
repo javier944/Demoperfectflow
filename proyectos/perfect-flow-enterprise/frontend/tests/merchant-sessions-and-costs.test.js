@@ -246,3 +246,134 @@ test("#29 y #32 — ProviderCostView.downloadCsv conserva 'No disponible'/'No es
         assert.match(capturedCsv, /no conciliado con factura/i, "Debe aclarar que asociación comercial no es conciliación con factura externa");
     });
 });
+
+test("Constructor KYC en MerchantSessionsView aplica presets, exige name_matching/ine_document_math obligatorios y envia sessionCompositions", async () => {
+    await withDom(async () => {
+        const panel = makeEl("section");
+        const ids = [
+            "merchantSessionsStatus", "merchantSessionsForm", "merchantKycComposer",
+            "merchantKycPresets", "merchantKycStepsGrid", "merchantSessionsRows",
+            "merchantCommercialServicesRows", "merchantSessionsValidation",
+            "merchantSessionsAuditMeta", "merchantSessionsSavePanel",
+            "merchantSessionsReason", "merchantSessionsSave"
+        ];
+        const nodes = {};
+        for (const id of ids) {
+            const el = makeEl("div");
+            el.id = id;
+            nodes[id] = el;
+            panel.append(el);
+        }
+        const putCalls = [];
+        const fullServices = {
+            bank_validation: { contracted: true, enabled: false },
+            bank_validation_manual: { contracted: true, enabled: true },
+            rfc_calculation: { contracted: true, enabled: true },
+            risk_evaluation: { contracted: true, enabled: true },
+            withdrawal_management: { contracted: true, enabled: true },
+            name_matching: { contracted: true, enabled: true },
+            ine_document_math: { contracted: true, enabled: true },
+            ine_ocr_front: { contracted: true, enabled: true },
+            ine_ocr_back: { contracted: true, enabled: true },
+            face_liveness: { contracted: true, enabled: false },
+            face_comparison: { contracted: true, enabled: false }
+        };
+        const responseData = {
+            pldRiskEnabled: false,
+            policy: {
+                clientId: "merchant-kyc",
+                version: 1,
+                explicit: true,
+                sessionBillingModes: { identity_verification: "package" },
+                sessionCompositions: {
+                    identity_verification: {
+                        preset: "kyc_basic",
+                        requiredServices: ["ine_ocr_front", "ine_ocr_back", "ine_document_math", "name_matching"]
+                    }
+                },
+                services: fullServices,
+                sessions: {
+                    account_verification: { contracted: true, enabled: true },
+                    identity_verification: { contracted: true, enabled: true },
+                    pld_expedient: { contracted: false, enabled: false },
+                    withdrawal: { contracted: true, enabled: true }
+                }
+            },
+            sessions: [
+                { id: "identity_verification", block: "kyc", label: "Sesión KYC", executionModelLabel: "Interactiva guiada", contracted: true, enabled: true, coverageStatus: "complete", requiredServices: ["ine_ocr_front", "ine_ocr_back", "ine_document_math", "name_matching"] },
+                { id: "pld_expedient", block: "kyc_pld", label: "Sesión KYC + PLD", executionModelLabel: "Expediente regulatorio", contracted: false, enabled: false, coverageStatus: "disabled", createsPldExpedient: true, requiredServices: [] },
+                { id: "account_verification", block: "additional", label: "Verificación bancaria", executionModelLabel: "Asíncrona / Manual", contracted: true, enabled: true, coverageStatus: "complete", requiredServices: ["bank_validation_manual", "name_matching"] },
+                { id: "withdrawal", block: "additional", label: "Sesión de retiro", executionModelLabel: "Transaccional", contracted: true, enabled: true, coverageStatus: "complete", requiredServices: ["bank_validation_manual", "name_matching", "rfc_calculation", "risk_evaluation", "withdrawal_management"] }
+            ],
+            individualServices: Object.keys(fullServices).map(id => ({
+                id, label: id, contracted: fullServices[id].contracted, enabled: fullServices[id].enabled, observedStatus: "configured_local"
+            }))
+        };
+        globalThis.fetch = async (url, options = {}) => {
+            if (options.method === "PUT") {
+                const parsed = JSON.parse(options.body);
+                putCalls.push({ url, body: parsed });
+                return { ok: true, json: async () => ({ success: true, data: { ...responseData, policy: { ...responseData.policy, ...parsed, version: 2 } } }) };
+            }
+            return { ok: true, json: async () => ({ success: true, data: responseData }) };
+        };
+
+        const view = new MerchantSessionsView({ canEdit: true, currentClient: () => "merchant-kyc" });
+        view.render(panel);
+        await view.load("merchant-kyc");
+
+        // Con solo bancaria manual + name_matching + KYC Basico debe validar limpio
+        assert.equal(view.validateDraft().length, 0);
+
+        // Si intenta deshabilitar Match de nombres obligatorio -> bloquea guardado
+        view.serviceInputs.name_matching.enabled.checked = false;
+        const errs = view.validateDraft();
+        assert.ok(errs.some(msg => /Match de nombres/i.test(msg)));
+        assert.equal(nodes.merchantSessionsSave.disabled, true);
+        view.serviceInputs.name_matching.enabled.checked = true;
+
+        // Aplicar preset KYC Biometrico en 1 clic habilita prueba de vida y comparacion facial
+        view.applyKycPreset("kyc_biometric");
+        assert.equal(view.serviceInputs.face_liveness.enabled.checked, true);
+        assert.equal(view.serviceInputs.face_comparison.enabled.checked, true);
+        assert.equal(view.validateDraft().length, 0);
+
+        nodes.merchantSessionsReason.value = "Activar preset KYC Biometrico en paquete unico";
+        await view.save();
+        assert.equal(putCalls.length, 1);
+        assert.equal(putCalls[0].body.sessionCompositions.identity_verification.preset, "kyc_biometric");
+        assert.ok(putCalls[0].body.sessionCompositions.identity_verification.requiredServices.includes("name_matching"));
+        assert.ok(putCalls[0].body.sessionCompositions.identity_verification.requiredServices.includes("ine_document_math"));
+        assert.ok(putCalls[0].body.sessionCompositions.identity_verification.requiredServices.includes("face_liveness"));
+
+        // Validar todas las combinaciones de bancaria auto/manual, withdrawal_management, PLD y KYC Oficial
+        // 1. Apagar ambas vias bancarias mientras account_verification y withdrawal estan activos -> bloquea
+        view.serviceInputs.bank_validation.enabled.checked = false;
+        view.serviceInputs.bank_validation_manual.enabled.checked = false;
+        assert.ok(view.validateDraft().some((m) => /validación bancaria/i.test(m)));
+        assert.equal(nodes.merchantSessionsSave.disabled, true);
+
+        // 2. Activar solo bancaria automatica -> vuelve a ser valido
+        view.serviceInputs.bank_validation.enabled.checked = true;
+        assert.equal(view.validateDraft().length, 0);
+
+        // 3. Desactivar withdrawal_management con retiro activo -> bloquea
+        view.serviceInputs.withdrawal_management.enabled.checked = false;
+        assert.ok(view.validateDraft().some((m) => /Gestión de retiro/i.test(m)));
+        view.serviceInputs.withdrawal_management.enabled.checked = true;
+        assert.equal(view.validateDraft().length, 0);
+
+        // 4. Desactivar ine_document_math cuando KYC incluye OCR -> bloquea
+        view.serviceInputs.ine_document_math.enabled.checked = false;
+        assert.ok(view.validateDraft().some((m) => /Validación matemática INE/i.test(m)));
+        view.serviceInputs.ine_document_math.enabled.checked = true;
+        assert.equal(view.validateDraft().length, 0);
+
+        // 5. Cambiar modalidad de cobro a per_service y guardar
+        view.identityBillingModeSelect.value = "per_service";
+        nodes.merchantSessionsReason.value = "Cambiar cobro KYC a modalidad por servicio ejecutado";
+        await view.save();
+        assert.equal(putCalls.length, 2);
+        assert.equal(putCalls[1].body.sessionBillingModes.identity_verification, "per_service");
+    });
+});

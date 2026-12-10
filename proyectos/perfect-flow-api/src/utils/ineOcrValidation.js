@@ -75,7 +75,7 @@ function parseMrzLine3Names(line3Raw) {
 export function validateIneMrzCheckDigits(mrzLines = [], now = new Date()) {
     const list = Array.isArray(mrzLines) ? mrzLines.map(cleanCompact).filter(Boolean) : [];
     const line1 = list.find(line => /^IDMEX\d{10}<<\d{13}$/.test(line)) || "";
-    const line2 = list.find(line => /^\d{7}[HMX<]\d{7}MEX[A-Z0-9<]{11,}$/.test(line)) || "";
+    const line2 = list.find(line => /^\d{7}[HMFX<]\d{7}MEX[A-Z0-9<]{11,}$/.test(line)) || "";
     const line3 = list.find(line => line !== line1 && line !== line2 && /^[A-Z<]{6,36}$/.test(line) && line.includes("<<")) || "";
 
     let cic = null;
@@ -134,8 +134,26 @@ export function validateIneMrzCheckDigits(mrzLines = [], now = new Date()) {
         mrzBirthYYMMDD,
         mrzBirthIso,
         mrzExpiryYear,
-        mrzNames
+        mrzNames,
+        line3Raw: line3 || null
     };
+}
+
+/** Comprueba truncamiento determinista ICAO TD1 (30 caracteres) en nombres largos de la linea 3 del MRZ. */
+function matchesMrzLine3Truncated(front, line3Raw) {
+    const line3 = cleanCompact(line3Raw).replace(/<+$/, "");
+    if (!line3 || line3.length < 24) return false;
+    const tokensOf = value => String(value || "")
+        .normalize("NFKD").replace(/\p{M}+/gu, "").toUpperCase()
+        .replace(/[^A-Z\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+    const p1 = tokensOf(front?.primer_apellido || front?.primerApellido);
+    const p2 = tokensOf(front?.segundo_apellido || front?.segundoApellido);
+    const nom = tokensOf(front?.nombres);
+    if (!p1.length || !nom.length) return false;
+    const expectedFull = `${[...p1, ...p2].join("<")}<<${nom.join("<")}`;
+    if (expectedFull.length <= 30) return false;
+    const expected30 = expectedFull.slice(0, 30).replace(/<+$/, "");
+    return expected30 === line3;
 }
 
 /**
@@ -192,7 +210,7 @@ export function crossValidateIneSides({ front = null, back = null, now = new Dat
     }
     if (frontFullName && mrzInfo?.mrzNames?.fullName) {
         const nameCmp = compareNames(frontFullName, mrzInfo.mrzNames.fullName);
-        const ok = nameCmp.decision === "match";
+        const ok = nameCmp.decision === "match" || matchesMrzLine3Truncated(front, mrzInfo.line3Raw);
         crossChecks.push(ok);
         if (!ok) discrepancies.push("front_back_name_mismatch");
     }

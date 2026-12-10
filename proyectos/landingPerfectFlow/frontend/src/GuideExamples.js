@@ -30,8 +30,9 @@ export class GuideExamples {
         if (endpoint.method !== "GET") headers["Content-Type"] = "application/json";
         if (endpoint.id === "rfc") headers["Idempotency-Key"] = "rfc-operacion-001";
         if (endpoint.id === "retiro-iniciar") headers["Idempotency-Key"] = "retiro-operacion-001";
-        if (endpoint.id === "cuentas-compartidas")
-            headers.Authorization = "Bearer TU_TOKEN_OPERADOR";
+        if (endpoint.id === "sesion-kyc-crear") {
+            headers["Idempotency-Key"] = `${endpoint.id}-001`;
+        }
         return headers;
     }
 }

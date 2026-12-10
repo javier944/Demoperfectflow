@@ -17,7 +17,7 @@ const formValues = sample => Object.fromEntries(Object.entries(sample).map(([key
 test("todas las métricas del ejemplo base se pueden enviar a la API", () => {
     const keys = new Set(riskFieldGroups.flatMap(group => group.fields.map(field => field[0])));
     const sample = defaultRiskSample();
-    assert.equal(Object.keys(sample).length, 29);
+    assert.equal(Object.keys(sample).length, 25);
     assert.deepEqual([...keys].sort(), Object.keys(sample).sort());
     const parsed = parseRiskSample(formValues(sample));
     assert.equal(typeof parsed.withdrawalAmount, "number");
@@ -28,7 +28,7 @@ test("todas las métricas del ejemplo base se pueden enviar a la API", () => {
 
 test("la simulación de riesgo no deja enviar configuraciones de Backoffice", () => {
     const view = new ScenarioLabView({ CLIENT_API_URL: "http://localhost:3000", sessionContext: "contexto" });
-    view.fields = Object.fromEntries(Object.entries({ ...defaultRiskSample(), sharedRfcProfiles: 2, sharedMacAvailable: true, sharedMacProfiles: 3 }).map(([key, value]) => [
+    view.fields = Object.fromEntries(Object.entries({ ...defaultRiskSample(), sharedRfcProfiles: 2, sharedIpAvailable: true, sharedIpProfiles: 3 }).map(([key, value]) => [
         key, { value: Array.isArray(value) ? value.join(",") : String(value ?? "") },
     ]));
     view.tab = "risk-tests";
@@ -37,9 +37,10 @@ test("la simulación de riesgo no deja enviar configuraciones de Backoffice", ()
     assert.equal(request.path, "demo-lab/risk/preview");
     assert.deepEqual(Object.keys(request.body), ["sample"]);
     assert.equal(request.body.sample.sharedRfcProfiles, 2);
-    assert.equal(request.body.sample.sharedMacAvailable, true);
-    assert.equal(request.body.sample.sharedMacProfiles, 3);
-    assert.equal(request.body.sample.sharedIpAvailable, false);
+    assert.equal(request.body.sample.sharedIpAvailable, true);
+    assert.equal(request.body.sample.sharedIpProfiles, 3);
+    assert.equal(request.body.sample.sharedMacAvailable, undefined);
+    assert.equal(request.body.sample.sharedDeviceAvailable, undefined);
     assert.equal(request.body.settings, undefined);
 });
 

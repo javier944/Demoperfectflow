@@ -64,8 +64,6 @@ const schema = new Schema({
         type: String,
         default: null
     },
-    deviceId: { type: String, default: null, select: false },
-    deviceMac: { type: String, default: null, select: false },
     clientIp: { type: String, default: null, select: false },
     confirmedData: {
         type: Boolean,
@@ -144,7 +142,5 @@ schema.index({
     createdDate: 1,
     createdTime: 1
 });
-schema.index({ clientId: 1, deviceId: 1, recordedAt: 1 });
-schema.index({ clientId: 1, deviceMac: 1, recordedAt: 1 });
 schema.index({ clientId: 1, clientIp: 1, recordedAt: 1 });
 export default model("DepositTransaction", schema);

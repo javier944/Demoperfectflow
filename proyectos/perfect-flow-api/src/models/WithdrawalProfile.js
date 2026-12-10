@@ -159,9 +159,6 @@ const withdrawalProfileSchema = new Schema({
     occupation: { type: String, default: null, select: false, uppercase: true },
     countryOfBirth: { type: String, default: null, select: false, uppercase: true },
     registrationIp: { type: String, default: null, select: false },
-    registrationDeviceId: { type: String, default: null, select: false },
-    registrationDeviceMac: { type: String, default: null, select: false },
-    registrationDeviceMacEvidenceAt: { type: Date, default: null, select: false },
     registrationEvidenceAt: { type: Date, default: null, select: false },
     // Estado de identidad informado dentro del contexto del cliente.
     webSiteKycStatus: {
@@ -346,6 +343,4 @@ withdrawalProfileSchema.index({
     "accounts.verifiedDate": 1
 });
 withdrawalProfileSchema.index({ clientId: 1, registrationIp: 1, registrationEvidenceAt: 1 });
-withdrawalProfileSchema.index({ clientId: 1, registrationDeviceId: 1, registrationEvidenceAt: 1 });
-withdrawalProfileSchema.index({ clientId: 1, registrationDeviceMac: 1, registrationDeviceMacEvidenceAt: 1 });
 export default model("WithdrawalProfile", withdrawalProfileSchema);

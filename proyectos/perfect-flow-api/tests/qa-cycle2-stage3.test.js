@@ -479,7 +479,7 @@ test("#36 — GET /state tras recarga cuando identidad independiente ya está re
             method: "POST", headers,
             body: JSON.stringify({
                 websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA",
-                phone: "+12025550126", email: "ready36@example.test",
+                phone: "+12025550126", email: "ready36@example.test", registrationIp: "198.51.100.10",
                 nombres: "ANA", apellidoPaterno: "LOPEZ", apellidoMaterno: "GARCIA",
                 fechaNacimiento: "1990-05-15", webSiteKycStatus: "verified", kycProvider: "sumsub", kycReferenceId: "prov-pld-36"
             })
@@ -487,7 +487,7 @@ test("#36 — GET /state tras recarga cuando identidad independiente ya está re
         const bank = {
             websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA", transactionId: "tx-36",
             paymentProcessor: "configured-processor", amount: 1000, beneficiaryName: "ANA LOPEZ GARCIA",
-            clabe, confirmedData: true, rfc: "LOGA900515741"
+            clabe, confirmedData: true, rfc: "LOGA900515741", gameIp: "198.51.100.20"
         };
         await fetch(`${base}/api/v1/deposits`, { method: "POST", headers, body: JSON.stringify(bank) });
         await fetch(`${base}/api/v1/accounts/verified`, { method: "POST", headers, body: JSON.stringify(bank) });
@@ -498,7 +498,7 @@ test("#36 — GET /state tras recarga cuando identidad independiente ya está re
 
         const sessRes = await fetch(`${base}/api/v1/withdrawals/session`, {
             method: "POST", headers: { ...headers, "Idempotency-Key": "wd-36-1" },
-            body: JSON.stringify({ websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA", withdrawalAmount: 500, currency: "MXN" })
+            body: JSON.stringify({ websiteUsernameId: userId, customerName: "ANA LOPEZ GARCIA", withdrawalAmount: 500, currency: "MXN", gameIp: "198.51.100.20" })
         });
         const sessBody = await sessRes.json();
         const portalKey = sessBody.portalKey || sessBody.sessionId;

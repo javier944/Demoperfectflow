@@ -252,14 +252,23 @@ export async function processInternalIneOcr({ side, image, env = process.env, re
     const mrzRoi = Array.isArray(roiMap.MRZ_BAND) ? roiMap.MRZ_BAND : [];
     const needsBackRescue = !/^\d{8,9}$/.test(backParsed.fields.cic || mrzValidation.cic || "") ||
         !/^\d{8,9}$/.test(backParsed.fields.id_ciudadano || mrzValidation.idCiudadano || "") ||
+        !mrzValidation.line2Present ||
         (mrzValidation.detected && mrzValidation.mrzCheckDigitsValid !== true);
     if (needsBackRescue && mrzRoi.length) {
         const roiBackParsed = parseIneBackLinesDetailed(mrzRoi);
         const roiRawLines = mrzRoi.map(textOfLine).filter(Boolean);
         const roiMrzValidation = validateIneMrzCheckDigits(roiRawLines);
-        if (roiMrzValidation.mrzCheckDigitsValid === true || (!mrzValidation.detected && roiMrzValidation.detected)) {
+        const combinedRawLines = [...rawMrzLines, ...roiRawLines];
+        const combinedMrzValidation = validateIneMrzCheckDigits(combinedRawLines);
+        const rank = v => (v?.mrzCheckDigitsValid === true ? 4 : 0) +
+            (v?.line1Present ? 1 : 0) + (v?.line2Present ? 1 : 0) + (v?.line3Present ? 1 : 0);
+        if (rank(roiMrzValidation) > rank(mrzValidation)) {
             mrzValidation = roiMrzValidation;
             rawMrzLines = roiRawLines;
+        }
+        if (rank(combinedMrzValidation) > rank(mrzValidation)) {
+            mrzValidation = combinedMrzValidation;
+            rawMrzLines = combinedRawLines;
         }
         backParsed = {
             fields: {

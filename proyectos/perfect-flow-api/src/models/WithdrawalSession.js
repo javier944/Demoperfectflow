@@ -164,6 +164,13 @@ const withdrawalSessionSchema = new Schema({
         }, { _id: false }),
         default: null
     },
+    // IP de juego declarada por el backend autenticado del comercio.
+    // Nunca se expone al portal público.
+    clientIp: {
+        type: String,
+        default: null,
+        select: false
+    },
     approvedAt: {
         type: Date,
         default: null

@@ -296,6 +296,23 @@ export default class RiskPolicyView {
         this.numberField(fields, { key: identityParameters[1], label: "Monto acumulado de retiros (" + this.baseSettings.currency + ")", min: 0, max: 100000000, step: 0.01 }, this.baseSettings);
         this.numberField(fields, { key: identityParameters[2], label: "Vigencia de la evidencia anterior (días)", min: 0, max: 365 }, this.baseSettings);
         section.append(fields, element("p", "infoText", "Se aplica al alcanzar el número de retiro o el monto acumulado. Cero desactiva el criterio de monto; vigencia cero solicita una verificación por retiro. Solo se reutiliza evidencia válida que corresponde a la identidad y cuenta actuales."));
+        const autoReplaceStatus = availability?.trusted_ocr_auto_replace;
+        const autoReplaceStateText = !availability
+            ? "Disponibilidad no confirmada"
+            : autoReplaceStatus?.available === true
+                ? "Activo desde Enterprise · actualización automática habilitada"
+                : autoReplaceStatus?.contracted === true
+                    ? "Autorizado en Enterprise · requiere OCR frontal configurado"
+                    : "No habilitado en Enterprise";
+        const autoReplaceCard = element("div", "withdrawal-identity-control");
+        autoReplaceCard.id = "withdrawalIdentityAutoReplaceStatus";
+        this.withdrawalIdentityAutoReplaceStatus = autoReplaceCard;
+        autoReplaceCard.append(
+            element("strong", "", "Reemplazo automático de perfil y recálculo de RFC con OCR confiable"),
+            element("p", "infoText", autoReplaceStateText),
+            element("p", "infoText", "Esta política se administra únicamente desde Enterprise. Cuando está activa y el OCR del INE supera las validaciones matemáticas de 3 vías (CURP RENAPO, MRZ ICAO-9303 y cruce frente/reverso) con coincidencia bancaria, actualiza diferencias menores del perfil, recalcula el RFC con auditoría y continúa el retiro sin exigir padrones oficiales.")
+        );
+        section.append(autoReplaceCard);
         const warning = element("p", "risk-condition-note");
         warning.setAttribute("role", "status");
         section.append(warning);
@@ -329,7 +346,8 @@ export default class RiskPolicyView {
 
     readWithdrawalIdentitySettings = () => ({
         withdrawalIdentityEnabled: this.withdrawalIdentityEnabled.checked,
-        withdrawalIdentityServices: Object.fromEntries(Object.entries(this.withdrawalIdentityControls).map(([id, control]) => [id, control.checked]))
+        withdrawalIdentityServices: Object.fromEntries(Object.entries(this.withdrawalIdentityControls).map(([id, control]) => [id, control.checked])),
+        withdrawalIdentityAutoReplaceFromOcr: this.baseSettings.withdrawalIdentityAutoReplaceFromOcr === true
     });
 
     /** La flexibilidad cambia cómo se resuelven discrepancias, nunca qué evidencia es auténtica. */
